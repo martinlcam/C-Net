@@ -12,8 +12,7 @@ import { recordChunkReceipt } from "../vault/receipts"
 import { liveFileNames } from "../vault/siblings"
 import { completedUsage, wouldExceedQuota } from "../vault/usage"
 
-// Each chunk is buffered in memory by readBody, so the client's chunk size is capped.
-const MAX_CHUNK_BYTES = 64 * 1024 * 1024
+//todo: rclone like upload retry & deduplication, also chunking and sync transfer support
 
 type CreateUploadBody = {
   directoryId?: string | null
