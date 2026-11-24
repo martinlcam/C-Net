@@ -311,7 +311,6 @@ export default function DeploymentWriteupPage() {
             groups={TOPOLOGY_GROUPS}
             width={TOPOLOGY_VIEWBOX.width}
             height={TOPOLOGY_VIEWBOX.height}
-            showGrid={true}
           />
         </div>
 
