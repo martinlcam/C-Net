@@ -56,6 +56,15 @@ Generated Drizzle migration files (`packages/db/migrations/**`, including the SQ
 - Let whitespace and function boundaries structure code; comments should explain *why*, not divide regions.
 - Match the surrounding code's naming, comment density, and idioms.
 
+## Motion
+
+Martin wants UI motion snappy and quick, like the header's dropdown previews
+(`apps/web/app/(portfolio)/sections/HeaderNav.tsx`). For any transition or animation:
+
+- Ease with `var(--ease-snap)` (`cubic-bezier(0.22, 1, 0.36, 1)`, defined in `apps/web/app/globals.css`):
+  fast out of the gate, settling softly. No slow ease-in-out, no bounce or overshoot.
+- Keep it to 300ms at most; 150ms for hover feedback.
+
 ## Quality before merge
 
 Run `bun run lint:check` and `bunx turbo build` (the type-check + build gate) before pushing. These mirror the CI jobs in `.github/workflows/ci.yml` (`format`, `lint`, `type-check`, `build`, plus `commitlint`, `bugcat`, `sonarqube`).
