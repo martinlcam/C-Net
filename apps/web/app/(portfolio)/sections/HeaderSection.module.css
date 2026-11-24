@@ -26,16 +26,12 @@
 }
 
 .header {
-  --gc-ink: #161616;
-  --gc-white: #ffffff;
-  --gc-green: #02ff71;
-  --gc-violet: #e79fff;
-
   /* the news bar's green also fills its tip in the art */
-  --gc-bar: var(--gc-green);
-  --gc-line: var(--gc-ink);
+  --gc-bar: var(--color-gc-green);
+  --gc-line: var(--color-gc-ink);
   /* the search box's inset bevel, inner ring; the outer is its border */
-  --gc-bevel: inset 1px 1px 0 #7a7a7a, inset -1px -1px 0 #d6d6d6;
+  --gc-bevel:
+    inset 1px 1px 0 var(--color-gc-bevel-dark), inset -1px -1px 0 var(--color-gc-bevel-light);
 
   /* one device pixel, set by the component from devicePixelRatio: every
      hairline is this thick so none smears over two pixels at a fractional zoom */
@@ -47,10 +43,10 @@
   --gc-strip-left: calc(var(--gc-band-left) - 53px);
   --gc-art-scale: 1;
 
-  color: var(--gc-ink);
+  color: var(--color-gc-ink);
   font-family: Verdana, "DejaVu Sans", "Bitstream Vera Sans", Geneva, Tahoma, sans-serif;
   border-top: var(--gc-dp) solid var(--gc-line);
-  background: var(--gc-white);
+  background: var(--color-gc-paper);
 }
 
 /* ---------- top block: logo column, slanted violet band, black tab strip ---------- */
@@ -58,7 +54,7 @@
 .top {
   position: relative;
   height: calc(var(--gc-band-h) + var(--gc-strip-h));
-  background: var(--gc-white);
+  background: var(--color-gc-paper);
 }
 
 /* centered in the paper box left of the band, biased a little away from the slant */
@@ -72,7 +68,7 @@
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  color: var(--gc-ink);
+  color: var(--color-gc-ink);
   line-height: 1;
   font-family: "Flying Landing", var(--font-gc-logo-fallback), sans-serif;
 }
@@ -108,7 +104,7 @@
   justify-content: flex-end;
   gap: 18px;
   padding-right: 34px;
-  background: var(--gc-violet);
+  background: var(--color-gc-violet);
   clip-path: polygon(calc(var(--gc-band-h) + 1.5px) 0, 100% 0, 100% 100%, 1.5px 100%);
 }
 
@@ -120,7 +116,7 @@
 
 .searchLabel {
   font-size: 17px;
-  color: var(--gc-ink);
+  color: var(--color-gc-ink);
 }
 
 .searchInput {
@@ -131,10 +127,10 @@
      black then gray down the top and left, light gray then white up the
      bottom and right, so the box reads as sunk into the band */
   border: 1px solid;
-  border-color: var(--gc-ink) var(--gc-white) var(--gc-white) var(--gc-ink);
+  border-color: var(--color-gc-ink) var(--color-gc-paper) var(--color-gc-paper) var(--color-gc-ink);
   box-shadow: var(--gc-bevel);
-  background: var(--gc-white);
-  color: var(--gc-ink);
+  background: var(--color-gc-paper);
+  color: var(--color-gc-ink);
   font: inherit;
   font-size: 15px;
   border-radius: 0;
@@ -144,7 +140,7 @@
 .searchInput:focus-visible {
   box-shadow:
     var(--gc-bevel),
-    0 0 0 2px var(--gc-green);
+    0 0 0 2px var(--color-gc-green);
 }
 
 .bracket {
@@ -154,7 +150,7 @@
   font: inherit;
   font-size: 17px;
   text-decoration: none;
-  color: var(--gc-ink);
+  color: var(--color-gc-ink);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -171,8 +167,13 @@
   right: 0;
   left: var(--gc-strip-left);
   height: var(--gc-strip-h);
-  background: var(--gc-ink);
+  background: var(--color-gc-ink);
   clip-path: polygon(var(--gc-strip-h) 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* Radix wraps the list in a box of its own */
+.nav > div {
+  height: 100%;
 }
 
 .tabs {
@@ -200,8 +201,8 @@
   width: var(--gc-dp);
   background: repeating-linear-gradient(
     to bottom,
-    var(--gc-white) 0,
-    var(--gc-white) var(--gc-dp),
+    var(--color-gc-paper) 0,
+    var(--color-gc-paper) var(--gc-dp),
     transparent var(--gc-dp),
     transparent calc(2 * var(--gc-dp))
   );
@@ -211,7 +212,7 @@
   display: flex;
   align-items: center;
   padding: 0 34px;
-  color: var(--gc-white);
+  color: var(--color-gc-paper);
   font-size: 17px;
   text-decoration: none;
   white-space: nowrap;
@@ -232,12 +233,215 @@
   outline: none;
 }
 
+/* ---------- tab previews: one shared panel under the strip ---------- */
+
+/* the menu's root has no box of its own; it only carries where the open tab
+   sits (set by the component) down to the panel */
+.menu {
+  display: contents;
+  --nav-ms: 300ms;
+  --nav-ease: var(--ease-snap);
+  --nav-gutter: 12px;
+}
+
+/* sized by Radix to the open preview and centred under its tab, kept inside
+   the window's gutters; moving between tabs slides and resizes it */
+.viewport {
+  /* Radix sets the open preview's size on the panel itself */
+  --nav-panel-w: var(--radix-navigation-menu-viewport-width);
+
+  position: absolute;
+  z-index: 40;
+  top: var(--nav-top, 100%);
+  left: clamp(
+    var(--nav-gutter),
+    calc(var(--nav-center, 50%) - var(--nav-panel-w) / 2),
+    calc(100% - var(--nav-gutter) - var(--nav-panel-w))
+  );
+  width: var(--nav-panel-w);
+  height: var(--radix-navigation-menu-viewport-height);
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-gc-paper);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.1),
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 24px 48px -12px rgb(0 0 0 / 0.5);
+  transform-origin: top center;
+  transition-property: left, width, height;
+  transition-duration: var(--nav-ms);
+  transition-timing-function: var(--nav-ease);
+}
+
+.viewport[data-state="open"] {
+  animation: navViewportIn var(--nav-ms) var(--nav-ease);
+}
+
+.viewport[data-state="closed"] {
+  animation: navViewportOut var(--nav-ms) var(--nav-ease) forwards;
+}
+
+.content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+}
+
+/* previews slide 24px in the direction of travel */
+.content[data-motion="from-start"] {
+  animation: navInStart var(--nav-ms) var(--nav-ease);
+}
+.content[data-motion="from-end"] {
+  animation: navInEnd var(--nav-ms) var(--nav-ease);
+}
+.content[data-motion="to-start"] {
+  animation: navOutStart var(--nav-ms) var(--nav-ease) forwards;
+}
+.content[data-motion="to-end"] {
+  animation: navOutEnd var(--nav-ms) var(--nav-ease) forwards;
+}
+
+@keyframes navInStart {
+  from {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+@keyframes navInEnd {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes navOutStart {
+  to {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+@keyframes navOutEnd {
+  to {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes navViewportIn {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@keyframes navViewportOut {
+  to {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  font-family: var(--font-satoshi), system-ui, sans-serif;
+  color: var(--color-gc-ink);
+}
+
+.panelCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 300px;
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--color-gc-surface);
+}
+
+.panelKicker {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-gc-surface-hover);
+  font-family: var(--font-gc-mono), ui-monospace, monospace;
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: var(--color-gc-faint);
+}
+
+.panelLinks {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panelLink {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 8px;
+  color: var(--color-gc-ink);
+  font-size: 16px;
+  text-decoration: none;
+  outline: none;
+  transition: background-color 150ms var(--nav-ease);
+}
+
+.panelLink:hover,
+.panelLink:focus-visible {
+  background: var(--color-gc-surface-hover);
+}
+
+.panelIcon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background: var(--color-gc-surface-hover);
+  color: var(--color-gc-faint);
+}
+
+.panelIcon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.panelCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 21px;
+  white-space: nowrap;
+}
+
+.panelNote {
+  font-size: 14px;
+  color: var(--color-gc-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewport,
+  .panelLink {
+    transition: none;
+  }
+
+  .viewport[data-state],
+  .content[data-motion] {
+    animation: none;
+  }
+}
+
 /* ---------- section row: photo, news bar with the current url, line art, tech ticker ---------- */
 
 .section {
   position: relative;
   height: 106px;
-  background: var(--gc-white);
+  background: var(--color-gc-paper);
 }
 
 /* the news bar's top hairline continues left across the art to the page edge */
@@ -286,7 +490,7 @@
 /* the loop under the news bar is white: its slant along the bar's tip, its
    two flat lines through the photo, and the underline continuing it */
 .artLoop {
-  stroke: var(--gc-white);
+  stroke: var(--color-gc-paper);
 }
 
 .bar {
@@ -303,7 +507,7 @@
 }
 
 .barText {
-  color: var(--gc-ink);
+  color: var(--color-gc-ink);
   font-size: 17px;
   white-space: nowrap;
   overflow: hidden;
@@ -318,7 +522,7 @@
   right: 0;
   left: calc(195px * var(--gc-art-scale));
   height: var(--gc-dp);
-  background: var(--gc-white);
+  background: var(--color-gc-paper);
 }
 
 .rule {
@@ -338,7 +542,7 @@
   right: 0;
   left: calc(352px * var(--gc-art-scale));
   height: 28px;
-  color: var(--gc-ink);
+  color: var(--color-gc-ink);
 }
 
 /* ---------- responsive ---------- */
@@ -381,7 +585,7 @@
     position: static;
     height: auto;
     min-height: var(--gc-strip-h);
-    border-top: 2px solid var(--gc-white);
+    border-top: 2px solid var(--color-gc-paper);
     clip-path: none;
   }
 
