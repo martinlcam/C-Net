@@ -94,7 +94,7 @@ export function HeroSection() {
 
         {/* wordmark */}
         <div className={`${styles.box} ${styles.word}`}>
-          <h1 id="hero-name" className="sr-only">
+          <h1 id="hero-name" className={styles.name}>
             Martin Cam
           </h1>
         </div>
