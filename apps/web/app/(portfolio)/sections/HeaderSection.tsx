@@ -8,6 +8,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react"
 import { useAuthModal } from "@/lib/stores/auth-modal"
 import { useDevicePixel } from "@/lib/use-device-pixel"
 import { TechTicker } from "../components/TechTicker"
+import { HeaderNav } from "./HeaderNav"
 import styles from "./HeaderSection.module.css"
 
 // Fallback wordmark face, used until the Flying Landing files are present in public/fonts.
@@ -19,16 +20,6 @@ const logoFallbackFont = Audiowide({
 })
 
 const SITE_HOST = "martin.cam"
-
-const navItems = [
-  { title: "Home", href: "/" },
-  { title: "About", href: "/#about" },
-  { title: "Projects", href: "/#projects" },
-  { title: "Contact", href: "/#contact" },
-  { title: "BFIDA", href: "/bfida" },
-  { title: "BD", href: "/bd" },
-  { title: "Attributions", href: "/attributions" },
-]
 
 /*
  * The left side of the section row in a 400x106 box: a photo parallelogram
@@ -129,8 +120,6 @@ export function HeaderSection() {
     setHost(window.location.host)
   }, [])
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href)
-
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const term = query.trim()
@@ -146,9 +135,9 @@ export function HeaderSection() {
   return (
     <header ref={root} className={`${styles.header} ${logoFallbackFont.variable}`}>
       <div className={styles.top}>
-        <Link href="/" className={styles.logo} aria-label="martin.cam home">
+        <Link href="/" className={styles.logo} aria-label="C-Net home">
           <span className={styles.wordmark} aria-hidden="true">
-            martin.cam
+            C-Net
           </span>
         </Link>
 
@@ -186,24 +175,7 @@ export function HeaderSection() {
           </div>
         </div>
 
-        <nav aria-label="Primary" className={styles.nav}>
-          <ul className={styles.tabs}>
-            {navItems.map((item) => {
-              const active = isActive(item.href)
-              return (
-                <li key={item.href} className={styles.tab}>
-                  <Link
-                    href={item.href}
-                    className={styles.tabLink}
-                    aria-current={active ? "page" : undefined}
-                  >
-                    {item.title}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
+        <HeaderNav />
       </div>
 
       <div className={styles.section}>
