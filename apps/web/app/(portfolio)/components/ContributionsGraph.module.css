@@ -6,15 +6,15 @@
  */
 .root {
   --gh-dp: var(--hx-dp, 1px);
-  --gh-ink: var(--hx-ink, #161616);
-  --gh-muted: #6b6b6b;
-  --gh-paper: var(--hx-paper, #fff);
+  --gh-ink: var(--color-gc-ink);
+  --gh-muted: var(--color-gc-muted);
+  --gh-paper: var(--color-gc-paper);
   --gh-mono: var(--hx-mono, ui-monospace, monospace);
-  --gh-l0: #ebebeb;
-  --gh-l1: #dc93f6;
-  --gh-l2: #c96aec;
-  --gh-l3: #a53fcb;
-  --gh-l4: #682385;
+  --gh-l0: var(--color-gc-heat-0);
+  --gh-l1: var(--color-gc-heat-1);
+  --gh-l2: var(--color-gc-heat-2);
+  --gh-l3: var(--color-gc-heat-3);
+  --gh-l4: var(--color-gc-heat-4);
 
   position: absolute;
   inset: 0;
@@ -116,7 +116,7 @@
 }
 
 .tip span {
-  color: rgba(255, 255, 255, 0.7);
+  color: color-mix(in srgb, var(--color-gc-paper) 70%, transparent);
 }
 
 .footer {

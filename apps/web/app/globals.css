@@ -14,8 +14,36 @@
   --color-bd-muted: rgba(250, 246, 241, 0.35);
 }
 
-/* Satoshi Font. The ?v=2 busts a Cloudflare edge cache entry that held HTML for these URLs
-   on invite.martin.cam (the host rewrite once swallowed them). */
+/* Portfolio palette (masthead, hero, contributions graph). `static` keeps
+   every variable in the build: the CSS modules read them with var(), which
+   Tailwind does not count as a use */
+@theme static {
+  --color-gc-ink: #161616;
+  --color-gc-ink-soft: #3a3a3a;
+  --color-gc-muted: #6b6b6b;
+  --color-gc-paper: #ffffff;
+  --color-gc-paper-dim: #e9e9e9;
+  /* the tab previews' cards, their hover and icon chips, and their quiet text */
+  --color-gc-surface: #f1f1f1;
+  --color-gc-surface-hover: #ebebeb;
+  --color-gc-faint: #818181;
+  --color-gc-green: #02ff71;
+  --color-gc-blue: #70daed;
+  --color-gc-violet: #e79fff;
+  --color-gc-bevel-dark: #7a7a7a;
+  --color-gc-bevel-light: #d6d6d6;
+  /* contribution levels: an empty day, then the violet in four steps */
+  --color-gc-heat-0: #ebebeb;
+  --color-gc-heat-1: #dc93f6;
+  --color-gc-heat-2: #c96aec;
+  --color-gc-heat-3: #a53fcb;
+  --color-gc-heat-4: #682385;
+
+  /* the site's motion: quick out of the gate, settling softly, 300ms or less */
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Satoshi Font */
 @font-face {
   font-family: "Satoshi";
   src:
