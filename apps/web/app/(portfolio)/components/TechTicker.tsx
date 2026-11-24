@@ -40,6 +40,9 @@ const GAP = 30
 const SMOOTH_TAU = 0.25
 const AHEAD = 40
 const LOGOS_BETWEEN_FACTS = 3
+/* the longest step one frame may take: frames stop while the tab is hidden,
+   and the time away must not be scrolled through in one jump on return */
+const MAX_FRAME_S = 0.1
 const STILL_FACT_MS = 8000
 
 type Item = { id: number; logo: number } | { id: number; fact: string }
@@ -60,7 +63,7 @@ type Props = {
  * enter, with the logos carrying on behind it. Icons inherit `currentColor`,
  * so the wrapper pins them to solid black wherever the ticker is mounted.
  */
-export function TechTicker({ logoHeight = 18, fadeOutColor = "#ffffff" }: Props) {
+export function TechTicker({ logoHeight = 18, fadeOutColor = "var(--color-gc-paper)" }: Props) {
   const strip = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const [items, setItems] = useState<Item[]>(firstLogos)
@@ -98,20 +101,29 @@ export function TechTicker({ logoHeight = 18, fadeOutColor = "#ffffff" }: Props)
     let last: number | null = null
 
     const step = (now: number) => {
-      const dt = last === null ? 0 : Math.max(0, now - last) / 1000
+      const dt = last === null ? 0 : Math.min(MAX_FRAME_S, Math.max(0, now - last) / 1000)
       last = now
       const target = hovered.current ? 0 : SPEED
       velocity.current += (target - velocity.current) * (1 - Math.exp(-dt / SMOOTH_TAU))
       offset.current += velocity.current * dt
 
       if (!settling.current) {
-        const first = trackEl.firstElementChild as HTMLElement | null
         const room = stripEl.clientWidth + AHEAD - (trackEl.offsetWidth - offset.current)
 
-        if (first && first.offsetWidth + GAP <= offset.current) {
-          trimmed.current = first.offsetWidth + GAP
+        // everything already past the left edge goes in one render
+        let gone = 0
+        let goneWidth = 0
+        for (const child of trackEl.children) {
+          const width = (child as HTMLElement).offsetWidth + GAP
+          if (goneWidth + width > offset.current) break
+          gone++
+          goneWidth += width
+        }
+
+        if (gone > 0) {
+          trimmed.current = goneWidth
           settling.current = true
-          setItems((list) => list.slice(1))
+          setItems((list) => list.slice(gone))
         } else if (room > 0) {
           // facts asked for in a row still get a few logos between them
           const fact = logosSinceFact.current >= LOGOS_BETWEEN_FACTS ? takeFact() : undefined
@@ -151,7 +163,7 @@ export function TechTicker({ logoHeight = 18, fadeOutColor = "#ffffff" }: Props)
     return () => window.clearTimeout(timer)
   }, [waiting, stillFact])
 
-  const fade = `linear-gradient(to right, ${fadeOutColor} 0%, rgba(255,255,255,0) 100%)`
+  const fade = `linear-gradient(to right, ${fadeOutColor} 0%, transparent 100%)`
 
   return (
     <div
