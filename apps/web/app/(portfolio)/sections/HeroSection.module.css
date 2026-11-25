@@ -399,6 +399,17 @@
   background: var(--color-gc-ink);
 }
 
+/* bugcat dances on that line */
+.midCat {
+  position: absolute;
+  bottom: 45%;
+  left: 50%;
+  width: auto;
+  height: min(34%, 68px);
+  translate: -50% 6%;
+  pointer-events: none;
+}
+
 /* the panel box is only as tall as the straight part of the panel's right
    edge, so the grid line beside it ends exactly where the chamfer begins.
    The panel itself is drawn 24px taller and spills over the caption box. */
@@ -566,11 +577,12 @@
     --hx-row-bottom: 150px;
     gap: var(--hx-dp);
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: var(--hx-row-top) var(--hx-row-word) auto auto var(--hx-row-bottom);
+    grid-template-rows: var(--hx-row-top) var(--hx-row-word) auto 88px auto var(--hx-row-bottom);
     grid-template-areas:
       "t2   t4"
       "word word"
       "tag  tag"
+      "mid  mid"
       "cta  cta"
       "b1   b3";
   }
@@ -581,12 +593,21 @@
   .rrail2,
   .t1,
   .t3,
-  .mid,
   .b4top,
   .b4,
   .t2::after,
   .t4::after {
     display: none;
+  }
+
+  /* stacked, the split box is one short row with bugcat sitting on its floor */
+  .mid::after {
+    display: none;
+  }
+  .midCat {
+    bottom: 0;
+    height: 60px;
+    translate: -50% 6%;
   }
 
   /* the caption box sits on top of the panel box and shows the caption under it */
@@ -623,6 +644,7 @@
       "t2"
       "word"
       "tag"
+      "mid"
       "cta"
       "b1";
   }
