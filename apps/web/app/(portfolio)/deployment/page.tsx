@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { AuthModal } from "@/components/AuthModal"
 import { NetworkTopology } from "@/components/ui/network-topology"
 import {
   TOPOLOGY_EDGES,
@@ -9,32 +8,23 @@ import {
   TOPOLOGY_NODES,
   TOPOLOGY_VIEWBOX,
 } from "../_data/topology"
+import { ArticleSheet } from "../components/ArticleSheet"
 import { FooterSection } from "../sections/FooterSection"
 import { HeaderSection } from "../sections/HeaderSection"
 
 export default function DeploymentWriteupPage() {
   return (
-    <div className="min-h-screen w-full text-gray-900">
-      <AuthModal />
+    <div className="min-h-screen w-full">
       <HeaderSection />
 
-      <article className="mx-auto max-w-2xl px-6 py-16 md:py-24">
-        <Link
-          href="/"
-          className="inline-block mb-10 text-sm font-medium text-gray-500 transition-colors hover:text-gray-900"
-        >
-          ← Back
-        </Link>
-
-        <header className="mb-12">
-          <h1 className="font-satoshi text-4xl md:text-5xl font-bold tracking-tight leading-[1.05]">
-            How C-Net actually runs: Proxmox, Bun, and a Cloudflare tunnel
-          </h1>
-          <p className="mt-4 text-sm uppercase tracking-[0.2em] text-gray-400">
-            Martin · June 2026
-          </p>
-        </header>
-
+      <ArticleSheet
+        id="deployment"
+        back={{ href: "/", label: "Back" }}
+        byline="Martin / June 2026"
+        title="How C-Net actually runs: Proxmox, Bun, and a Cloudflare tunnel"
+        box="blue"
+        block="green"
+      >
         <Prose>
           <p>
             This site doesn't run on Vercel anymore. It runs on a box in my room, behind a
@@ -315,7 +305,7 @@ export default function DeploymentWriteupPage() {
         </div>
 
         <Prose>
-          <p className="text-sm text-gray-500 font-mono -mt-4 mb-6">
+          <p className="text-sm text-gc-faint font-mono -mt-4 mb-6">
             Deployment topology. Boxes are infrastructure boundaries; solid traces with a travelling
             pulse are live request / pub-sub paths, dashed static traces are the CI &amp; deploy
             control plane.
@@ -416,15 +406,15 @@ export default function DeploymentWriteupPage() {
           <CodeBlock label="deploy/Caddyfile" code={CODE_CADDY} />
         </Prose>
 
-        <div className="mt-16 border-t border-gray-200 pt-8">
+        <div className="mt-16 border-t border-gc-surface-hover pt-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-gray-900 transition-colors hover:text-[#ad70eb]"
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-gc-ink px-4 text-sm font-medium text-gc-paper outline-none transition-[background-color,box-shadow] duration-150 ease-snap hover:bg-gc-ink-soft focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
           >
             ← Home
           </Link>
         </div>
-      </article>
+      </ArticleSheet>
 
       <FooterSection />
     </div>
@@ -433,7 +423,7 @@ export default function DeploymentWriteupPage() {
 
 function Prose({ children }: { children: React.ReactNode }) {
   return (
-    <div className="space-y-6 font-satoshi text-lg leading-relaxed text-gray-800 [&_em]:text-gray-900 [&_em]:not-italic [&_em]:font-medium [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_li]:text-gray-800 [&_code]:font-mono [&_code]:text-sm [&_code]:bg-black/[0.05] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded">
+    <div className="space-y-6 font-satoshi text-lg leading-relaxed text-gc-ink-soft [&_em]:text-gc-ink [&_em]:not-italic [&_em]:font-medium [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_li]:text-gc-ink-soft [&_code]:font-mono [&_code]:text-sm [&_code]:bg-gc-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded">
       {children}
     </div>
   )
@@ -441,7 +431,7 @@ function Prose({ children }: { children: React.ReactNode }) {
 
 function H2({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="font-satoshi text-2xl md:text-3xl font-bold tracking-tight text-gray-900 pt-6">
+    <h2 className="font-satoshi text-2xl md:text-3xl font-bold tracking-tight text-gc-ink pt-6">
       {children}
     </h2>
   )
@@ -449,7 +439,7 @@ function H2({ children }: { children: React.ReactNode }) {
 
 function CodeBlock({ code, label }: { code: string; label?: string }) {
   return (
-    <div className="my-6 overflow-hidden rounded-md border border-black/10 bg-[#1e1e1e] font-mono text-sm">
+    <div className="my-6 overflow-hidden rounded-xl border border-gc-surface-hover bg-[#1e1e1e] font-mono text-sm">
       {label ? (
         <div className="px-4 pt-3 pb-1 text-[10px] uppercase tracking-[0.18em] text-gray-500">
           {label}

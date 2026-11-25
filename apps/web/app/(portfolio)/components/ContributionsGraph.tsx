@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { animate, stagger } from "animejs"
 import { type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import type { ContributionDay, Contributions } from "@/app/api/github/contributions/route"
+import { Spinner } from "@/components/Spinner"
 import styles from "./ContributionsGraph.module.css"
 
 /*
@@ -165,6 +166,11 @@ export function ContributionsGraph() {
   return (
     <div className={styles.root}>
       <div ref={frame} className={styles.frame}>
+        {!ready && !isError && (
+          <div className="absolute inset-0 grid place-items-center text-gc-ink">
+            <Spinner name="graph" size={36} label="Loading contributions" />
+          </div>
+        )}
         {ready && (
           <div className={styles.calendar} onPointerLeave={() => setActive(null)}>
             <svg

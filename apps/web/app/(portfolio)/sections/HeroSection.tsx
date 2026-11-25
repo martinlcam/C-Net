@@ -85,7 +85,7 @@ export function HeroSection() {
         {/* top strip: four boxes */}
         <div className={`${styles.box} ${styles.t1}`} />
         <div className={`${styles.box} ${styles.t2}`}>
-          <p className={styles.caption}>Full-Stack Software Engineer</p>
+          <p className={styles.caption}>VP of Engineering, Futurity</p>
         </div>
         <div className={`${styles.box} ${styles.t3}`} />
         <div className={`${styles.box} ${styles.t4}`}>
@@ -99,27 +99,22 @@ export function HeroSection() {
           </h1>
         </div>
 
-        {/* tagline, split box, accent panel, caption box */}
+        {/* bio, split box, accent panel, caption box */}
         <div className={`${styles.box} ${styles.tag}`}>
-          <p className={styles.lede}>
-            Building and shipping production software across the full stack.
-          </p>
-          <p className={styles.body}>
-            I’m a Full-Stack Software Engineer based in{" "}
-            <Text color="indigo">Vancouver, Canada</Text>.{" "}
+          <p className={styles.bio}>
+            I’m the VP of Engineering at{" "}
             <a
               href="https://futurity.work"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:underline"
             >
-              <Text color="cyan">At Futurity</Text>
+              <Text color="cyan">Futurity</Text>
             </a>
-            , an international AI startup, I work directly with enterprise clients to deploy
-            on-premise AI systems, integrations, and custom plugins that support real operational
-            workflows.
+            , an international AI startup, based in <Text color="indigo">Vancouver, Canada</Text>. I
+            lead the engineering team and work directly with enterprise clients to deploy on-premise
+            AI systems, integrations, and custom plugins that support real operational workflows.
           </p>
-          <p className={styles.slash}>/a full-stack practice/</p>
         </div>
         <div className={`${styles.box} ${styles.mid}`} aria-hidden="true" />
         <div className={`${styles.box} ${styles.cta}`}>
@@ -145,9 +140,10 @@ export function HeroSection() {
         </div>
         <div className={`${styles.box} ${styles.b3}`}>
           <p className={styles.body}>
-            Most of my time goes into production code, end to end: features, interfaces, and the
-            backend systems behind AI products. I mostly work in TypeScript, React, Next.js, and
-            Tailwind, with Express, Drizzle, PostgreSQL, and Docker behind them.
+            My role is interdisciplinary. Alongside engineering, I’m client-facing and lead meetings
+            with partners like HPE, Synnex Metrodata Indonesia, and ICT. In the code, I work in
+            TypeScript, React, Next.js, and Tailwind, with Express, Drizzle, PostgreSQL, and Docker
+            behind them.
           </p>
         </div>
         <div className={`${styles.box} ${styles.b4top}`} aria-hidden="true" />

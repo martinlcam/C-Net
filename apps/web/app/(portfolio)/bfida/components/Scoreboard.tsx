@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { useEffect, useRef, useState } from "react"
+import { Spinner } from "@/components/Spinner"
 import type { BoardKind } from "../lib/boards"
 import { fetchScoresPage, formatTime } from "../lib/scores"
 import { BoardToggle } from "./BoardToggle"
@@ -59,14 +60,12 @@ export function Scoreboard({ refreshKey = 0, initialBoard = "european" }: Scoreb
       <div
         className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 ${ROW_X}`}
       >
-        <h3 className="text-3xl font-bold text-black tracking-tight">
-          Leaderboard<span className="text-[#bea9e9]">.</span>
-        </h3>
+        <p className="text-gc-ink-soft">Every finished game, best first.</p>
         <BoardToggle value={board} onChange={setBoard} />
       </div>
 
       <div
-        className={`flex items-center gap-4 pb-2 text-[10px] uppercase tracking-wider text-gray-500 ${ROW_X}`}
+        className={`flex items-center gap-4 pb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-gc-muted ${ROW_X}`}
       >
         <span className="w-6 shrink-0">#</span>
         <span className="flex-1">Player</span>
@@ -75,13 +74,16 @@ export function Scoreboard({ refreshKey = 0, initialBoard = "european" }: Scoreb
       </div>
 
       {isLoading ? (
-        <p className={`text-sm text-gray-500 py-3 ${ROW_X}`}>Loading scores…</p>
+        <p className={`flex items-center gap-3 text-sm text-gc-faint py-3 ${ROW_X}`}>
+          <Spinner size={22} className="text-gc-ink" />
+          Loading scores
+        </p>
       ) : error ? (
-        <p className={`text-sm text-gray-500 py-3 ${ROW_X}`}>
+        <p className={`text-sm text-gc-faint py-3 ${ROW_X}`}>
           Couldn't load the leaderboard right now.
         </p>
       ) : scores.length === 0 ? (
-        <p className={`text-sm text-gray-500 py-3 ${ROW_X}`}>
+        <p className={`text-sm text-gc-faint py-3 ${ROW_X}`}>
           No scores yet — finish a game and be the first.
         </p>
       ) : (
@@ -108,23 +110,26 @@ export function Scoreboard({ refreshKey = 0, initialBoard = "european" }: Scoreb
                   }}
                 >
                   {isSentinel ? (
-                    <div className={`py-3 text-center text-xs text-gray-400 ${ROW_X}`}>
-                      {isFetchingNextPage ? "Loading…" : "Scroll for more…"}
+                    <div
+                      className={`flex items-center justify-center gap-2 py-3 text-xs text-gc-faint ${ROW_X}`}
+                    >
+                      {isFetchingNextPage && <Spinner size={16} className="text-gc-ink" />}
+                      {isFetchingNextPage ? "Loading" : "Scroll for more…"}
                     </div>
                   ) : s ? (
                     <div
-                      className={`flex items-center gap-4 py-2.5 border-b border-gray-200 ${ROW_X}`}
+                      className={`flex items-center gap-4 py-2.5 border-b border-gc-surface-hover transition-colors duration-150 ease-snap hover:bg-gc-surface ${ROW_X}`}
                     >
-                      <span className="w-6 text-sm font-mono text-gray-400 shrink-0">
+                      <span className="w-6 text-sm font-mono text-gc-faint shrink-0">
                         {vr.index + 1}
                       </span>
-                      <span className="flex-1 text-sm font-medium text-black truncate">
+                      <span className="flex-1 text-sm font-medium text-gc-ink truncate">
                         {s.firstName} {s.lastInitial}.
                       </span>
-                      <span className="w-20 text-right text-sm font-mono font-bold text-black shrink-0">
+                      <span className="w-20 text-right text-sm font-mono font-bold text-gc-ink shrink-0">
                         {s.pegsRemaining}
                       </span>
-                      <span className="w-16 text-right text-sm font-mono text-gray-600 shrink-0">
+                      <span className="w-16 text-right text-sm font-mono text-gc-ink-soft shrink-0">
                         {formatTime(s.timeMs)}
                       </span>
                     </div>
