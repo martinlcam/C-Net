@@ -1,0 +1,48 @@
+/* he paces the strip end to end and back; the sticker is drawn facing left,
+   so it is mirrored for the trip to the right */
+.track {
+  position: absolute;
+  right: 24px;
+  bottom: 0;
+  left: 42%;
+  height: 40px;
+  pointer-events: none;
+}
+
+.cat {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  width: 54px;
+  height: auto;
+  animation: pace 22s linear infinite;
+}
+
+@keyframes pace {
+  0% {
+    left: 0;
+    transform: scaleX(-1);
+  }
+  49.9% {
+    left: calc(100% - 54px);
+    transform: scaleX(-1);
+  }
+  50% {
+    left: calc(100% - 54px);
+    transform: scaleX(1);
+  }
+  99.9% {
+    left: 0;
+    transform: scaleX(1);
+  }
+  100% {
+    left: 0;
+    transform: scaleX(-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat {
+    animation: none;
+  }
+}

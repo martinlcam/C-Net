@@ -1,20 +1,30 @@
+"use client"
+
+import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
-import { Button } from "@/stories/button/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/stories/card/card"
+import type { ReactNode } from "react"
+import { BugcatWalker } from "../components/BugcatWalker"
+import { DashboardVisual, EegVisual, PegVisual } from "../components/ProjectVisuals"
+import { caption, cell, Reveal, Sheet, SheetTitle } from "../components/Sheet"
 
 const GITHUB_REPO = "https://github.com/martinlcam/C-Net"
 
-const projects = [
+type Project = {
+  title: string
+  kind: string
+  description: string
+  technologies: string[]
+  href: string
+  open: string
+  visual: ReactNode
+  /** Where the box sits on the wide sheet. */
+  place: string
+}
+
+const projects: Project[] = [
   {
-    id: 1,
     title: "C-Net Dashboard",
+    kind: "Homelab",
     description:
       "A self-hosted homelab dashboard. Includes a personal cloud-storage Vault backed by the Proxmox host's ZFS tank — chunked resumable uploads, per-user quotas, and signed-URL delivery through Caddy — plus a Netflix-style media library wired into the *arr stack: Radarr/Sonarr handle requests and downloads while Jellyfin streams movies and TV back with resume support. Rounded out with real-time VM, container, and service monitoring.",
     technologies: [
@@ -29,64 +39,114 @@ const projects = [
       "Sonarr",
       "Jellyfin",
     ],
-    github: GITHUB_REPO,
+    href: "/cnet/dashboard",
+    open: "Open the dashboard",
+    visual: <DashboardVisual />,
+    place: "lg:col-start-2 lg:col-span-2",
   },
   {
-    id: 2,
     title: "BFIDA*",
+    kind: "Heuristic search",
     description:
       "An interactive peg-solitaire solver and visualizer. Implements Bidirectional Breadth-First Iterative-Deepening A* (Barker & Korf, AAAI 2012) to search the state space, with a playable board and a step-by-step animation of the algorithm as it prunes and closes in on a single-peg solution.",
     technologies: ["Next.js 16", "React 19", "TypeScript", "Heuristic Search", "Canvas"],
-    github: GITHUB_REPO,
+    href: "/bfida",
+    open: "Play it",
+    visual: <PegVisual />,
+    place: "lg:col-start-4",
   },
   {
-    id: 3,
     title: "BD — Braindance",
+    kind: "Neural telemetry",
     description:
       "A real-time neural telemetry readout from a Muse 2 headband. A Python bridge (bleak) streams BLE EEG/IMU data into Redis pub/sub on a Proxmox VM; batched frames fan out over WebSocket to a live oscilloscope, band-power, and contact-quality HUD at ~30 Hz — the front end for ML models trained to infer intent and trigger actions.",
     technologies: ["Python", "bleak", "Redis", "WebSocket", "Proxmox", "Next.js 16"],
-    github: GITHUB_REPO,
+    href: "/bd",
+    open: "Watch it live",
+    visual: <EegVisual />,
+    place: "lg:col-start-5",
   },
 ]
 
+const pill =
+  "group/pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-medium outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
+const arrow =
+  "size-4 transition-transform duration-150 ease-snap group-hover/pill:translate-x-0.5 group-hover/pill:-translate-y-0.5"
+
+/*
+ * Three boxes on the sheet, the homelab twice as wide as the other two. Each
+ * opens with a small moving picture of the thing itself, then says what it is
+ * and links to the live page.
+ */
 export function ProjectsSection() {
   return (
-    <section id="projects" className="py-24 px-12 lg:px-20 border-b border-black">
-      <div className="max-w-7xl">
-        <h2 className="text-5xl md:text-6xl font-bold text-black mb-12 tracking-tight">
-          Projects<span className="text-[#bea9e9]">.</span>
-        </h2>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {projects.map((project) => (
-            <Card key={project.id} className="flex flex-col border-black">
-              <CardHeader>
-                <CardTitle className="text-black">{project.title}</CardTitle>
-                <CardDescription className="text-gray-600">{project.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex-grow">
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {project.technologies.map((tech) => (
-                    <span
-                      key={tech}
-                      className="px-2 py-1 bg-gray-100 text-gray-700 border border-gray-300 text-xs"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </CardContent>
-              <CardFooter className="flex gap-2">
-                <Button asChild variant="outline" size="sm" className="border-black text-black">
-                  <Link href={project.github} target="_blank" rel="noopener noreferrer">
-                    GitHub
-                  </Link>
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
-        </div>
+    <Sheet id="projects" rows="lg:grid-rows-[96px_auto]">
+      <div
+        className={`${cell} hidden lg:block lg:col-start-1 lg:row-start-1 lg:row-span-2`}
+        aria-hidden="true"
+      >
+        <span className="absolute top-24 -right-px size-11 border border-gc-ink bg-gc-green" />
       </div>
-    </section>
+      <div
+        className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 lg:row-span-2`}
+        aria-hidden="true"
+      />
+
+      <SheetTitle id="projects" title="Projects" index="03">
+        <BugcatWalker />
+      </SheetTitle>
+
+      {projects.map((project, index) => (
+        <article
+          key={project.title}
+          className={`${cell} group flex flex-col px-6 py-6 lg:row-start-2 ${project.place}`}
+        >
+          <Reveal delay={index * 0.06} className="flex flex-1 flex-col">
+            <div className="mb-4 flex items-baseline justify-between">
+              <span className={caption}>{project.kind}</span>
+              <span className={caption}>{String(index + 1).padStart(2, "0")}</span>
+            </div>
+
+            {/* the picture lifts a touch when the box is under the pointer */}
+            <div className="mb-6 h-44 overflow-hidden rounded-xl bg-gc-surface transition-transform duration-150 ease-snap group-hover:-translate-y-1">
+              {project.visual}
+            </div>
+
+            <h3 className="text-xl font-semibold tracking-tight">{project.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-gc-ink-soft">{project.description}</p>
+
+            <ul className="mt-5 flex flex-wrap gap-1.5">
+              {project.technologies.map((tech) => (
+                <li
+                  key={tech}
+                  className="rounded-full bg-gc-surface px-2.5 py-1 text-xs text-gc-ink-soft"
+                >
+                  {tech}
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-auto flex flex-wrap gap-2 pt-7">
+              <Link
+                href={project.href}
+                className={`${pill} bg-gc-ink text-gc-paper hover:bg-gc-ink-soft`}
+              >
+                {project.open}
+                <ArrowUpRight className={arrow} aria-hidden="true" />
+              </Link>
+              <a
+                href={GITHUB_REPO}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${pill} border border-gc-surface-hover text-gc-ink hover:border-gc-ink`}
+              >
+                GitHub
+                <ArrowUpRight className={arrow} aria-hidden="true" />
+              </a>
+            </div>
+          </Reveal>
+        </article>
+      ))}
+    </Sheet>
   )
 }

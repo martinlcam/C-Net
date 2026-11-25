@@ -12,11 +12,11 @@ export function PseudocodePanel({ highlight, className }: PseudocodePanelProps) 
 
   return (
     <div
-      className={`rounded-xl border border-black bg-[#0f0d1a] text-[13px] leading-[1.6] font-mono overflow-hidden ${className ?? ""}`}
+      className={`rounded-xl border border-gc-ink bg-gc-ink text-[13px] leading-[1.6] font-mono overflow-hidden ${className ?? ""}`}
     >
-      <div className="flex items-center px-4 py-2 border-b border-white/10 bg-[#0a0814]">
+      <div className="flex items-center px-4 py-2 border-b border-white/10">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-[#bea9e9]" />
+          <span className="h-2 w-2 rounded-full bg-gc-violet" />
           <span className="text-gray-300 text-xs uppercase tracking-wider">
             Bidirectional BFIDA*
           </span>
@@ -28,13 +28,13 @@ export function PseudocodePanel({ highlight, className }: PseudocodePanelProps) 
           return (
             <div
               key={line.id}
-              className={`flex items-stretch transition-colors duration-150 ${
-                lit ? "bg-[#bea9e9]/15" : ""
+              className={`flex items-stretch transition-colors duration-150 ease-snap ${
+                lit ? "bg-gc-violet/15" : ""
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`w-1 shrink-0 ${lit ? "bg-[#bea9e9]" : "bg-transparent"}`}
+                className={`w-1 shrink-0 ${lit ? "bg-gc-violet" : "bg-transparent"}`}
               />
               <span className="w-9 shrink-0 text-right pr-2 text-gray-500 select-none">
                 {line.id.slice(1)}

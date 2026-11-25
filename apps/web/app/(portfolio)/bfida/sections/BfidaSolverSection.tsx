@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Button } from "@/stories/button/button"
+import { caption, cell, Reveal, Sheet, SheetRails, SheetTitle, Swap } from "../../components/Sheet"
 import { AlgorithmStats } from "../components/AlgorithmStats"
 import { BoardToggle } from "../components/BoardToggle"
 import { PegBoard } from "../components/PegBoard"
@@ -96,130 +97,128 @@ export function BfidaSolverSection() {
   const jumpDisplay = currentStep.jumpIndex !== null ? currentStep.jumpIndex + 1 : "—"
 
   return (
-    <section
-      id="solver"
-      className="border-b border-black px-6 sm:px-10 md:px-12 lg:px-20 py-16 md:py-24"
-    >
-      <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-4">
-          <div className="min-w-0">
-            <h2 className="text-4xl md:text-5xl font-bold text-black mb-2 tracking-tight">
-              Watch the algorithm<span className="text-[#bea9e9]">.</span>
-            </h2>
-            <p className="text-gray-600 max-w-2xl">
-              Step through a canonical optimal solution. The pseudocode panel lights up the lines of{" "}
-              <em>Bidirectional BFIDA*</em> that drive each decision.
-            </p>
-          </div>
-          <div className="shrink-0">
-            <BoardToggle value={kind} onChange={handleSwitch} />
-          </div>
-        </div>
-
-        <p className="text-xs text-gray-500 mb-8 max-w-2xl italic">
-          Visualization driven by a published optimal solution
-          {kind === "english"
-            ? " (Bergholt 1912, 31 jumps)."
-            : " (35 jumps; the 37-hole European board has no center-to-center single-peg solution, so we demo a solvable variant)."}{" "}
-          Full BFIDA* on these boards won't run in a browser - this is the algorithm's shape, not
-          its literal compute.
-        </p>
-
-        <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          <div className="lg:col-span-7 min-w-0 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                onClick={handlePlayPause}
-                className="bg-black hover:bg-gray-800 text-white rounded-[8px] px-4 py-2 text-sm font-medium h-auto"
-              >
-                {playing ? "Pause" : isFinalStep ? "Replay" : "Play"}
-              </Button>
-              <Button
-                onClick={() => handleStep(-1)}
-                variant="outline"
-                className="border-black text-black hover:bg-gray-100 rounded-[8px] px-3 py-2 text-sm font-medium h-auto"
-              >
-                ‹ Step
-              </Button>
-              <Button
-                onClick={() => handleStep(1)}
-                variant="outline"
-                className="border-black text-black hover:bg-gray-100 rounded-[8px] px-3 py-2 text-sm font-medium h-auto"
-              >
-                Step ›
-              </Button>
-              <Button
-                onClick={handleReset}
-                variant="outline"
-                className="border-black text-black hover:bg-gray-100 rounded-[8px] px-3 py-2 text-sm font-medium h-auto"
-              >
-                Reset
-              </Button>
-              <div className="flex items-center gap-2 text-xs text-gray-600 w-full sm:w-auto sm:ml-auto">
-                <span className="shrink-0">Speed</span>
-                <input
-                  type="range"
-                  min={0.5}
-                  max={4}
-                  step={0.25}
-                  value={speed}
-                  onChange={(e) => setSpeed(Number(e.target.value))}
-                  className="accent-black flex-1 sm:flex-none sm:w-32 min-w-0"
-                  aria-label="Playback speed"
-                />
-                <span className="font-mono w-10 text-right shrink-0">{speed.toFixed(2)}x</span>
-              </div>
-            </div>
-
-            <div className="rounded-[8px] border border-black bg-white p-4 sm:p-6 md:p-8">
-              <PegBoard
-                board={board}
-                mode="replay"
-                emphasizeFrom={upcomingJump?.from ?? null}
-                emphasizeTo={upcomingJump?.to ?? null}
-                className="max-w-md mx-auto"
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs text-gray-500 px-1">
-              <span>
-                Step {stepIdx + 1} / {totalSteps}
-              </span>
-              <span>
-                Jump {jumpDisplay} / {solution.jumps.length}
-              </span>
-            </div>
-
-            <div className="border border-black bg-white p-4">
-              <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">
-                Considered jumps
+    <Sheet id="solver" rows="lg:grid-rows-[96px_auto]">
+      <SheetRails span="lg:row-span-2" box="violet" block="blue" />
+      <SheetTitle id="solver" title="Watch the algorithm" note="Step by step" index="03" />
+      <div className={`${cell} px-6 py-8 lg:col-start-2 lg:col-span-4 lg:row-start-2`}>
+        <Reveal>
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-4">
+            <div className="min-w-0">
+              <p className="text-gc-ink-soft max-w-2xl">
+                Step through a canonical optimal solution. The pseudocode panel lights up the lines
+                of <em>Bidirectional BFIDA*</em> that drive each decision.
               </p>
-              <div className="flex flex-wrap gap-2">
-                {(currentStep.alternatives ?? []).map((alt, i) => {
-                  const label = `(${alt.from[0]},${alt.from[1]}) → (${alt.to[0]},${alt.to[1]})`
-                  return (
-                    <span
-                      key={`${alt.from[0]}-${alt.from[1]}-${alt.to[0]}-${alt.to[1]}-${i}`}
-                      className={`font-mono text-xs px-2 py-1 rounded border ${
-                        alt.pruned
-                          ? "border-gray-300 text-gray-400 line-through bg-gray-50"
-                          : "border-[#bea9e9] text-[#3f2380] bg-[#bea9e9]/20 font-medium"
-                      }`}
-                    >
-                      {label}
-                    </span>
-                  )
-                })}
-              </div>
+            </div>
+            <div className="shrink-0">
+              <BoardToggle value={kind} onChange={handleSwitch} />
             </div>
           </div>
 
-          <div className="lg:col-span-5 min-w-0 flex flex-col gap-4">
-            <PseudocodePanel highlight={currentStep.highlight} />
-            <AlgorithmStats stats={currentStep.stats} />
+          <p className="text-xs text-gc-faint mb-8 max-w-2xl">
+            Visualization driven by a published optimal solution
+            {kind === "english"
+              ? " (Bergholt 1912, 31 jumps)."
+              : " (35 jumps; the 37-hole European board has no center-to-center single-peg solution, so we demo a solvable variant)."}{" "}
+            Full BFIDA* on these boards won't run in a browser - this is the algorithm's shape, not
+            its literal compute.
+          </p>
+
+          <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <div className="lg:col-span-7 min-w-0 flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  onClick={handlePlayPause}
+                  className="h-auto min-w-20 rounded-full bg-gc-ink px-5 py-2 text-sm font-medium text-gc-paper transition-colors duration-150 ease-snap hover:bg-gc-ink-soft"
+                >
+                  <Swap id={playing ? "pause" : isFinalStep ? "replay" : "play"}>
+                    {playing ? "Pause" : isFinalStep ? "Replay" : "Play"}
+                  </Swap>
+                </Button>
+                <Button
+                  onClick={() => handleStep(-1)}
+                  variant="outline"
+                  className="h-auto rounded-full border-gc-surface-hover px-4 py-2 text-sm font-medium text-gc-ink transition-[border-color,background-color] duration-150 ease-snap hover:border-gc-ink hover:bg-gc-paper"
+                >
+                  ‹ Step
+                </Button>
+                <Button
+                  onClick={() => handleStep(1)}
+                  variant="outline"
+                  className="h-auto rounded-full border-gc-surface-hover px-4 py-2 text-sm font-medium text-gc-ink transition-[border-color,background-color] duration-150 ease-snap hover:border-gc-ink hover:bg-gc-paper"
+                >
+                  Step ›
+                </Button>
+                <Button
+                  onClick={handleReset}
+                  variant="outline"
+                  className="h-auto rounded-full border-gc-surface-hover px-4 py-2 text-sm font-medium text-gc-ink transition-[border-color,background-color] duration-150 ease-snap hover:border-gc-ink hover:bg-gc-paper"
+                >
+                  Reset
+                </Button>
+                <div className="flex items-center gap-2 text-xs text-gc-ink-soft w-full sm:w-auto sm:ml-auto">
+                  <span className="shrink-0">Speed</span>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={4}
+                    step={0.25}
+                    value={speed}
+                    onChange={(e) => setSpeed(Number(e.target.value))}
+                    className="accent-black flex-1 sm:flex-none sm:w-32 min-w-0"
+                    aria-label="Playback speed"
+                  />
+                  <span className="font-mono w-10 text-right shrink-0">{speed.toFixed(2)}x</span>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-gc-surface-hover bg-gc-surface/60 p-4 sm:p-6 md:p-8">
+                <PegBoard
+                  board={board}
+                  mode="replay"
+                  emphasizeFrom={upcomingJump?.from ?? null}
+                  emphasizeTo={upcomingJump?.to ?? null}
+                  className="max-w-md mx-auto"
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-xs tabular-nums text-gc-faint px-1">
+                <span>
+                  Step {stepIdx + 1} / {totalSteps}
+                </span>
+                <span>
+                  Jump {jumpDisplay} / {solution.jumps.length}
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-gc-surface-hover bg-gc-surface/60 p-4">
+                <p className={`${caption} mb-2`}>Considered jumps</p>
+                <div className="flex flex-wrap gap-2">
+                  {(currentStep.alternatives ?? []).map((alt, i) => {
+                    const label = `(${alt.from[0]},${alt.from[1]}) → (${alt.to[0]},${alt.to[1]})`
+                    return (
+                      <span
+                        key={`${alt.from[0]}-${alt.from[1]}-${alt.to[0]}-${alt.to[1]}-${i}`}
+                        className={`font-mono text-xs px-2.5 py-1 rounded-full transition-colors duration-150 ease-snap ${
+                          alt.pruned
+                            ? "bg-gc-surface-hover text-gc-faint line-through"
+                            : "bg-gc-violet/40 text-gc-ink font-medium"
+                        }`}
+                      >
+                        {label}
+                      </span>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 min-w-0 flex flex-col gap-4">
+              <PseudocodePanel highlight={currentStep.highlight} />
+              <AlgorithmStats stats={currentStep.stats} />
+            </div>
           </div>
-        </div>
+        </Reveal>
       </div>
-    </section>
+    </Sheet>
   )
 }

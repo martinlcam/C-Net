@@ -1,6 +1,5 @@
 "use client"
 
-import { AuthModal } from "@/components/AuthModal"
 import { AboutSection } from "./sections/AboutSection"
 import { ContactSection } from "./sections/ContactSection"
 import { FooterSection } from "./sections/FooterSection"
@@ -11,7 +10,6 @@ import { ProjectsSection } from "./sections/ProjectsSection"
 export default function HomePage() {
   return (
     <div className="min-h-screen w-full">
-      <AuthModal />
       <HeaderSection />
       <HeroSection />
       <div>

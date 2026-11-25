@@ -8,33 +8,23 @@ import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter"
 import python from "react-syntax-highlighter/dist/esm/languages/prism/python"
 import typescript from "react-syntax-highlighter/dist/esm/languages/prism/typescript"
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism"
-import { AuthModal } from "@/components/AuthModal"
+import { ArticleSheet } from "../../components/ArticleSheet"
 import { FooterSection } from "../../sections/FooterSection"
 import { HeaderSection } from "../../sections/HeaderSection"
 
 export default function BdWriteupPage() {
   return (
-    <div className="min-h-screen w-full bg-[#faf6f1] text-gray-900">
-      <AuthModal />
+    <div className="min-h-screen w-full">
       <HeaderSection />
 
-      <article className="mx-auto max-w-2xl px-6 py-16 md:py-24">
-        <Link
-          href="/bd"
-          className="inline-block mb-10 text-sm font-medium text-gray-500 transition-colors hover:text-gray-900"
-        >
-          ← Back to BD
-        </Link>
-
-        <header className="mb-12">
-          <h1 className="font-satoshi text-4xl md:text-5xl font-bold tracking-tight leading-[1.05]">
-            Braindance: putting my brain on the internet
-          </h1>
-          <p className="mt-4 text-sm uppercase tracking-[0.2em] text-gray-400">
-            Martin · June 4, 2026
-          </p>
-        </header>
-
+      <ArticleSheet
+        id="writeup"
+        back={{ href: "/bd", label: "Back to BD" }}
+        byline="Martin / June 4, 2026"
+        title="Braindance: putting my brain on the internet"
+        box="violet"
+        block="blue"
+      >
         <Prose>
           <p>
             Hey, I’m Martin. This is the story of how I got my brainwaves streaming live onto this
@@ -247,15 +237,15 @@ export default function BdWriteupPage() {
           <p>Sigma Sigma Boy</p>
         </Prose>
 
-        <div className="mt-16 border-t border-gray-200 pt-8">
+        <div className="mt-16 border-t border-gc-surface-hover pt-8">
           <Link
             href="/bd"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-gray-900 transition-colors hover:text-[#ad70eb]"
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-gc-ink px-4 text-sm font-medium text-gc-paper outline-none transition-[background-color,box-shadow] duration-150 ease-snap hover:bg-gc-ink-soft focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
           >
             ← Watch it live
           </Link>
         </div>
-      </article>
+      </ArticleSheet>
 
       <FooterSection />
     </div>
@@ -264,7 +254,7 @@ export default function BdWriteupPage() {
 
 function Prose({ children }: { children: React.ReactNode }) {
   return (
-    <div className="space-y-6 font-satoshi text-lg leading-relaxed text-gray-800 [&_em]:text-gray-900 [&_em]:not-italic [&_em]:font-medium">
+    <div className="space-y-6 font-satoshi text-lg leading-relaxed text-gc-ink-soft [&_em]:text-gc-ink [&_em]:not-italic [&_em]:font-medium">
       {children}
     </div>
   )
@@ -272,7 +262,7 @@ function Prose({ children }: { children: React.ReactNode }) {
 
 function H2({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="font-satoshi text-2xl md:text-3xl font-bold tracking-tight text-gray-900 pt-6">
+    <h2 className="font-satoshi text-2xl md:text-3xl font-bold tracking-tight text-gc-ink pt-6">
       {children}
     </h2>
   )
@@ -283,7 +273,7 @@ function MathBlock({ tex }: { tex: string }) {
   const html = katex.renderToString(tex, { displayMode: true, throwOnError: false })
   return (
     <div
-      className="my-6 overflow-x-auto rounded-md border-l-2 border-[#ad70eb]/40 bg-black/[0.02] px-4 py-3 text-gray-900"
+      className="my-6 overflow-x-auto rounded-md border-l-2 border-gc-heat-2 bg-gc-surface px-4 py-3 text-gc-ink"
       // biome-ignore lint/security/noDangerouslySetInnerHtml: trusted local KaTeX output.
       dangerouslySetInnerHTML={{ __html: html }}
     />
@@ -294,7 +284,7 @@ function MathBlock({ tex }: { tex: string }) {
 function MathInline({ tex }: { tex: string }) {
   const html = katex.renderToString(tex, { displayMode: false, throwOnError: false })
   // biome-ignore lint/security/noDangerouslySetInnerHtml: trusted local KaTeX output.
-  return <span className="text-gray-900" dangerouslySetInnerHTML={{ __html: html }} />
+  return <span className="text-gc-ink" dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 SyntaxHighlighter.registerLanguage("python", python)
@@ -311,7 +301,7 @@ function CodeBlock({
   label?: string
 }) {
   return (
-    <div className="my-6 overflow-hidden rounded-md border border-black/10 bg-[#282c34]">
+    <div className="my-6 overflow-hidden rounded-xl border border-gc-surface-hover bg-[#282c34]">
       {label ? (
         <div className="px-4 pt-3 pb-1 font-bd-mono text-[10px] uppercase tracking-[0.18em] text-gray-500">
           {label}

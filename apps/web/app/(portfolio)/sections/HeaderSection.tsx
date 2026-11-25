@@ -5,7 +5,6 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { type FormEvent, useEffect, useId, useRef, useState } from "react"
-import { useAuthModal } from "@/lib/stores/auth-modal"
 import { useDevicePixel } from "@/lib/use-device-pixel"
 import { TechTicker } from "../components/TechTicker"
 import { HeaderNav } from "./HeaderNav"
@@ -109,7 +108,6 @@ function SectionArt() {
 
 export function HeaderSection() {
   const { data: session, status } = useSession()
-  const { openModal } = useAuthModal()
   const pathname = usePathname()
   const [host, setHost] = useState(SITE_HOST)
   const [query, setQuery] = useState("")
@@ -168,9 +166,9 @@ export function HeaderSection() {
                 [--]
               </Link>
             ) : (
-              <button type="button" className={styles.bracket} title="Sign in" onClick={openModal}>
+              <Link href="/auth/signin" className={styles.bracket} title="Sign in">
                 [--]
-              </button>
+              </Link>
             )}
           </div>
         </div>

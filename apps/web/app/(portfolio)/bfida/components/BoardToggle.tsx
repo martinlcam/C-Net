@@ -1,5 +1,8 @@
 "use client"
 
+import { motion } from "framer-motion"
+import { useId } from "react"
+import { SNAP } from "../../components/Sheet"
 import type { BoardKind } from "../lib/boards"
 
 type BoardToggleProps = {
@@ -13,10 +16,12 @@ const OPTIONS: { id: BoardKind; label: string; sub: string }[] = [
   { id: "european", label: "European", sub: "37 holes" },
 ]
 
+/* the dark thumb slides to whichever board is chosen */
 export function BoardToggle({ value, onChange, className }: BoardToggleProps) {
+  const group = useId()
   return (
     <div
-      className={`inline-flex p-1 rounded-[8px] border border-black bg-white ${className ?? ""}`}
+      className={`inline-flex rounded-full border border-gc-surface-hover bg-gc-surface p-1 ${className ?? ""}`}
       role="tablist"
       aria-label="Board selection"
     >
@@ -29,12 +34,21 @@ export function BoardToggle({ value, onChange, className }: BoardToggleProps) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.id)}
-            className={`px-4 py-2 rounded-[8px] text-sm font-medium transition-all flex flex-col items-center leading-tight ${
-              active ? "bg-black text-white" : "bg-transparent text-gray-700 hover:bg-gray-100"
+            className={`relative flex flex-col items-center rounded-full px-5 py-1.5 text-sm font-medium leading-tight outline-none transition-colors duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)] ${
+              active ? "text-gc-paper" : "text-gc-ink-soft hover:text-gc-ink"
             }`}
           >
-            <span>{opt.label}</span>
-            <span className={`text-[10px] ${active ? "text-gray-300" : "text-gray-500"}`}>
+            {active && (
+              <motion.span
+                layoutId={`${group}-thumb`}
+                className="absolute inset-0 rounded-full bg-gc-ink"
+                transition={{ duration: 0.3, ease: SNAP }}
+              />
+            )}
+            <span className="relative">{opt.label}</span>
+            <span
+              className={`relative text-[10px] ${active ? "text-gc-bevel-light" : "text-gc-faint"}`}
+            >
               {opt.sub}
             </span>
           </button>
