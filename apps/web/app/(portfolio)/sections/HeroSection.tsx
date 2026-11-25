@@ -116,7 +116,10 @@ export function HeroSection() {
             AI systems, integrations, and custom plugins that support real operational workflows.
           </p>
         </div>
-        <div className={`${styles.box} ${styles.mid}`} aria-hidden="true" />
+        <div className={`${styles.box} ${styles.mid}`} aria-hidden="true">
+          {/* biome-ignore lint/performance/noImgElement: an animated gif, which next/image would not optimise */}
+          <img src="/images/bugcat-dance.gif" alt="" className={styles.midCat} loading="lazy" />
+        </div>
         <div className={`${styles.box} ${styles.cta}`}>
           <div className={styles.panelWrap}>
             <div className={styles.panel}>
