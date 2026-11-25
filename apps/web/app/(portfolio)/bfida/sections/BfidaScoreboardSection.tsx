@@ -1,3 +1,4 @@
+import { cell, Sheet, SheetRails, SheetTitle } from "../../components/Sheet"
 import { Scoreboard } from "../components/Scoreboard"
 
 type BfidaScoreboardSectionProps = {
@@ -7,12 +8,18 @@ type BfidaScoreboardSectionProps = {
 
 export function BfidaScoreboardSection({ refreshKey }: BfidaScoreboardSectionProps) {
   return (
-    <section id="leaderboard" className="border-b border-black scroll-mt-[65px]">
-      {/* Centered column framed by a vertical rule on each side, spanning top-to-bottom.
-          No horizontal padding here so the row underlines reach both rules. */}
-      <div className="max-w-7xl mx-auto border-l border-r border-black py-16 md:py-24">
+    <Sheet id="leaderboard" rows="lg:grid-rows-[96px_auto]">
+      <SheetRails span="lg:row-span-2" box="blue" block="green" />
+      <SheetTitle
+        id="leaderboard"
+        title="Leaderboard"
+        note="Fewest pegs, then fastest"
+        index="02"
+      />
+      {/* no horizontal padding here, so the row underlines reach both column lines */}
+      <div className={`${cell} py-8 lg:col-start-2 lg:col-span-4 lg:row-start-2`}>
         <Scoreboard refreshKey={refreshKey} />
       </div>
-    </section>
+    </Sheet>
   )
 }

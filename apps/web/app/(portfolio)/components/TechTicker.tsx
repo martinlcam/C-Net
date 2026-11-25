@@ -63,7 +63,7 @@ type Props = {
  * enter, with the logos carrying on behind it. Icons inherit `currentColor`,
  * so the wrapper pins them to solid black wherever the ticker is mounted.
  */
-export function TechTicker({ logoHeight = 18, fadeOutColor = "var(--color-gc-paper)" }: Props) {
+export function TechTicker({ logoHeight = 18, fadeOutColor = "var(--color-gc-page)" }: Props) {
   const strip = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const [items, setItems] = useState<Item[]>(firstLogos)

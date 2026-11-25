@@ -23,6 +23,9 @@
   --color-gc-muted: #6b6b6b;
   --color-gc-paper: #ffffff;
   --color-gc-paper-dim: #e9e9e9;
+  /* what every public page sits on: the masthead, the sheets' boxes, the
+     footer, and the sign-in and error pages */
+  --color-gc-page: #ffffff;
   /* the tab previews' cards, their hover and icon chips, and their quiet text */
   --color-gc-surface: #f1f1f1;
   --color-gc-surface-hover: #ebebeb;

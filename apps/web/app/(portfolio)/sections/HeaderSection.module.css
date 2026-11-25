@@ -46,7 +46,7 @@
   color: var(--color-gc-ink);
   font-family: Verdana, "DejaVu Sans", "Bitstream Vera Sans", Geneva, Tahoma, sans-serif;
   border-top: var(--gc-dp) solid var(--gc-line);
-  background: var(--color-gc-paper);
+  background: var(--color-gc-page);
 }
 
 /* ---------- top block: logo column, slanted violet band, black tab strip ---------- */
@@ -54,7 +54,7 @@
 .top {
   position: relative;
   height: calc(var(--gc-band-h) + var(--gc-strip-h));
-  background: var(--color-gc-paper);
+  background: var(--color-gc-page);
 }
 
 /* centered in the paper box left of the band, biased a little away from the slant */
@@ -441,7 +441,7 @@
 .section {
   position: relative;
   height: 106px;
-  background: var(--color-gc-paper);
+  background: var(--color-gc-page);
 }
 
 /* the news bar's top hairline continues left across the art to the page edge */

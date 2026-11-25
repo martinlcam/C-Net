@@ -10,7 +10,7 @@ export function BdFooter() {
             href="https://github.com/martinlcam"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-bd-cream/45 hover:text-bd-live text-sm font-bd-mono uppercase tracking-[0.1em]"
+            className="text-bd-cream/45 transition-colors duration-150 ease-snap hover:text-bd-live text-sm font-bd-mono uppercase tracking-[0.1em]"
           >
             GitHub
           </a>
@@ -18,7 +18,7 @@ export function BdFooter() {
             href="https://www.linkedin.com/in/martin-xoku"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-bd-cream/45 hover:text-bd-live text-sm font-bd-mono uppercase tracking-[0.1em]"
+            className="text-bd-cream/45 transition-colors duration-150 ease-snap hover:text-bd-live text-sm font-bd-mono uppercase tracking-[0.1em]"
           >
             LinkedIn
           </a>
@@ -26,7 +26,7 @@ export function BdFooter() {
             href="https://www.instagram.com/_martincam_/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-bd-cream/45 hover:text-bd-live text-sm font-bd-mono uppercase tracking-[0.1em]"
+            className="text-bd-cream/45 transition-colors duration-150 ease-snap hover:text-bd-live text-sm font-bd-mono uppercase tracking-[0.1em]"
           >
             Instagram
           </a>

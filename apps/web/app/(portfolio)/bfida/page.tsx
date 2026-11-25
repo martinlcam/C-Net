@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { AuthModal } from "@/components/AuthModal"
 import { FooterSection } from "../sections/FooterSection"
 import { HeaderSection } from "../sections/HeaderSection"
 import { BfidaGameSection } from "./sections/BfidaGameSection"
@@ -14,7 +13,6 @@ export default function BfidaPage() {
 
   return (
     <div className="min-h-screen w-full">
-      <AuthModal />
       <HeaderSection />
       <BfidaHeroSection />
       <BfidaGameSection onScoreRecorded={() => setScoreVersion((v) => v + 1)} />

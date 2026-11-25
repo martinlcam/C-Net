@@ -1,199 +1,313 @@
 "use client"
 
+import * as Form from "@radix-ui/react-form"
+import { ArrowUpRight, Check, Copy, Mail } from "lucide-react"
 import { type FormEvent, useEffect, useState } from "react"
-import { Button } from "@/stories/button/button"
+import { FaGithub, FaInstagram, FaLinkedinIn } from "react-icons/fa6"
+import { Spinner } from "@/components/Spinner"
+import { cell, Reveal, Sheet, SheetTitle, Swap } from "../components/Sheet"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
+const EMAIL = "martin@futurity.work"
+const NAME_MAX = 100
+const MESSAGE_MAX = 5000
 
+const LINKS = [
+  {
+    label: "GitHub",
+    note: "martinlcam",
+    href: "https://github.com/martinlcam",
+    icon: <FaGithub />,
+  },
+  {
+    label: "LinkedIn",
+    note: "martin-xoku",
+    href: "https://www.linkedin.com/in/martin-xoku",
+    icon: <FaLinkedinIn />,
+  },
+  {
+    label: "Instagram",
+    note: "_martincam_",
+    href: "https://www.instagram.com/_martincam_/",
+    icon: <FaInstagram />,
+  },
+]
+
+type Status = "idle" | "sending" | "sent" | "failed"
+
+const field =
+  "w-full rounded-2xl border border-gc-surface-hover bg-gc-surface/60 px-4 py-3.5 text-base text-gc-ink outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-snap placeholder:text-gc-faint focus:border-gc-ink focus:bg-gc-paper focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)] data-[invalid]:border-accent-red-60"
+const row =
+  "group/row flex items-center gap-5 rounded-2xl px-3 py-4 text-xl outline-none transition-colors duration-150 ease-snap hover:bg-gc-surface focus-visible:bg-gc-surface"
+const chip =
+  "flex size-14 shrink-0 items-center justify-center rounded-xl bg-gc-surface-hover text-gc-faint [&_svg]:size-6"
+const nudge =
+  "ml-auto size-6 text-gc-faint transition-transform duration-150 ease-snap group-hover/row:translate-x-0.5 group-hover/row:-translate-y-0.5 group-hover/row:text-gc-ink"
+
+/* the count turns red as it nears the limit */
+function Count({ used, max }: { used: number; max: number }) {
+  return (
+    <span
+      className={`text-xs tabular-nums transition-colors duration-150 ease-snap ${
+        used > max * 0.9 ? "text-accent-red-70" : "text-gc-faint"
+      }`}
+    >
+      {used}/{max}
+    </span>
+  )
+}
+
+/*
+ * The left two columns say how to reach me without the form (the address,
+ * with a button that copies it, and the social links); the right two hold the
+ * form, whose button reports sending, sent and failed in place.
+ */
 export function ContactSection() {
   /** Avoid hydration mismatches: password managers inject data-* attrs into forms after paint. */
   const [formMounted, setFormMounted] = useState(false)
   useEffect(() => setFormMounted(true), [])
 
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    message: "",
-  })
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle")
+  const [formData, setFormData] = useState({ name: "", email: "", message: "" })
+  const [status, setStatus] = useState<Status>("idle")
+  const [copied, setCopied] = useState(false)
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    setIsSubmitting(true)
-    setSubmitStatus("idle")
+  // "Sent" and "Copied" hold for a moment, then the buttons settle back
+  useEffect(() => {
+    if (status !== "sent") return
+    const timer = window.setTimeout(() => setStatus("idle"), 4000)
+    return () => window.clearTimeout(timer)
+  }, [status])
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 1600)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    setStatus("sending")
 
     try {
       const response = await fetch(`${API_BASE}/contact`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       })
-
       const result = await response.json()
 
       if (result.success) {
-        setSubmitStatus("success")
+        setStatus("sent")
         setFormData({ name: "", email: "", message: "" })
       } else {
-        setSubmitStatus("error")
+        setStatus("failed")
       }
     } catch {
-      setSubmitStatus("error")
-    } finally {
-      setIsSubmitting(false)
+      setStatus("failed")
+    }
+  }
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL)
+      setCopied(true)
+    } catch {
+      // no clipboard access: the address is still on screen to select
     }
   }
 
   return (
-    <section
-      id="contact"
-      className="border-b border-black relative min-h-[calc(100vh-65px)] flex flex-col"
-    >
-      {/* Center divider that touches section borders */}
+    <Sheet id="contact" rows="lg:grid-rows-[96px_auto]">
       <div
-        className="hidden md:block absolute inset-y-0 left-1/2 w-px bg-black pointer-events-none"
+        className={`${cell} hidden lg:block lg:col-start-1 lg:row-start-1 lg:row-span-2`}
         aria-hidden="true"
-      />
+      >
+        <span className="absolute top-24 -right-px size-11 border border-gc-ink bg-gc-violet" />
+      </div>
+      <div
+        className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 lg:row-span-2`}
+        aria-hidden="true"
+      >
+        <span className="absolute inset-x-0 bottom-0 h-32 border-t border-gc-ink bg-gc-green" />
+      </div>
 
-      <div className="max-w-7xl mx-auto px-12 lg:px-20 w-full flex-1 flex items-center py-24 md:py-0">
-        <div className="flex flex-col md:grid md:grid-cols-2 w-full md:py-24">
-          {/* Left side - Get in Touch info */}
-          <div className="md:pr-12 md:flex md:flex-col md:justify-center">
-            <div className="max-w-md mx-auto">
-              <h2 className="text-3xl md:text-4xl font-bold text-black mb-4 tracking-tight">
-                Get in Touch
-              </h2>
-              <p className="text-gray-600 mb-6 leading-relaxed">
-                I'm looking forward to hearing from you! If you prefer not to fill out forms, feel
-                free to email me directly.
-              </p>
-              <a
-                href="mailto:martin@futurity.work"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-black underline hover:text-gray-600 transition-colors"
-              >
-                martin@futurity.work
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M7 17L17 7" />
-                  <path d="M7 7h10v10" />
-                </svg>
+      <SheetTitle id="contact" title="Contact" note="Email / Form" index="04" />
+
+      <div className={`${cell} px-6 py-8 lg:col-start-2 lg:col-span-2 lg:row-start-2`}>
+        <Reveal>
+          <p className="mb-4 max-w-[26ch] text-[27px] font-medium leading-[1.22] tracking-[-0.012em]">
+            I'm looking forward to hearing from you.
+          </p>
+          <p className="mb-8 max-w-[52ch] text-base leading-relaxed text-gc-ink-soft">
+            If you prefer not to fill out forms, email me directly, or find me on any of these.
+          </p>
+
+          <ul className="-mx-3 flex flex-col gap-1">
+            <li className="flex items-center gap-1">
+              <a href={`mailto:${EMAIL}`} className={`${row} flex-1`}>
+                <span className={chip}>
+                  <Mail aria-hidden="true" />
+                </span>
+                <span className="flex flex-col leading-snug">
+                  <span>Email</span>
+                  <span className="text-base text-gc-faint">{EMAIL}</span>
+                </span>
               </a>
-            </div>
-          </div>
+              <button
+                type="button"
+                onClick={copyEmail}
+                className="mr-3 flex h-11 shrink-0 items-center rounded-full border border-gc-surface-hover px-4 text-base text-gc-ink-soft outline-none transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-ink focus-visible:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
+              >
+                <Swap id={copied ? "copied" : "copy"}>
+                  {copied ? (
+                    <>
+                      <Check className="size-4" aria-hidden="true" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="size-4" aria-hidden="true" /> Copy
+                    </>
+                  )}
+                </Swap>
+              </button>
+            </li>
+            {LINKS.map((link) => (
+              <li key={link.label}>
+                <a href={link.href} target="_blank" rel="noopener noreferrer" className={row}>
+                  <span className={chip} aria-hidden="true">
+                    {link.icon}
+                  </span>
+                  <span className="flex flex-col leading-snug">
+                    <span>{link.label}</span>
+                    <span className="text-base text-gc-faint">{link.note}</span>
+                  </span>
+                  <ArrowUpRight className={nudge} aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+      </div>
 
-          {/* Divider - horizontal on mobile only */}
-          <div className="border-t border-black my-8 md:hidden" aria-hidden="true" />
-
-          {/* Right side - Form */}
-          <div className="md:pl-12 md:flex md:flex-col md:justify-center">
-            {formMounted ? (
-              <form onSubmit={handleSubmit} className="space-y-6 w-full max-w-2xl mx-auto">
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <label htmlFor="name" className="text-sm font-medium text-black">
-                      Name <span className="text-gray-400">*</span>
-                    </label>
-                    <span className="text-sm text-gray-400">{formData.name.length}/100</span>
-                  </div>
+      <div className={`${cell} px-6 py-8 lg:col-start-4 lg:col-span-2 lg:row-start-2`}>
+        <Reveal delay={0.06}>
+          {formMounted ? (
+            <Form.Root onSubmit={handleSubmit} className="flex flex-col gap-5">
+              <Form.Field name="name">
+                <div className="mb-2 flex items-baseline justify-between">
+                  <Form.Label className="text-sm font-medium">Name</Form.Label>
+                  <Count used={formData.name.length} max={NAME_MAX} />
+                </div>
+                <Form.Control asChild>
                   <input
                     type="text"
-                    id="name"
-                    name="name"
                     required
-                    maxLength={100}
+                    maxLength={NAME_MAX}
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="ex. Toby Fox"
-                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-black placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#bea9e9] focus:border-transparent transition-all"
+                    className={field}
                   />
-                </div>
+                </Form.Control>
+                <Form.Message
+                  match="valueMissing"
+                  className="mt-2 block text-sm text-accent-red-70"
+                >
+                  Tell me who you are.
+                </Form.Message>
+              </Form.Field>
 
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <label htmlFor="email" className="text-sm font-medium text-black">
-                      Email <span className="text-gray-400">*</span>
-                    </label>
-                  </div>
+              <Form.Field name="email">
+                <Form.Label className="mb-2 block text-sm font-medium">Email</Form.Label>
+                <Form.Control asChild>
                   <input
                     type="email"
-                    id="email"
-                    name="email"
                     required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="waddle-doo@website.com"
-                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-black placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#bea9e9] focus:border-transparent transition-all"
+                    className={field}
                   />
-                </div>
+                </Form.Control>
+                <Form.Message
+                  match="valueMissing"
+                  className="mt-2 block text-sm text-accent-red-70"
+                >
+                  I need an address to reply to.
+                </Form.Message>
+                <Form.Message
+                  match="typeMismatch"
+                  className="mt-2 block text-sm text-accent-red-70"
+                >
+                  That doesn't look like an email address.
+                </Form.Message>
+              </Form.Field>
 
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <label htmlFor="message" className="text-sm font-medium text-black">
-                      Share More Details <span className="text-gray-400">*</span>
-                    </label>
-                    <span className="text-sm text-gray-400">{formData.message.length}/5000</span>
-                  </div>
+              <Form.Field name="message">
+                <div className="mb-2 flex items-baseline justify-between">
+                  <Form.Label className="text-sm font-medium">Share more details</Form.Label>
+                  <Count used={formData.message.length} max={MESSAGE_MAX} />
+                </div>
+                <Form.Control asChild>
                   <textarea
-                    id="message"
-                    name="message"
                     required
-                    maxLength={5000}
+                    maxLength={MESSAGE_MAX}
                     rows={5}
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                     placeholder="Describe what you need..."
-                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-black placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#bea9e9] focus:border-transparent transition-all resize-none"
+                    className={`${field} resize-none`}
                   />
-                </div>
-
-                {submitStatus === "success" && (
-                  <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                    <p className="text-green-800 text-sm">
-                      Message sent successfully! I'll get back to you soon.
-                    </p>
-                  </div>
-                )}
-
-                {submitStatus === "error" && (
-                  <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                    <p className="text-red-800 text-sm">
-                      Something went wrong. Please try again or email me directly.
-                    </p>
-                  </div>
-                )}
-
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full bg-black hover:bg-gray-800 text-white py-4 rounded-lg text-base font-medium h-auto disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                </Form.Control>
+                <Form.Message
+                  match="valueMissing"
+                  className="mt-2 block text-sm text-accent-red-70"
                 >
-                  {isSubmitting ? "Sending..." : "Submit"}
-                </Button>
-              </form>
-            ) : (
-              <div className="space-y-6 w-full max-w-2xl mx-auto" aria-hidden>
-                <div className="h-[76px] rounded-lg bg-gray-50 border border-gray-200 animate-pulse" />
-                <div className="h-[76px] rounded-lg bg-gray-50 border border-gray-200 animate-pulse" />
-                <div className="h-[164px] rounded-lg bg-gray-50 border border-gray-200 animate-pulse" />
-                <div className="h-[52px] rounded-lg bg-gray-100 animate-pulse" />
-              </div>
-            )}
-          </div>
-        </div>
+                  Add a few words about what you need.
+                </Form.Message>
+              </Form.Field>
+
+              <Form.Submit
+                disabled={status === "sending"}
+                className={`flex h-14 w-full items-center justify-center rounded-2xl text-lg font-medium outline-none transition-[background-color,color,box-shadow] duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)] disabled:cursor-progress ${
+                  status === "sent"
+                    ? "bg-gc-green text-gc-ink"
+                    : "bg-gc-ink text-gc-paper hover:bg-gc-ink-soft"
+                }`}
+              >
+                <Swap id={status === "failed" ? "idle" : status}>
+                  {status === "sending" && (
+                    <>
+                      <Spinner name="syncing" size={22} /> Sending
+                    </>
+                  )}
+                  {status === "sent" && (
+                    <>
+                      <Check className="size-5" aria-hidden="true" /> Sent
+                    </>
+                  )}
+                  {(status === "idle" || status === "failed") && "Send message"}
+                </Swap>
+              </Form.Submit>
+
+              <output className="block min-h-5 text-sm text-gc-ink-soft">
+                {status === "sent" && "Message sent. I'll get back to you soon."}
+                {status === "failed" && (
+                  <span className="text-accent-red-70">
+                    Something went wrong. Please try again or email me directly.
+                  </span>
+                )}
+              </output>
+            </Form.Root>
+          ) : (
+            <div className="flex flex-col gap-5" aria-hidden="true">
+              <div className="h-[84px] animate-pulse rounded-2xl bg-gc-surface" />
+              <div className="h-[84px] animate-pulse rounded-2xl bg-gc-surface" />
+              <div className="h-[180px] animate-pulse rounded-2xl bg-gc-surface" />
+              <div className="h-14 animate-pulse rounded-2xl bg-gc-surface-hover" />
+            </div>
+          )}
+        </Reveal>
       </div>
-    </section>
+    </Sheet>
   )
 }
