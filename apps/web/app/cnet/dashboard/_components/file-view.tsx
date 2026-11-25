@@ -11,6 +11,7 @@ import {
   type VaultFile,
 } from "@/lib/vault-api"
 import { ColorFilterBar } from "./color-filter-bar"
+import { DashPage, ErrorNote, Loading } from "./dash-page"
 import { FileGrid } from "./file-grid"
 import { VAULT_COLORS } from "./format"
 import { useFileViewMode } from "./use-file-view-mode"
@@ -67,17 +68,15 @@ export function FileView({
       : empty
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-bold text-2xl text-neutral-100 md:text-3xl">{title}</h1>
-        <ViewModeToggle value={viewMode} onChange={setViewMode} />
-      </div>
+    <DashPage
+      title={title}
+      note="Storage"
+      actions={<ViewModeToggle value={viewMode} onChange={setViewMode} />}
+    >
       {error ? (
-        <div className="rounded-lg border border-accent-red-30 bg-accent-red-10 p-4 text-accent-red-70">
-          {error instanceof Error ? error.message : "Something went wrong"}
-        </div>
+        <ErrorNote>{error instanceof Error ? error.message : "Something went wrong"}</ErrorNote>
       ) : isLoading ? (
-        <div className="py-16 text-center text-neutral-60">Loading…</div>
+        <Loading />
       ) : (
         <>
           {colorFilter ? (
@@ -91,6 +90,6 @@ export function FileView({
           />
         </>
       )}
-    </div>
+    </DashPage>
   )
 }

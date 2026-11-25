@@ -15,7 +15,7 @@ export function MovieRow({
   if (movies.length === 0) return null
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold text-lg text-neutral-90">{title}</h2>
+      <h2 className="font-semibold text-lg text-gc-ink">{title}</h2>
       <div className="flex gap-3 overflow-x-auto pb-2">
         {movies.map((m) => (
           <MovieCard key={m.id} movie={m} onPlay={onPlay} />

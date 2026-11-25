@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { Plus, Search } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useEffect, useId, useState } from "react"
 import {
   type Episode,
@@ -19,6 +19,7 @@ import {
 } from "@/lib/media-api"
 import { useMediaViewStore } from "@/lib/stores/media-view"
 import { Button } from "@/stories/button/button"
+import { DashPage, SearchStrip, Tabs } from "../_components/dash-page"
 import { EpisodeCard } from "./_components/episode-card"
 import { MovieCard } from "./_components/movie-card"
 import { MovieRow } from "./_components/movie-row"
@@ -29,6 +30,11 @@ import { SeriesModal } from "./_components/series-modal"
 import { SeriesRow } from "./_components/series-row"
 
 type Tab = "movies" | "tv"
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "movies", label: "Movies" },
+  { id: "tv", label: "TV" },
+]
 
 function MovieGenreRow({ genre, onPlay }: { genre: string; onPlay: (m: Movie) => void }) {
   const q = useQuery({ queryKey: ["media", "genre", genre], queryFn: () => getLibrary({ genre }) })
@@ -61,7 +67,7 @@ function MoviesView({ onPlay, search }: { onPlay: (m: Movie) => void; search: st
           <MovieCard key={m.id} movie={m} onPlay={onPlay} />
         ))}
         {results.isFetched && (results.data ?? []).length === 0 ? (
-          <p className="text-neutral-60 text-sm">
+          <p className="text-gc-faint text-sm">
             Nothing in the library matches “{search}”. Use the Add button to add it.
           </p>
         ) : null}
@@ -76,7 +82,7 @@ function MoviesView({ onPlay, search }: { onPlay: (m: Movie) => void; search: st
         <MovieGenreRow key={g} genre={g} onPlay={onPlay} />
       ))}
       {!cont.isLoading && !latest.isLoading && (latest.data ?? []).length === 0 ? (
-        <p className="text-neutral-60 text-sm">
+        <p className="text-gc-faint text-sm">
           No movies yet. Use the Add button to add your first one.
         </p>
       ) : null}
@@ -110,7 +116,7 @@ function TvView({
           <SeriesCard key={s.id} series={s} onOpen={onOpenSeries} />
         ))}
         {results.isFetched && (results.data ?? []).length === 0 ? (
-          <p className="text-neutral-60 text-sm">
+          <p className="text-gc-faint text-sm">
             Nothing matches “{search}”. Use the Add button to add it.
           </p>
         ) : null}
@@ -121,7 +127,7 @@ function TvView({
     <>
       {(cont.data ?? []).length > 0 ? (
         <section className="space-y-2">
-          <h2 className="font-semibold text-lg text-neutral-90">Continue Watching</h2>
+          <h2 className="font-semibold text-lg text-gc-ink">Continue Watching</h2>
           <div className="flex gap-3 overflow-x-auto pb-2">
             {(cont.data ?? []).map((ep) => (
               <EpisodeCard key={ep.id} episode={ep} onPlay={onPlayEpisode} />
@@ -134,7 +140,7 @@ function TvView({
         <SeriesGenreRow key={g} genre={g} onOpen={onOpenSeries} />
       ))}
       {!latest.isLoading && (latest.data ?? []).length === 0 ? (
-        <p className="text-neutral-60 text-sm">
+        <p className="text-gc-faint text-sm">
           No shows yet. Use the Add button to add your first one.
         </p>
       ) : null}
@@ -174,47 +180,39 @@ export default function MediaPage() {
     setQueue(episodes)
   }
 
-  const tabClass = (t: Tab) =>
-    `rounded-md px-3 py-1 font-medium text-sm ${
-      tab === t ? "bg-neutral-90 text-white" : "bg-neutral-10 text-neutral-70 hover:bg-neutral-30"
-    }`
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="font-bold text-2xl text-neutral-90">Media</h1>
-          <div className="flex gap-1">
-            <button type="button" className={tabClass("movies")} onClick={() => setTab("movies")}>
-              Movies
-            </button>
-            <button type="button" className={tabClass("tv")} onClick={() => setTab("tv")}>
-              TV
-            </button>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="-translate-y-1/2 absolute top-1/2 left-2 h-4 w-4 text-neutral-60" />
-            <input
-              id={searchId}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search ${tab === "movies" ? "movies" : "shows"}…`}
-              className="w-48 rounded-md border border-neutral-30 bg-white py-2 pr-2 pl-8 text-sm outline-none focus:border-neutral-60 sm:w-64"
-            />
-          </div>
-          <Button onClick={() => setRequesting(true)} className="gap-1">
-            <Plus className="h-4 w-4" /> Add
-          </Button>
-        </div>
-      </div>
+    <DashPage
+      title="Media"
+      note="Library"
+      flush
+      actions={
+        <Button onClick={() => setRequesting(true)}>
+          <Plus className="size-4" /> Add
+        </Button>
+      }
+    >
+      <Tabs
+        tabs={TABS}
+        value={tab}
+        onChange={setTab}
+        trailing={
+          <SearchStrip
+            id={searchId}
+            value={query}
+            onChange={setQuery}
+            placeholder={`Search ${tab === "movies" ? "movies" : "shows"}`}
+            ruled={false}
+          />
+        }
+      />
 
-      {tab === "movies" ? (
-        <MoviesView onPlay={playSingle} search={query} />
-      ) : (
-        <TvView onPlayEpisode={playSingle} onOpenSeries={setOpenSeries} search={query} />
-      )}
+      <div className="space-y-8 px-8 pb-8">
+        {tab === "movies" ? (
+          <MoviesView onPlay={playSingle} search={query} />
+        ) : (
+          <TvView onPlayEpisode={playSingle} onOpenSeries={setOpenSeries} search={query} />
+        )}
+      </div>
 
       {openSeries ? (
         <SeriesModal series={openSeries} onClose={() => setOpenSeries(null)} onPlay={playEpisode} />
@@ -223,6 +221,6 @@ export default function MediaPage() {
         <PlayerModal queue={queue} startIndex={startIndex} onClose={() => setQueue(null)} />
       ) : null}
       {requesting ? <RequestDialog initialMode={tab} onClose={() => setRequesting(false)} /> : null}
-    </div>
+    </DashPage>
   )
 }

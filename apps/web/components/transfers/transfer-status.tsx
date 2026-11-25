@@ -10,7 +10,7 @@ const AUTO_HIDE_MS = 30_000
 function StatusIcon({ item }: { item: TransferItem }) {
   if (item.status === "completed") return <Check className="h-4 w-4 text-green-600" />
   if (item.status === "error") return <X className="h-4 w-4 text-red-600" />
-  return <Loader2 className="h-4 w-4 animate-spin text-neutral-60" />
+  return <Loader2 className="h-4 w-4 animate-spin text-gc-faint" />
 }
 
 export function TransferStatus() {
@@ -65,48 +65,48 @@ export function TransferStatus() {
       <button
         type="button"
         onClick={() => setMinimized(false)}
-        className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full bg-white px-4 py-2 font-medium text-neutral-90 text-sm shadow-xl ring-1 ring-neutral-30"
+        className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full bg-gc-paper px-4 py-2 font-medium text-gc-ink text-sm shadow-xl ring-1 ring-gc-surface-hover"
       >
         {activeCount > 0 ? (
-          <Loader2 className="h-4 w-4 animate-spin text-neutral-60" />
+          <Loader2 className="h-4 w-4 animate-spin text-gc-faint" />
         ) : (
           <Check className="h-4 w-4 text-green-600" />
         )}
         {summary}
-        <ChevronUp className="h-4 w-4 text-neutral-60" />
+        <ChevronUp className="h-4 w-4 text-gc-faint" />
       </button>
     )
   }
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 w-80 max-w-[90vw] rounded-lg bg-white shadow-xl ring-1 ring-neutral-30">
-      <div className="flex items-center justify-between border-neutral-10 border-b px-3 py-2">
-        <span className="font-semibold text-neutral-90 text-sm">Transfers</span>
+    <div className="fixed right-4 bottom-4 z-50 w-80 max-w-[90vw] rounded-lg bg-gc-paper shadow-xl ring-1 ring-gc-surface-hover">
+      <div className="flex items-center justify-between border-gc-surface border-b px-3 py-2">
+        <span className="font-semibold text-gc-ink text-sm">Transfers</span>
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setMinimized(true)}
             aria-label="Minimize"
-            className="rounded p-1 hover:bg-neutral-10"
+            className="rounded p-1 hover:bg-gc-surface"
           >
-            <Minus className="h-4 w-4 text-neutral-60" />
+            <Minus className="h-4 w-4 text-gc-faint" />
           </button>
           <button
             type="button"
             onClick={hide}
             aria-label="Close"
-            className="rounded p-1 hover:bg-neutral-10"
+            className="rounded p-1 hover:bg-gc-surface"
           >
-            <X className="h-4 w-4 text-neutral-60" />
+            <X className="h-4 w-4 text-gc-faint" />
           </button>
         </div>
       </div>
 
       <div className="px-3 pt-2">
-        <p className="text-neutral-60 text-xs">{summary}</p>
-        <div className="mt-1 h-1 overflow-hidden rounded bg-neutral-10">
+        <p className="text-gc-faint text-xs">{summary}</p>
+        <div className="mt-1 h-1 overflow-hidden rounded bg-gc-surface">
           <div
-            className={`h-full ${anyError ? "bg-red-600" : "bg-neutral-90"}`}
+            className={`h-full ${anyError ? "bg-red-600" : "bg-gc-ink"}`}
             style={{ width: `${overall}%` }}
           />
         </div>
@@ -116,15 +116,15 @@ export function TransferStatus() {
         {list.map((item) => (
           <li key={item.id} className="flex items-center gap-2 text-sm">
             {item.kind === "upload" ? (
-              <Upload className="h-3.5 w-3.5 shrink-0 text-neutral-60" />
+              <Upload className="h-3.5 w-3.5 shrink-0 text-gc-faint" />
             ) : (
-              <Download className="h-3.5 w-3.5 shrink-0 text-neutral-60" />
+              <Download className="h-3.5 w-3.5 shrink-0 text-gc-faint" />
             )}
-            <span className="min-w-0 flex-1 truncate text-neutral-90" title={item.label}>
+            <span className="min-w-0 flex-1 truncate text-gc-ink" title={item.label}>
               {item.label}
             </span>
             {item.status === "active" ? (
-              <span className="shrink-0 text-neutral-60 text-xs">{item.progress}%</span>
+              <span className="shrink-0 text-gc-faint text-xs">{item.progress}%</span>
             ) : null}
             <StatusIcon item={item} />
           </li>

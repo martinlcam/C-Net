@@ -24,7 +24,7 @@ function StarButton({ file, onStar }: { file: VaultFile; onStar: (f: VaultFile) 
       title="Star"
     >
       <Star
-        className={`h-4 w-4 ${file.starred ? "fill-yellow-400 text-yellow-400" : "text-neutral-50"}`}
+        className={`h-4 w-4 ${file.starred ? "fill-yellow-400 text-yellow-400" : "text-gc-faint"}`}
       />
     </Button>
   )
@@ -44,8 +44,8 @@ function FolderGridCard({
   onCancelRename: () => void
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-neutral-30 bg-white px-4 py-3 hover:border-neutral-50 hover:shadow-sm">
-      <Folder className="h-6 w-6 shrink-0 text-neutral-70" />
+    <div className="flex items-center gap-3 rounded-lg border border-gc-surface-hover bg-gc-paper px-4 py-3 transition-[border-color,transform] duration-150 ease-snap hover:-translate-y-0.5 hover:border-gc-surface-hover">
+      <Folder className="h-6 w-6 shrink-0 text-gc-ink-soft" />
       {renaming ? (
         <InlineNameEdit
           initial={dir.name}
@@ -60,7 +60,7 @@ function FolderGridCard({
           type="button"
           onDoubleClick={() => actions.onOpen(dir)}
           onClick={() => actions.onOpen(dir)}
-          className="min-w-0 flex-1 truncate text-left font-medium text-neutral-100 text-sm"
+          className="min-w-0 flex-1 truncate text-left font-medium text-gc-ink text-sm"
         >
           {dir.name}
         </button>
@@ -84,8 +84,8 @@ function FolderListRow({
   onCancelRename: () => void
 }) {
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5 hover:bg-neutral-10">
-      <Folder className="h-5 w-5 shrink-0 text-neutral-70" />
+    <div className="flex items-center gap-3 px-4 py-2.5 transition-colors duration-150 ease-snap hover:bg-gc-surface-hover">
+      <Folder className="h-5 w-5 shrink-0 text-gc-ink-soft" />
       {renaming ? (
         <InlineNameEdit
           initial={dir.name}
@@ -100,7 +100,7 @@ function FolderListRow({
         <button
           type="button"
           onClick={() => actions.onOpen(dir)}
-          className="min-w-0 flex-1 truncate text-left font-medium text-neutral-100 text-sm"
+          className="min-w-0 flex-1 truncate text-left font-medium text-gc-ink text-sm"
         >
           {dir.name}
         </button>
@@ -128,7 +128,7 @@ function FileGridCard({
   const stripe = colorHex(file.color)
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-neutral-30 bg-white hover:border-neutral-50 hover:shadow-sm">
+    <div className="relative overflow-hidden rounded-lg border border-gc-surface-hover bg-gc-paper transition-[border-color,transform] duration-150 ease-snap hover:-translate-y-0.5 hover:border-gc-surface-hover">
       {stripe ? <div className="h-1 w-full" style={{ backgroundColor: stripe }} /> : null}
       <div className="flex items-center gap-2 px-3 py-2">
         {renaming ? (
@@ -144,7 +144,7 @@ function FileGridCard({
           <button
             type="button"
             onClick={onOpen}
-            className="min-w-0 flex-1 truncate text-left font-medium text-neutral-100 text-sm hover:underline"
+            className="min-w-0 flex-1 truncate text-left font-medium text-gc-ink text-sm hover:underline"
             title={file.filename}
           >
             {file.filename}
@@ -157,12 +157,12 @@ function FileGridCard({
       <button
         type="button"
         onClick={onOpen}
-        className="block aspect-[4/3] w-full cursor-pointer border-neutral-20 border-t bg-neutral-10"
+        className="block aspect-[4/3] w-full cursor-pointer border-gc-surface-hover border-t bg-gc-surface"
         title={`Preview ${file.filename}`}
       >
         <FileThumb file={file} />
       </button>
-      <div className="px-3 py-1.5 text-neutral-60 text-xs">{formatBytes(file.size)}</div>
+      <div className="px-3 py-1.5 text-gc-faint text-xs">{formatBytes(file.size)}</div>
     </div>
   )
 }
@@ -186,13 +186,13 @@ function FileListRow({
 
   return (
     <div
-      className="flex items-center gap-3 px-4 py-2.5 hover:bg-neutral-10"
+      className="flex items-center gap-3 px-4 py-2.5 transition-colors duration-150 ease-snap hover:bg-gc-surface-hover"
       style={stripe ? { boxShadow: `inset 3px 0 0 0 ${stripe}` } : undefined}
     >
       <button
         type="button"
         onClick={onOpen}
-        className="h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-md border border-neutral-20 bg-neutral-10"
+        className="h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-gc-surface-hover bg-gc-surface"
         title={`Preview ${file.filename}`}
       >
         <FileThumb file={file} />
@@ -213,12 +213,12 @@ function FileListRow({
             <button
               type="button"
               onClick={onOpen}
-              className="block max-w-full truncate text-left font-medium text-neutral-100 text-sm hover:underline"
+              className="block max-w-full truncate text-left font-medium text-gc-ink text-sm hover:underline"
               title={file.filename}
             >
               {file.filename}
             </button>
-            <div className="text-neutral-60 text-xs">{formatBytes(file.size)}</div>
+            <div className="text-gc-faint text-xs">{formatBytes(file.size)}</div>
           </>
         )}
       </div>
@@ -247,7 +247,9 @@ export function FileGrid({
   const [previewFile, setPreviewFile] = useState<VaultFile | null>(null)
 
   if (directories.length === 0 && files.length === 0) {
-    return <div className="py-16 text-center text-neutral-60">{empty ?? "Nothing here yet"}</div>
+    return (
+      <div className="py-16 text-center text-gc-faint text-sm">{empty ?? "Nothing here yet"}</div>
+    )
   }
 
   const isList = viewMode === "list"
@@ -258,11 +260,9 @@ export function FileGrid({
       <FilePreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
       {directories.length > 0 && folderActions ? (
         <div>
-          <p className="mb-2 font-semibold text-neutral-60 text-xs uppercase tracking-wide">
-            Folders
-          </p>
+          <p className="mb-3 text-gc-faint text-sm">Folders</p>
           {isList ? (
-            <div className="overflow-hidden rounded-xl border border-neutral-30 bg-white divide-y divide-neutral-30">
+            <div className="divide-y divide-gc-surface-hover overflow-hidden rounded-lg bg-gc-surface">
               {directories.map((d) => (
                 <FolderListRow
                   key={d.id}
@@ -297,12 +297,10 @@ export function FileGrid({
       {files.length > 0 ? (
         <div>
           {directories.length > 0 && folderActions ? (
-            <p className="mb-2 font-semibold text-neutral-60 text-xs uppercase tracking-wide">
-              Files
-            </p>
+            <p className="mb-3 text-gc-faint text-sm">Files</p>
           ) : null}
           {isList ? (
-            <div className="overflow-hidden rounded-xl border border-neutral-30 bg-white divide-y divide-neutral-30">
+            <div className="divide-y divide-gc-surface-hover overflow-hidden rounded-lg bg-gc-surface">
               {files.map((f) => (
                 <FileListRow
                   key={f.id}

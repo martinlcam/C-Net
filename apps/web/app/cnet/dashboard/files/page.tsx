@@ -1,7 +1,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ChevronRight, FileUp, FolderPlus, FolderUp, Search, Upload } from "lucide-react"
+import { ChevronRight, FileUp, FolderPlus, FolderUp, Upload } from "lucide-react"
 import { type RefObject, useId, useRef, useState } from "react"
 import { type TransferItem, useTransferStore } from "@/lib/stores/transfers"
 import {
@@ -27,6 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/stories/dropdown-menu/dropdown-menu"
+import { DashPage, ErrorNote, Loading, SearchStrip } from "../_components/dash-page"
 import { FileGrid } from "../_components/file-grid"
 import { TextDialog, type TextPrompt } from "../_components/text-dialog"
 import { useFileViewMode } from "../_components/use-file-view-mode"
@@ -165,10 +166,12 @@ export default function FilesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="font-bold text-2xl text-neutral-100 md:text-3xl">Files</h1>
-        <div className="flex flex-wrap gap-2">
+    <DashPage
+      title="Files"
+      note="Storage"
+      flush
+      actions={
+        <>
           <Button
             variant="outline"
             onClick={() =>
@@ -179,7 +182,7 @@ export default function FilesPage() {
               })
             }
           >
-            <FolderPlus className="mr-2 h-4 w-4" />
+            <FolderPlus className="size-4" />
             New folder
           </Button>
           {/* One Upload button, two pickers: a native file dialog can select either
@@ -187,7 +190,7 @@ export default function FilesPage() {
           <DropdownMenu open={uploadMenuOpen} onOpenChange={setUploadMenuOpen}>
             <DropdownMenuTrigger asChild>
               <Button>
-                <Upload className="mr-2 h-4 w-4" />
+                <Upload className="size-4" />
                 Upload
               </Button>
             </DropdownMenuTrigger>
@@ -223,58 +226,51 @@ export default function FilesPage() {
             className="hidden"
             onChange={(e) => handleFolder(e.target.files)}
           />
-        </div>
-      </div>
-
-      <div className="relative mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative min-w-0 flex-1">
-          <Search className="-translate-y-1/2 absolute top-1/2 left-3 h-4 w-4 text-neutral-70" />
-          <input
-            id={searchId}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search files..."
-            className="w-full rounded-md border border-neutral-30 bg-white py-2 pr-3 pl-9 text-sm outline-none focus:border-neutral-80"
-          />
-        </div>
+        </>
+      }
+    >
+      <SearchStrip id={searchId} value={query} onChange={setQuery} placeholder="Search files">
         <ViewModeToggle value={viewMode} onChange={setViewMode} />
-      </div>
+      </SearchStrip>
 
       {!searching && data ? (
-        <div className="mb-4 flex flex-wrap items-center gap-1 text-neutral-70 text-sm">
+        <nav
+          aria-label="Folder path"
+          className="flex flex-wrap items-center gap-1 px-8 pb-5 text-gc-faint text-sm"
+        >
           {data.breadcrumbs.map((b, i) => (
             <span key={b.directoryId ?? "root"} className="flex items-center gap-1">
-              {i > 0 && <ChevronRight className="h-3 w-3" />}
+              {i > 0 && <ChevronRight className="size-3" />}
               <button
                 type="button"
                 onClick={() => setDirId(b.directoryId)}
-                className="hover:text-neutral-100 hover:underline"
+                className="outline-none transition-colors duration-150 ease-snap hover:text-gc-ink focus-visible:text-gc-ink"
               >
                 {b.label}
               </button>
             </span>
           ))}
-        </div>
+        </nav>
       ) : null}
 
-      {error ? (
-        <div className="rounded-lg border border-accent-red-30 bg-accent-red-10 p-4 text-accent-red-70">
-          {error instanceof Error ? error.message : "Something went wrong"}
-        </div>
-      ) : loading ? (
-        <div className="py-16 text-center text-neutral-60">Loading…</div>
-      ) : (
-        <FileGrid
-          directories={directories}
-          files={files}
-          fileActions={fileActions}
-          folderActions={folderActions}
-          empty={searching ? "No matching files" : "This folder is empty"}
-          viewMode={viewMode}
-        />
-      )}
+      <div className="px-8 pb-8">
+        {error ? (
+          <ErrorNote>{error instanceof Error ? error.message : "Something went wrong"}</ErrorNote>
+        ) : loading ? (
+          <Loading />
+        ) : (
+          <FileGrid
+            directories={directories}
+            files={files}
+            fileActions={fileActions}
+            folderActions={folderActions}
+            empty={searching ? "No matching files" : "This folder is empty"}
+            viewMode={viewMode}
+          />
+        )}
+      </div>
 
       <TextDialog prompt={prompt} onClose={() => setPrompt(null)} />
-    </div>
+    </DashPage>
   )
 }

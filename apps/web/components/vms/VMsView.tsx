@@ -11,16 +11,16 @@ import { fetchVMs } from "./vm-actions"
 type StatusFilter = "all" | "running" | "stopped"
 type TypeFilter = "all" | "lxc" | "qemu"
 
-const CHIP = "rounded border px-2.5 py-1 text-sm font-medium transition"
-const CHIP_ON = "border-primary-purple-40 bg-primary-purple-40/10 text-primary-purple-40"
-const CHIP_OFF = "border-neutral-70 text-neutral-50 hover:text-neutral-30"
+const CHIP = "rounded border px-2.5 py-1 text-sm font-medium transition duration-150 ease-snap"
+const CHIP_ON = "border-gc-heat-2 bg-gc-heat-2/10 text-gc-heat-2"
+const CHIP_OFF = "border-gc-ink-soft text-gc-faint hover:text-gc-bevel-light"
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-neutral-80 bg-neutral-100 p-3">
-      <div className="text-sm uppercase tracking-wide text-neutral-50">{label}</div>
-      <div className="font-bd-mono text-2xl text-neutral-10">{value}</div>
-      {hint ? <div className="text-sm text-neutral-50">{hint}</div> : null}
+    <div className="rounded-lg bg-gc-ink p-4">
+      <div className="text-sm uppercase tracking-wide text-gc-faint">{label}</div>
+      <div className="font-bd-mono text-2xl text-gc-paper">{value}</div>
+      {hint ? <div className="text-sm text-gc-faint">{hint}</div> : null}
     </div>
   )
 }
@@ -77,7 +77,7 @@ export function VMsView() {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-accent-red-30 bg-accent-red-10/10 p-4 text-accent-red-40">
+      <div className="rounded-lg bg-accent-red-10 px-4 py-3 text-accent-red-80 text-sm">
         Error loading guests: {error instanceof Error ? error.message : "Unknown error"}
       </div>
     )
@@ -102,7 +102,7 @@ export function VMsView() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search name, ID or tag…"
-          className="min-w-0 flex-1 rounded border border-neutral-70 bg-neutral-100 px-3 py-1.5 text-base text-neutral-10 placeholder:text-neutral-50 focus:border-primary-purple-40 focus:outline-none sm:max-w-xs"
+          className="min-w-0 flex-1 rounded border border-gc-ink-soft bg-gc-ink px-3 py-1.5 text-base text-gc-paper placeholder:text-gc-faint focus:border-gc-heat-2 focus:outline-none sm:max-w-xs"
         />
 
         <div className="flex gap-1">
@@ -142,11 +142,11 @@ export function VMsView() {
       </div>
 
       {visible.length === 0 ? (
-        <p className="py-12 text-center text-xl text-neutral-50">
+        <p className="py-12 text-center text-xl text-gc-faint">
           {vms.length === 0 ? "No VMs or containers found" : "No guests match these filters"}
         </p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((vm) => (
             <VMCard key={`${vm.node}-${vm.vmid}`} vm={vm} />
           ))}

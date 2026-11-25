@@ -3,9 +3,10 @@
 import type { NodeMetrics } from "@cnet/engine"
 import { useQuery } from "@tanstack/react-query"
 import { MetricsCard } from "@/components/MetricsCard"
-import { LoadingSpinner } from "@/stories/loading-spinner/loading-spinner"
+import { Boxes, caption, DashPage, Empty, ErrorNote, Loading } from "../_components/dash-page"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
+const GB = 1024 ** 3
 
 async function fetchMetrics(): Promise<{ nodes: NodeMetrics[]; timestamp: string }> {
   const response = await fetch(`${API_BASE}/metrics/current`, { credentials: "include" })
@@ -16,6 +17,13 @@ async function fetchMetrics(): Promise<{ nodes: NodeMetrics[]; timestamp: string
   return data.data
 }
 
+/* green while there is room, violet as it fills, red when it is nearly full */
+const level = (percent: number) =>
+  percent > 80 ? "destructive" : percent > 60 ? "warning" : "success"
+
+const gigabytes = (used: number, total: number) =>
+  `${(used / GB).toFixed(2)} GB / ${(total / GB).toFixed(2)} GB`
+
 export default function MonitoringPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["metrics", "current"],
@@ -23,96 +31,79 @@ export default function MonitoringPage() {
     refetchInterval: 30000, // Refetch every 30 seconds
   })
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <LoadingSpinner size="lg" />
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="bg-accent-red-10 border border-accent-red-30 rounded-lg p-4 text-accent-red-70">
-        Error loading metrics: {error instanceof Error ? error.message : "Unknown error"}
-      </div>
-    )
-  }
-
   const nodes = data?.nodes || []
   const primaryNode = nodes[0]
 
-  if (!primaryNode) {
+  if (isLoading || error || !primaryNode) {
     return (
-      <div className="text-center py-12">
-        <p className="text-neutral-70 text-lg">No metrics data available</p>
-      </div>
+      <DashPage title="Monitoring" note="Node metrics">
+        {isLoading ? (
+          <Loading label="Loading metrics" />
+        ) : error ? (
+          <ErrorNote>
+            Error loading metrics: {error instanceof Error ? error.message : "Unknown error"}
+          </ErrorNote>
+        ) : (
+          <Empty>No metrics data available</Empty>
+        )}
+      </DashPage>
     )
   }
 
   return (
-    <div>
-      <h1 className="text-4xl font-bold text-neutral-100 mb-8">Monitoring</h1>
-
-      <div className="grid md:grid-cols-3 gap-6 mb-8">
+    <DashPage title="Monitoring" note={`Node / ${primaryNode.node}`} flush>
+      <Boxes className="md:grid-cols-3">
         <MetricsCard
-          title="CPU Usage"
+          title="CPU usage"
           value={primaryNode.cpu.usage}
           unit="%"
           subtitle={`Node: ${primaryNode.node}`}
-          variant={
-            primaryNode.cpu.usage > 80
-              ? "destructive"
-              : primaryNode.cpu.usage > 60
-                ? "warning"
-                : "success"
-          }
+          variant={level(primaryNode.cpu.usage)}
         />
         <MetricsCard
-          title="Memory Usage"
+          title="Memory usage"
           value={primaryNode.memory.percent}
           unit="%"
-          subtitle={`${(primaryNode.memory.used / 1024 / 1024 / 1024).toFixed(2)} GB / ${(primaryNode.memory.total / 1024 / 1024 / 1024).toFixed(2)} GB`}
-          variant={
-            primaryNode.memory.percent > 80
-              ? "destructive"
-              : primaryNode.memory.percent > 60
-                ? "warning"
-                : "success"
-          }
+          subtitle={gigabytes(primaryNode.memory.used, primaryNode.memory.total)}
+          variant={level(primaryNode.memory.percent)}
         />
         <MetricsCard
-          title="Disk Usage"
+          title="Disk usage"
           value={primaryNode.disk.percent}
           unit="%"
-          subtitle={`${(primaryNode.disk.used / 1024 / 1024 / 1024).toFixed(2)} GB / ${(primaryNode.disk.total / 1024 / 1024 / 1024).toFixed(2)} GB`}
-          variant={
-            primaryNode.disk.percent > 80
-              ? "destructive"
-              : primaryNode.disk.percent > 60
-                ? "warning"
-                : "success"
-          }
+          subtitle={gigabytes(primaryNode.disk.used, primaryNode.disk.total)}
+          variant={level(primaryNode.disk.percent)}
         />
-      </div>
+      </Boxes>
 
       {nodes.length > 1 ? (
-        <div className="bg-white rounded-lg border border-neutral-30 p-6">
-          <h2 className="text-2xl font-semibold text-neutral-100 mb-4">All Nodes</h2>
-          <div className="grid md:grid-cols-2 gap-4">
+        <section>
+          <h2 className={`${caption} px-8 pb-3`}>All nodes</h2>
+          <Boxes className="md:grid-cols-2">
             {nodes.map((node) => (
-              <div key={node.node} className="border border-neutral-30 rounded-lg p-4">
-                <h3 className="text-lg font-semibold text-neutral-100 mb-2">{node.node}</h3>
-                <div className="space-y-2 text-sm text-neutral-70">
-                  <div>CPU: {node.cpu.usage.toFixed(1)}%</div>
-                  <div>Memory: {node.memory.percent.toFixed(1)}%</div>
-                  <div>Disk: {node.disk.percent.toFixed(1)}%</div>
-                </div>
+              <div key={node.node} className="rounded-lg bg-gc-surface p-6">
+                <h3 className="font-semibold text-gc-ink text-lg">{node.node}</h3>
+                <dl className="mt-3 grid grid-cols-3 gap-4 text-sm">
+                  {(
+                    [
+                      ["CPU", node.cpu.usage],
+                      ["Memory", node.memory.percent],
+                      ["Disk", node.disk.percent],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label}>
+                      <dt className={caption}>{label}</dt>
+                      <dd className="mt-1 font-mono text-gc-ink tabular-nums">
+                        {value.toFixed(1)}%
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             ))}
-          </div>
-        </div>
+          </Boxes>
+        </section>
       ) : null}
-    </div>
+    </DashPage>
   )
 }

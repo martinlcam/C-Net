@@ -7,11 +7,11 @@ import { bytes, percent, uptime } from "./format"
 import { ACTION_LABELS, type VMAction, vmAction } from "./vm-actions"
 
 const BTN =
-  "rounded border border-neutral-70 px-3 py-1.5 text-sm font-medium text-neutral-30 transition hover:border-primary-purple-40 disabled:opacity-40"
+  "rounded-full border border-gc-ink-soft px-3.5 py-1.5 text-sm font-medium text-gc-bevel-light outline-none transition-[border-color,color] duration-150 ease-snap hover:border-gc-paper hover:text-gc-paper focus-visible:border-gc-paper disabled:opacity-40"
 
 const STATUS_STYLES: Record<string, string> = {
   running: "text-accent-green-40 border-accent-green-70/50 bg-accent-green-100/20",
-  stopped: "text-neutral-40 border-neutral-70 bg-neutral-90",
+  stopped: "text-gc-faint border-gc-ink-soft bg-gc-ink",
   paused: "text-amber-300 border-amber-500/60 bg-amber-950/30",
   suspended: "text-amber-300 border-amber-500/60 bg-amber-950/30",
 }
@@ -43,20 +43,20 @@ function UsageBar({
 }) {
   return (
     <div>
-      <div className="mb-1 flex justify-between text-sm text-neutral-40">
+      <div className="mb-1 flex justify-between text-sm text-gc-faint">
         <span>{label}</span>
         <span className="font-bd-mono">
           {detail ?? `${bytes(used)} / ${bytes(total)}`} · {pct.toFixed(0)}%
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-90">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-gc-ink">
         <div
           className={
             pct > 90
               ? "h-full bg-accent-red-60"
               : pct > 75
                 ? "h-full bg-amber-500"
-                : "h-full bg-primary-purple-40"
+                : "h-full bg-gc-heat-2"
           }
           style={{ width: `${pct}%` }}
         />
@@ -101,13 +101,13 @@ export function VMCard({ vm }: { vm: ProxmoxVM }) {
   }
 
   return (
-    <div className="rounded-lg border border-neutral-80 bg-neutral-100 p-4">
+    <div className="rounded-lg bg-gc-ink p-5">
       <div className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="truncate font-bd-mono text-xl text-neutral-10">
+          <h3 className="truncate font-bd-mono text-xl text-gc-paper">
             {vm.name || `guest ${vm.vmid}`}
           </h3>
-          <span className="text-sm uppercase tracking-wide text-neutral-50">
+          <span className="text-sm uppercase tracking-wide text-gc-faint">
             {vm.type === "lxc" ? "LXC" : "VM"} {vm.vmid} · {vm.node}
           </span>
         </div>
@@ -123,7 +123,7 @@ export function VMCard({ vm }: { vm: ProxmoxVM }) {
           {vm.tags.map((tag) => (
             <span
               key={tag}
-              className="rounded border border-neutral-70 px-1.5 py-0.5 text-sm text-neutral-50"
+              className="rounded border border-gc-ink-soft px-1.5 py-0.5 text-sm text-gc-faint"
             >
               {tag}
             </span>
@@ -143,7 +143,7 @@ export function VMCard({ vm }: { vm: ProxmoxVM }) {
         ) : null}
       </div>
 
-      <div className="mt-3 flex justify-between text-sm text-neutral-50">
+      <div className="mt-3 flex justify-between text-sm text-gc-faint">
         <span>Uptime {uptime(vm.uptime)}</span>
         <span className="font-bd-mono">
           ↓{bytes(vm.netin)} ↑{bytes(vm.netout)}
@@ -156,7 +156,7 @@ export function VMCard({ vm }: { vm: ProxmoxVM }) {
         </p>
       ) : null}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-80 pt-3">
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gc-ink-soft pt-3">
         {actionsFor(vm).map((action) => {
           const isArmed = armed === action
           const pending = mutation.isPending && mutation.variables === action
@@ -183,13 +183,13 @@ export function VMCard({ vm }: { vm: ProxmoxVM }) {
           )
         })}
         {armed ? (
-          <button type="button" onClick={() => setArmed(null)} className="text-sm text-neutral-50">
+          <button type="button" onClick={() => setArmed(null)} className="text-sm text-gc-faint">
             cancel
           </button>
         ) : null}
       </div>
 
-      {msg ? <p className="mt-2 text-sm text-neutral-50">{msg}</p> : null}
+      {msg ? <p className="mt-2 text-sm text-gc-faint">{msg}</p> : null}
     </div>
   )
 }

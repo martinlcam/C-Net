@@ -18,7 +18,7 @@ function MenuTrigger() {
   return (
     <DropdownMenuTrigger asChild>
       <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" title="More">
-        <MoreVertical className="h-4 w-4 text-neutral-60" />
+        <MoreVertical className="h-4 w-4 text-gc-faint" />
       </Button>
     </DropdownMenuTrigger>
   )
@@ -55,7 +55,7 @@ export function FileItemMenu({
           Delete
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="flex items-center gap-1.5 font-normal text-neutral-70">
+        <DropdownMenuLabel className="flex items-center gap-1.5 font-normal text-gc-ink-soft">
           <Palette className="h-4 w-4" />
           Color
         </DropdownMenuLabel>
@@ -66,7 +66,7 @@ export function FileItemMenu({
               type="button"
               title={c.label}
               onClick={() => actions.onColor(file, file.color === c.key ? null : c.key)}
-              className={`h-4 w-4 rounded-full ${file.color === c.key ? "ring-2 ring-neutral-90 ring-offset-1" : ""}`}
+              className={`h-4 w-4 rounded-full ${file.color === c.key ? "ring-2 ring-gc-ink ring-offset-1" : ""}`}
               style={{ backgroundColor: c.hex }}
             />
           ))}

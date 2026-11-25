@@ -1,92 +1,102 @@
 "use client"
 
-import { Film, FolderOpen, Palette, Shield, Star, Trash2 } from "lucide-react"
+import { motion } from "framer-motion"
+import {
+  Activity,
+  Film,
+  FolderOpen,
+  LayoutGrid,
+  type LucideIcon,
+  Palette,
+  Plug,
+  Server,
+  Shield,
+  Star,
+  Trash2,
+} from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Button } from "@/stories/button/button"
+import { useId } from "react"
+import { caption, SNAP } from "./dashboard/_components/dash-page"
 
-type Item = { href: string; label: string; icon?: typeof FolderOpen }
+type Item = { href: string; label: string; icon: LucideIcon; exact?: boolean }
+type Group = { title?: string; items: Item[] }
 
-function NavLink({
-  href,
-  label,
-  icon: Icon,
-  active,
-  onNavigate,
-}: Item & { active: boolean; onNavigate?: () => void }) {
-  return (
-    <Link href={href} onClick={onNavigate}>
-      <Button
-        variant="ghost"
-        className={`w-full justify-start gap-2 ${active ? "bg-neutral-10" : ""}`}
-      >
-        {Icon ? <Icon className="h-4 w-4" /> : null}
-        {label}
-      </Button>
-    </Link>
-  )
-}
-
+/*
+ * The sidebar's links. One soft grey pill marks the current page and slides
+ * to whichever row is opened next.
+ */
 export function CnetNav({ role, onNavigate }: { role?: string; onNavigate?: () => void }) {
   const pathname = usePathname()
+  const marker = useId()
   const isSuper = role === "super"
 
-  const fileItems: Item[] = [
-    { href: "/cnet/dashboard/files", label: "Files", icon: FolderOpen },
-    { href: "/cnet/dashboard/starred", label: "Starred", icon: Star },
-    { href: "/cnet/dashboard/colored", label: "Colored", icon: Palette },
-    { href: "/cnet/dashboard/trash", label: "Trash", icon: Trash2 },
-    ...(isSuper ? [{ href: "/cnet/dashboard/admin", label: "Admin", icon: Shield }] : []),
+  const groups: Group[] = [
+    {
+      items: [
+        { href: "/cnet/dashboard", label: "Overview", icon: LayoutGrid, exact: true },
+        { href: "/cnet/dashboard/infrastructure/proxmox", label: "Proxmox", icon: Server },
+        { href: "/cnet/dashboard/monitoring", label: "Monitoring", icon: Activity },
+        { href: "/cnet/dashboard/media", label: "Media", icon: Film },
+      ],
+    },
+    {
+      title: "Storage",
+      items: [
+        { href: "/cnet/dashboard/files", label: "Files", icon: FolderOpen },
+        { href: "/cnet/dashboard/starred", label: "Starred", icon: Star },
+        { href: "/cnet/dashboard/colored", label: "Colored", icon: Palette },
+        { href: "/cnet/dashboard/trash", label: "Trash", icon: Trash2 },
+        ...(isSuper ? [{ href: "/cnet/dashboard/admin", label: "Admin", icon: Shield }] : []),
+      ],
+    },
+    ...(isSuper
+      ? [
+          {
+            title: "Settings",
+            items: [
+              { href: "/cnet/dashboard/settings/integrations", label: "Integrations", icon: Plug },
+            ],
+          },
+        ]
+      : []),
   ]
 
   return (
-    <nav className="space-y-2">
-      <NavLink
-        href="/cnet/dashboard"
-        label="Overview"
-        active={pathname === "/cnet/dashboard"}
-        onNavigate={onNavigate}
-      />
-      <NavLink
-        href="/cnet/dashboard/infrastructure/proxmox"
-        label="Proxmox"
-        active={pathname.includes("/proxmox")}
-        onNavigate={onNavigate}
-      />
-      <NavLink
-        href="/cnet/dashboard/monitoring"
-        label="Monitoring"
-        active={pathname.includes("/monitoring")}
-        onNavigate={onNavigate}
-      />
-      <NavLink
-        href="/cnet/dashboard/media"
-        label="Media"
-        icon={Film}
-        active={pathname.includes("/media")}
-        onNavigate={onNavigate}
-      />
-      <div className="my-4 border-neutral-30 border-t pt-4">
-        <p className="mb-2 px-3 font-semibold text-neutral-70 text-xs uppercase tracking-wider">
-          Storage
-        </p>
-      </div>
-      {fileItems.map((it) => (
-        <NavLink key={it.href} {...it} active={pathname === it.href} onNavigate={onNavigate} />
-      ))}
-      {isSuper ? (
-        <div className="mt-4 border-neutral-30 border-t pt-4">
-          <p className="mb-2 px-3 font-semibold text-neutral-70 text-xs uppercase tracking-wider">
-            Settings
-          </p>
-          <NavLink
-            href="/cnet/dashboard/settings/integrations"
-            label="Integrations"
-            active={pathname.includes("/integrations")}
-            onNavigate={onNavigate}
-          />
+    <nav aria-label="Dashboard" className="flex flex-col gap-5 px-3 py-2">
+      {groups.map((group) => (
+        <div key={group.title ?? "main"}>
+          {group.title && <p className={`${caption} px-3 pb-2`}>{group.title}</p>}
+          <ul className="flex flex-col gap-0.5">
+            {group.items.map((item) => {
+              const active = item.exact ? pathname === item.href : pathname.startsWith(item.href)
+              const Icon = item.icon
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={`relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm outline-none transition-colors duration-150 ease-snap focus-visible:bg-gc-surface ${
+                      active ? "text-gc-ink" : "text-gc-faint hover:text-gc-ink"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId={`${marker}-row`}
+                        className="absolute inset-0 rounded-lg bg-gc-surface-hover"
+                        transition={{ duration: 0.3, ease: SNAP }}
+                      />
+                    )}
+                    <Icon className="relative size-4" aria-hidden="true" />
+                    <span className="relative">{item.label}</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
         </div>
-      ) : null}
+      ))}
     </nav>
   )
 }

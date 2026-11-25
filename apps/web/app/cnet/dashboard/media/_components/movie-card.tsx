@@ -22,7 +22,7 @@ export function MovieCard({ movie, onPlay }: { movie: Movie; onPlay: (m: Movie) 
       className="group w-36 shrink-0 text-left focus:outline-none"
       title={movie.title}
     >
-      <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-neutral-10 ring-1 ring-neutral-30 transition group-hover:ring-2 group-hover:ring-neutral-60">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-gc-surface ring-1 ring-gc-surface-hover transition duration-150 ease-snap group-hover:ring-2 group-hover:ring-gc-faint">
         {movie.posterUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           // biome-ignore lint/performance/noImgElement: media posters are remote API URLs; next/image would need env-dependent remotePatterns
@@ -33,23 +33,23 @@ export function MovieCard({ movie, onPlay }: { movie: Movie; onPlay: (m: Movie) 
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center p-2 text-center text-neutral-70 text-xs">
+          <div className="flex h-full w-full items-center justify-center p-2 text-center text-gc-ink-soft text-xs">
             {movie.title}
           </div>
         )}
         {movie.played ? (
-          <span className="absolute top-1 right-1 rounded-full bg-green-600/90 p-0.5 text-white">
+          <span className="absolute top-1 right-1 rounded-full bg-green-600/90 p-0.5 text-gc-paper">
             <Check className="h-3 w-3" />
           </span>
         ) : null}
         {pct > 0 && pct < 100 ? (
-          <div className="absolute right-0 bottom-0 left-0 h-1 bg-black/50">
+          <div className="absolute right-0 bottom-0 left-0 h-1 bg-gc-ink/50">
             <div className="h-full bg-red-600" style={{ width: `${pct}%` }} />
           </div>
         ) : null}
       </div>
-      <p className="mt-1 truncate font-medium text-neutral-90 text-sm">{movie.title}</p>
-      {movie.year ? <p className="text-neutral-60 text-xs">{movie.year}</p> : null}
+      <p className="mt-1 truncate font-medium text-gc-ink text-sm">{movie.title}</p>
+      {movie.year ? <p className="text-gc-faint text-xs">{movie.year}</p> : null}
     </button>
   )
 }

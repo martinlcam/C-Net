@@ -917,7 +917,7 @@ export function PlayerModal({
                   <Settings className="h-6 w-6" />
                 </button>
                 {settingsOpen ? (
-                  <div className="absolute right-0 bottom-10 flex w-[30rem] max-w-[calc(100vw-1.5rem)] gap-2 rounded-md bg-neutral-900/95 p-3 text-sm shadow-xl ring-1 ring-white/15">
+                  <div className="absolute right-0 bottom-10 flex w-[30rem] max-w-[calc(100vw-1.5rem)] gap-2 rounded-md bg-gc-ink/95 p-3 text-sm shadow-xl ring-1 ring-white/15">
                     {audioOpts.length > 1 ? (
                       <div className="min-w-0 flex-1">
                         <p className="mb-1 px-2 font-semibold text-white/50 text-xs uppercase">
@@ -1006,7 +1006,7 @@ export function PlayerModal({
         <button
           type="button"
           onClick={skipIntro}
-          className="absolute right-6 bottom-28 z-10 flex items-center gap-2 rounded-md bg-neutral-900/90 px-5 py-2.5 font-semibold text-sm text-white shadow-xl ring-1 ring-white/25 hover:bg-neutral-800"
+          className="absolute right-6 bottom-28 z-10 flex items-center gap-2 rounded-md bg-gc-ink/90 px-5 py-2.5 font-semibold text-sm text-white shadow-xl ring-1 ring-white/25 hover:bg-gc-ink-soft"
         >
           <SkipForward className="h-4 w-4" />
           Skip Intro
@@ -1018,7 +1018,7 @@ export function PlayerModal({
         <button
           type="button"
           onClick={goNext}
-          className="absolute right-6 bottom-28 z-10 flex w-72 items-center gap-3 rounded-md bg-neutral-900/95 p-3 text-left text-white shadow-xl ring-1 ring-white/20 hover:bg-neutral-800"
+          className="absolute right-6 bottom-28 z-10 flex w-72 items-center gap-3 rounded-md bg-gc-ink/95 p-3 text-left text-white shadow-xl ring-1 ring-white/20 hover:bg-gc-ink-soft"
         >
           <SkipForward className="h-8 w-8 shrink-0" />
           <span className="min-w-0">

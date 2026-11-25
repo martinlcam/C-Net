@@ -65,7 +65,7 @@ export function StorageView() {
   const error = baysQuery.error || poolsQuery.error
   if (error) {
     return (
-      <div className="rounded-lg border border-accent-red-30 bg-accent-red-10/10 p-4 text-accent-red-40">
+      <div className="rounded-lg bg-accent-red-10 px-4 py-3 text-accent-red-80 text-sm">
         Error loading storage: {error instanceof Error ? error.message : "Unknown error"}
       </div>
     )
@@ -78,14 +78,14 @@ export function StorageView() {
   return (
     <div className="space-y-6">
       {faults.length > 0 ? (
-        <div className="rounded-lg border border-amber-500/60 bg-amber-950/30 p-3 text-base text-amber-200">
+        <div className="rounded-lg bg-gc-violet/30 px-4 py-3 text-gc-ink text-sm">
           <span className="font-semibold">Attention: </span>
           {faults.join(" · ")}
         </div>
       ) : null}
 
       {pools.length > 0 ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           {pools.map((p) => (
             <PoolCard key={p.name} pool={p} />
           ))}

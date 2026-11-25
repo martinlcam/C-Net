@@ -8,7 +8,7 @@ import { type VaultFile, vaultUrl } from "@/lib/vault-api"
 const SNIPPET_CLASSES: ReadonlySet<FileClass> = new Set(["code", "text", "csv", "html"])
 
 function TypeIcon({ fileClass }: { fileClass: FileClass }) {
-  const cls = "h-10 w-10 text-neutral-50"
+  const cls = "h-10 w-10 text-gc-faint"
   switch (fileClass) {
     case "image":
     case "heic":
@@ -35,7 +35,7 @@ function TypeIcon({ fileClass }: { fileClass: FileClass }) {
 
 function IconTile({ fileClass }: { fileClass: FileClass }) {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-neutral-10">
+    <div className="flex h-full w-full items-center justify-center bg-gc-surface">
       <TypeIcon fileClass={fileClass} />
     </div>
   )
@@ -106,11 +106,11 @@ function SnippetTile({ file, fileClass }: { file: VaultFile; fileClass: FileClas
   }, [visible, file.previewUrl, text, failed])
 
   return (
-    <div ref={ref} className="h-full w-full overflow-hidden bg-neutral-10">
+    <div ref={ref} className="h-full w-full overflow-hidden bg-gc-surface">
       {failed ? (
         <IconTile fileClass={fileClass} />
       ) : text === null ? null : (
-        <pre className="h-full w-full overflow-hidden whitespace-pre-wrap break-all p-1.5 font-mono text-[6px] text-neutral-70 leading-[1.35]">
+        <pre className="h-full w-full overflow-hidden whitespace-pre-wrap break-all p-1.5 font-mono text-[6px] text-gc-ink-soft leading-[1.35]">
           {text}
         </pre>
       )}
