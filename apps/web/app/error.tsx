@@ -25,7 +25,8 @@ export default function ErrorPage({ error, reset }: Props) {
       }
       secondary={{ label: "Back to martin.cam", href: "/" }}
     >
-      This page hit an error while loading. Trying again often works.
+      This page hit an error while loading. Trying again often works; if it keeps happening, the
+      server is probably having a bad time.
     </StatusPage>
   )
 }
