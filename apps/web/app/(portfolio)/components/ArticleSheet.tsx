@@ -4,6 +4,7 @@ import { motion, useReducedMotion, useScroll } from "framer-motion"
 import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import type { ReactNode } from "react"
+import type { RailArtName } from "./RailArt"
 import { caption, cell, Reveal, Sheet, SheetRails } from "./Sheet"
 
 type Props = {
@@ -12,8 +13,8 @@ type Props = {
   /** The line under the title: who and when. */
   byline: string
   title: string
-  box: "green" | "blue" | "violet"
-  block: "green" | "blue" | "violet"
+  /** Which arrangement stands in the side rails. */
+  art: RailArtName
   children: ReactNode
 }
 
@@ -22,7 +23,7 @@ type Props = {
  * centred column of text, with a thin bar along the top of the window that
  * fills as the page is read.
  */
-export function ArticleSheet({ id, back, byline, title, box, block, children }: Props) {
+export function ArticleSheet({ id, back, byline, title, art, children }: Props) {
   const reduce = useReducedMotion()
   const { scrollYProgress } = useScroll()
 
@@ -35,8 +36,8 @@ export function ArticleSheet({ id, back, byline, title, box, block, children }: 
           aria-hidden="true"
         />
       )}
-      <Sheet id={id} rows="lg:grid-rows-[auto]">
-        <SheetRails span="lg:row-span-1" box={box} block={block} />
+      <Sheet id={id} rows="lg:grid-rows-[auto]" first>
+        <SheetRails span="lg:row-span-1" art={art} />
         <article
           className={`${cell} px-6 py-14 md:py-20 lg:col-start-2 lg:col-span-4 lg:row-start-1`}
         >
@@ -44,7 +45,7 @@ export function ArticleSheet({ id, back, byline, title, box, block, children }: 
             <Reveal>
               <Link
                 href={back.href}
-                className="group/back mb-10 inline-flex items-center gap-1.5 rounded-full py-1 pr-3 text-sm text-gc-faint outline-none transition-colors duration-150 ease-snap hover:text-gc-ink focus-visible:text-gc-ink"
+                className="group/back mb-10 inline-flex items-center gap-1.5 rounded-lg py-1 pr-3 text-sm text-gc-faint outline-none transition-colors duration-150 ease-snap hover:text-gc-ink focus-visible:text-gc-ink"
               >
                 <ArrowLeft
                   className="size-4 transition-transform duration-150 ease-snap group-hover/back:-translate-x-0.5"

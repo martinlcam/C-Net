@@ -20,8 +20,8 @@ export default function AttributionsPage() {
       <HeaderSection />
 
       <div className="flex-1">
-        <Sheet id="attributions" rows="lg:grid-rows-[96px_auto]">
-          <SheetRails span="lg:row-span-2" box="violet" block="blue" />
+        <Sheet id="attributions" rows="lg:grid-rows-[96px_auto]" first>
+          <SheetRails span="lg:row-span-2" art="index" />
           <SheetTitle
             id="attributions"
             title="Attributions"

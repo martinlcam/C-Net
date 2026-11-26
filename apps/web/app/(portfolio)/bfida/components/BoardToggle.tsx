@@ -21,7 +21,7 @@ export function BoardToggle({ value, onChange, className }: BoardToggleProps) {
   const group = useId()
   return (
     <div
-      className={`inline-flex rounded-full border border-gc-surface-hover bg-gc-surface p-1 ${className ?? ""}`}
+      className={`inline-flex rounded-lg border border-gc-surface-hover bg-gc-surface p-1 ${className ?? ""}`}
       role="tablist"
       aria-label="Board selection"
     >
@@ -34,14 +34,14 @@ export function BoardToggle({ value, onChange, className }: BoardToggleProps) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.id)}
-            className={`relative flex flex-col items-center rounded-full px-5 py-1.5 text-sm font-medium leading-tight outline-none transition-colors duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)] ${
+            className={`relative flex flex-col items-center rounded-md px-5 py-1.5 text-sm font-medium leading-tight outline-none transition-colors duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)] ${
               active ? "text-gc-paper" : "text-gc-ink-soft hover:text-gc-ink"
             }`}
           >
             {active && (
               <motion.span
                 layoutId={`${group}-thumb`}
-                className="absolute inset-0 rounded-full bg-gc-ink"
+                className="absolute inset-0 rounded-md bg-gc-ink"
                 transition={{ duration: 0.3, ease: SNAP }}
               />
             )}

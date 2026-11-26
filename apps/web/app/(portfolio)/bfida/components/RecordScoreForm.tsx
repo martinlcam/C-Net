@@ -52,7 +52,7 @@ export function RecordScoreForm({
 
   if (status === "done") {
     return (
-      <div className="rounded-xl bg-gc-green/25 p-4">
+      <div className="rounded-lg bg-gc-green/25 p-4">
         <p className="text-sm font-semibold text-gc-ink">Added to the leaderboard.</p>
         <p className="text-xs text-gc-ink-soft mt-1">{pegLabel} — nice.</p>
       </div>
@@ -62,7 +62,7 @@ export function RecordScoreForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl border border-gc-surface-hover bg-gc-surface/60 p-5"
+      className="rounded-lg border border-gc-surface-hover bg-gc-surface/60 p-5"
     >
       <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-gc-muted mb-3">
         Record your score — {pegLabel}
@@ -76,7 +76,7 @@ export function RecordScoreForm({
           autoComplete="off"
           inputMode="text"
           maxLength={20}
-          className="rounded-xl border border-gc-surface-hover bg-gc-paper px-3 py-2 text-sm text-gc-ink outline-none transition-[border-color,box-shadow] duration-150 ease-snap focus:border-gc-ink focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
+          className="rounded-lg border border-gc-surface-hover bg-gc-paper px-3 py-2 text-sm text-gc-ink outline-none transition-[border-color,box-shadow] duration-150 ease-snap focus:border-gc-ink focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
         />
         <input
           value={initial}
@@ -86,12 +86,12 @@ export function RecordScoreForm({
           autoComplete="off"
           inputMode="text"
           maxLength={1}
-          className="w-20 rounded-xl border border-gc-surface-hover bg-gc-paper px-3 py-2 text-sm uppercase text-gc-ink outline-none transition-[border-color,box-shadow] duration-150 ease-snap focus:border-gc-ink focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
+          className="w-20 rounded-lg border border-gc-surface-hover bg-gc-paper px-3 py-2 text-sm uppercase text-gc-ink outline-none transition-[border-color,box-shadow] duration-150 ease-snap focus:border-gc-ink focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
         />
         <Button
           type="submit"
           disabled={!valid || status === "saving"}
-          className="h-auto w-full rounded-2xl bg-gc-ink py-3 text-base font-medium text-gc-paper transition-colors duration-150 ease-snap hover:bg-gc-ink-soft disabled:opacity-40"
+          className="h-auto w-full rounded-lg bg-gc-ink py-3 text-base font-medium text-gc-paper transition-colors duration-150 ease-snap hover:bg-gc-ink-soft disabled:opacity-40"
         >
           {status === "saving" ? (
             <span className="flex items-center justify-center gap-2.5">

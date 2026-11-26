@@ -36,11 +36,11 @@ const LINKS = [
 type Status = "idle" | "sending" | "sent" | "failed"
 
 const field =
-  "w-full rounded-2xl border border-gc-surface-hover bg-gc-surface/60 px-4 py-3.5 text-base text-gc-ink outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-snap placeholder:text-gc-faint focus:border-gc-ink focus:bg-gc-paper focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)] data-[invalid]:border-accent-red-60"
+  "w-full rounded-lg border border-gc-surface-hover bg-gc-surface/60 px-4 py-3.5 text-base text-gc-ink outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-snap placeholder:text-gc-faint focus:border-gc-ink focus:bg-gc-paper focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)] data-[invalid]:border-accent-red-60"
 const row =
-  "group/row flex items-center gap-5 rounded-2xl px-3 py-4 text-xl outline-none transition-colors duration-150 ease-snap hover:bg-gc-surface focus-visible:bg-gc-surface"
+  "group/row flex items-center gap-5 rounded-lg px-3 py-4 text-xl outline-none transition-colors duration-150 ease-snap hover:bg-gc-surface focus-visible:bg-gc-surface"
 const chip =
-  "flex size-14 shrink-0 items-center justify-center rounded-xl bg-gc-surface-hover text-gc-faint [&_svg]:size-6"
+  "flex size-14 shrink-0 items-center justify-center rounded-lg bg-gc-surface-hover text-gc-faint [&_svg]:size-6"
 const nudge =
   "ml-auto size-6 text-gc-faint transition-transform duration-150 ease-snap group-hover/row:translate-x-0.5 group-hover/row:-translate-y-0.5 group-hover/row:text-gc-ink"
 
@@ -156,7 +156,7 @@ export function ContactSection() {
               <button
                 type="button"
                 onClick={copyEmail}
-                className="mr-3 flex h-11 shrink-0 items-center rounded-full border border-gc-surface-hover px-4 text-base text-gc-ink-soft outline-none transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-ink focus-visible:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
+                className="mr-3 flex h-11 shrink-0 items-center rounded-lg border border-gc-surface-hover px-4 text-base text-gc-ink-soft outline-none transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-ink focus-visible:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
               >
                 <Swap id={copied ? "copied" : "copy"}>
                   {copied ? (
@@ -270,7 +270,7 @@ export function ContactSection() {
 
               <Form.Submit
                 disabled={status === "sending"}
-                className={`flex h-14 w-full items-center justify-center rounded-2xl text-lg font-medium outline-none transition-[background-color,color,box-shadow] duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)] disabled:cursor-progress ${
+                className={`flex h-14 w-full items-center justify-center rounded-lg text-lg font-medium outline-none transition-[background-color,color,box-shadow] duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)] disabled:cursor-progress ${
                   status === "sent"
                     ? "bg-gc-green text-gc-ink"
                     : "bg-gc-ink text-gc-paper hover:bg-gc-ink-soft"
@@ -302,10 +302,10 @@ export function ContactSection() {
             </Form.Root>
           ) : (
             <div className="flex flex-col gap-5" aria-hidden="true">
-              <div className="h-[84px] animate-pulse rounded-2xl bg-gc-surface" />
-              <div className="h-[84px] animate-pulse rounded-2xl bg-gc-surface" />
-              <div className="h-[180px] animate-pulse rounded-2xl bg-gc-surface" />
-              <div className="h-14 animate-pulse rounded-2xl bg-gc-surface-hover" />
+              <div className="h-[84px] animate-pulse rounded-lg bg-gc-surface" />
+              <div className="h-[84px] animate-pulse rounded-lg bg-gc-surface" />
+              <div className="h-[180px] animate-pulse rounded-lg bg-gc-surface" />
+              <div className="h-14 animate-pulse rounded-lg bg-gc-surface-hover" />
             </div>
           )}
         </Reveal>

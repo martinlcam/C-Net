@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { type CSSProperties, type ReactNode, useRef } from "react"
 import { useDevicePixel } from "@/lib/use-device-pixel"
+import { RailArt, type RailArtName } from "./RailArt"
 import { caption, cell, SNAP } from "./sheet-styles"
 
 export { caption, cell, SNAP }
@@ -13,6 +14,10 @@ export { caption, cell, SNAP }
  */
 const tracks = {
   "--sh-dp": "1px",
+  // how far the rail lines climb into the masthead: to its rule on the right,
+  // and only to the photo's bottom edge on the left
+  "--sh-reach": "29px",
+  "--sh-reach-left": "3px",
   "--sh-rail": "round(down, 6cqw, var(--sh-dp))",
   "--sh-col":
     "round(down, calc((100cqw - 2 * var(--sh-rail) - 5 * var(--sh-dp)) / 4), var(--sh-dp))",
@@ -24,6 +29,12 @@ type SheetProps = {
   label?: string
   /** Tailwind row tracks for the wide layout, e.g. `lg:grid-rows-[96px_auto]`. */
   rows: string
+  /**
+   * The sheet sits directly under the masthead, so its rail lines climb up to
+   * meet it. A list also sends up lines between the columns: `[3]` is the
+   * line after the third column, for a top row split there.
+   */
+  first?: boolean | number[]
   children: ReactNode
 }
 
@@ -33,7 +44,7 @@ type SheetProps = {
  * the page: the boxes are grid cells and the lines are the gap showing the
  * black behind them. Below the `lg` breakpoint the boxes stack in one column.
  */
-export function Sheet({ id, label, rows, children }: SheetProps) {
+export function Sheet({ id, label, rows, first = false, children }: SheetProps) {
   const sheet = useRef<HTMLDivElement>(null)
   useDevicePixel(sheet, "--sh-dp")
 
@@ -47,8 +58,33 @@ export function Sheet({ id, label, rows, children }: SheetProps) {
       <div
         ref={sheet}
         style={tracks}
-        className={`grid gap-(--sh-dp) border-b border-gc-ink bg-gc-ink text-gc-ink lg:grid-cols-[var(--sh-rail)_repeat(4,var(--sh-col))_auto] ${rows}`}
+        className={`relative grid gap-(--sh-dp) border-b border-gc-ink bg-gc-ink text-gc-ink lg:grid-cols-[var(--sh-rail)_repeat(4,var(--sh-col))_auto] ${rows}`}
       >
+        {first && (
+          <>
+            {/* as on the landing page: the left line only meets the photo above
+                it, the right one climbs to the masthead's rule */}
+            <span
+              aria-hidden="true"
+              className="absolute -top-(--sh-reach-left) left-(--sh-rail) hidden h-(--sh-reach-left) w-(--sh-dp) bg-gc-ink lg:block"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute -top-(--sh-reach) left-[calc(var(--sh-rail)+4*var(--sh-col)+4*var(--sh-dp))] hidden h-(--sh-reach) w-(--sh-dp) bg-gc-ink lg:block"
+            />
+            {Array.isArray(first) &&
+              first.map((n) => (
+                <span
+                  key={n}
+                  aria-hidden="true"
+                  style={{
+                    left: `calc(var(--sh-rail) + ${n} * var(--sh-col) + ${n} * var(--sh-dp))`,
+                  }}
+                  className="absolute -top-(--sh-reach) hidden h-(--sh-reach) w-(--sh-dp) bg-gc-ink lg:block"
+                />
+              ))}
+          </>
+        )}
         {children}
       </div>
     </section>
@@ -61,7 +97,8 @@ type SheetTitleProps = {
   title: string
   /** The small caption in the middle of the strip. */
   note?: string
-  index: string
+  /** The small number in the strip's top-right corner. */
+  index?: string
   /** The heading level: `h1` when the strip titles the whole page. */
   as?: "h1" | "h2"
   /** Something to stand on the strip's bottom line in place of a note. */
@@ -79,7 +116,10 @@ export function SheetTitle({
 }: SheetTitleProps) {
   return (
     <div
-      className={`${cell} flex items-end justify-between px-6 py-4 lg:col-start-2 lg:col-span-4 lg:row-start-1`}
+      // with nothing else in the strip, the title sits in the middle of it
+      className={`${cell} flex justify-between px-6 py-4 lg:col-start-2 lg:col-span-4 lg:row-start-1 ${
+        note || index || children ? "items-end" : "items-center"
+      }`}
     >
       <Heading id={`${id}-title`} className="text-5xl font-bold leading-none tracking-tight">
         {title}
@@ -90,7 +130,7 @@ export function SheetTitle({
         </p>
       )}
       {children}
-      <p className={`${caption} absolute top-3 right-3 hidden lg:block`}>{index}</p>
+      {index && <p className={`${caption} absolute top-3 right-3 hidden lg:block`}>{index}</p>}
     </div>
   )
 }
@@ -118,42 +158,28 @@ export function Reveal({ children, delay = 0, className }: RevealProps) {
   )
 }
 
-type Accent = "green" | "blue" | "violet"
-
-const accents: Record<Accent, string> = {
-  green: "bg-gc-green",
-  blue: "bg-gc-blue",
-  violet: "bg-gc-violet",
-}
-
 type SheetRailsProps = {
   /** Tailwind row span covering every row of the sheet, e.g. `lg:row-span-2`. */
   span: string
-  /** The small enclosed box hanging off the left rail. */
-  box: Accent
-  /** The block closing the bottom of the right rail. */
-  block: Accent
+  /** Which arrangement of blocks and shapes stands in the rails. */
+  art: RailArtName
 }
 
-/** The two 6% rails either side of the columns, each with one accent. */
-export function SheetRails({ span, box, block }: SheetRailsProps) {
+/** The two 6% rails either side of the columns, dressed with one arrangement. */
+export function SheetRails({ span, art }: SheetRailsProps) {
   return (
     <>
       <div
         className={`${cell} hidden lg:block lg:col-start-1 lg:row-start-1 ${span}`}
         aria-hidden="true"
       >
-        <span
-          className={`absolute top-24 -right-px size-11 border border-gc-ink ${accents[box]}`}
-        />
+        <RailArt name={art} side="left" />
       </div>
       <div
         className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 ${span}`}
         aria-hidden="true"
       >
-        <span
-          className={`absolute inset-x-0 bottom-0 h-32 border-t border-gc-ink ${accents[block]}`}
-        />
+        <RailArt name={art} side="right" />
       </div>
     </>
   )

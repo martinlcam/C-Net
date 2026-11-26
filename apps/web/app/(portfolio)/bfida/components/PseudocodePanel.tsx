@@ -12,7 +12,7 @@ export function PseudocodePanel({ highlight, className }: PseudocodePanelProps) 
 
   return (
     <div
-      className={`rounded-xl border border-gc-ink bg-gc-ink text-[13px] leading-[1.6] font-mono overflow-hidden ${className ?? ""}`}
+      className={`rounded-lg border border-gc-ink bg-gc-ink text-[13px] leading-[1.6] font-mono overflow-hidden ${className ?? ""}`}
     >
       <div className="flex items-center px-4 py-2 border-b border-white/10">
         <div className="flex items-center gap-2">
