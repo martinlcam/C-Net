@@ -28,7 +28,7 @@ export default function DeploymentWriteupPage() {
           <p>
             This site doesn't run on Vercel anymore. It runs on a box in my room, behind a
             Cloudflare tunnel, managed by a self-hosted GitHub Actions runner that deploys on every
-            push to main. This is the writeup for how that all fits together — the actual
+            push to main. This is the writeup for how that all fits together - the actual
             architecture, the actual scripts, the reasoning behind every decision.
           </p>
           <p>
@@ -41,8 +41,8 @@ export default function DeploymentWriteupPage() {
           <p>
             C-Net is a homelab dashboard. It's designed to talk to a Proxmox node, query VM and
             container state, pipe live EEG data from a Bluetooth headband through Redis and out to a
-            browser. None of that runs on Vercel — the api, the realtime WebSocket server, the
-            BullMQ workers, the Postgres database, Redis — all of it was running locally, dev-only,
+            browser. None of that runs on Vercel - the api, the realtime WebSocket server, the
+            BullMQ workers, the Postgres database, Redis - all of it was running locally, dev-only,
             effectively never deployed.
           </p>
           <p>
@@ -60,31 +60,31 @@ export default function DeploymentWriteupPage() {
 
           <H2>The monorepo</H2>
           <p>
-            The repo is a Bun Turborepo. Bun is both the package manager and the runtime — no npm,
+            The repo is a Bun Turborepo. Bun is both the package manager and the runtime - no npm,
             no node for the application code itself. The monorepo has five apps:
           </p>
           <ul>
             <li>
-              <strong>web</strong> — Next.js 16 frontend on port 3001. This is the portfolio site
+              <strong>web</strong> - Next.js 16 frontend on port 3001. This is the portfolio site
               you're reading right now, and also the authenticated C-Net dashboard under{" "}
               <code>/cnet</code>. Same Next app, two faces, gated by next-auth session state.
             </li>
             <li>
-              <strong>api</strong> — Express + tsoa REST API on port 4000. tsoa generates OpenAPI
+              <strong>api</strong> - Express + tsoa REST API on port 4000. tsoa generates OpenAPI
               spec and route registration from TypeScript decorators on the controller classes. All
               the Proxmox control, metrics, service management, and contact routes live here.
             </li>
             <li>
-              <strong>realtime</strong> — Bun's native WebSocket server on port 4002. Its entire job
+              <strong>realtime</strong> - Bun's native WebSocket server on port 4002. Its entire job
               is subscribing to Redis pub/sub channels and fanning the payloads out to connected
               WebSocket clients. No business logic. It's a loudspeaker.
             </li>
             <li>
-              <strong>workers</strong> — BullMQ job workers. Background processing, queue consumers.
+              <strong>workers</strong> - BullMQ job workers. Background processing, queue consumers.
               No HTTP port.
             </li>
             <li>
-              <strong>neural-bridge</strong> — Python. Intentionally outside the JS monorepo. This
+              <strong>neural-bridge</strong> - Python. Intentionally outside the JS monorepo. This
               one talks Bluetooth to the Muse EEG headband and publishes frames into Redis. More on
               this later.
             </li>
@@ -93,22 +93,22 @@ export default function DeploymentWriteupPage() {
             There are also shared packages: <code>@cnet/db</code> (Drizzle ORM schema and
             migrations), <code>@cnet/core</code> (shared utilities and env validation),{" "}
             <code>@cnet/engine</code>, and <code>@cnet/api-client</code> (typed fetch wrapper for
-            the frontend). Turbo handles the build graph — knows that web and api depend on db,
+            the frontend). Turbo handles the build graph - knows that web and api depend on db,
             knows to build those first.
           </p>
 
           <H2>The box</H2>
           <p>
-            The hardware is a machine sitting in my room running Proxmox VE. Proxmox is a hypervisor
-            — it manages VMs and LXC containers on bare metal Linux. The C-Net stack lives inside a{" "}
-            <em>dedicated Debian 12 LXC container</em> on that node. Not a VM: an LXC container is
-            much lighter, shares the host kernel, starts in under a second.
+            The hardware is a machine sitting in my room running Proxmox VE. Proxmox is a
+            hypervisor; it manages VMs and LXC containers on bare metal Linux. The C-Net stack lives
+            inside a <em>dedicated Debian 12 LXC container</em> on that node. Not a VM: an LXC
+            container is much lighter, shares the host kernel, starts in under a second.
           </p>
           <p>
             The LXC has nesting enabled (needed to run Docker containers inside it) and lives on the
             Proxmox internal bridge <code>vmbr0</code>. It has a static internal IP. The internet
-            can not reach it directly — there are no open ports on the router. Public traffic gets
-            in a completely different way (Cloudflare Tunnel, see below).
+            can not reach it directly; there are no open ports on the router. Public traffic gets in
+            a completely different way (Cloudflare Tunnel, see below).
           </p>
           <p>
             Installed inside the LXC: Bun, Node (for build tooling parity), Docker + Compose (only
@@ -119,7 +119,7 @@ export default function DeploymentWriteupPage() {
 
           <H2>App processes and systemd</H2>
           <p>
-            The four app processes — web, api, realtime, workers — run as native Bun processes
+            The four app processes - web, api, realtime, workers - run as native Bun processes
             directly under systemd. No Docker for the app layer. This is intentional and it's one of
             the more interesting decisions in the design.
           </p>
@@ -143,7 +143,7 @@ export default function DeploymentWriteupPage() {
           <p>
             Postgres and Redis <em>do</em> run in Docker, but only them. A trimmed{" "}
             <code>docker-compose</code> file brings up two containers: postgres and redis. Postgres
-            has its data volume persisted to the LXC's disk. Redis is ephemeral — it's used for
+            has its data volume persisted to the LXC's disk. Redis is ephemeral; it's used for
             pub/sub and BullMQ queues, not durable storage, so losing it on restart is fine.
           </p>
           <p>
@@ -154,7 +154,7 @@ export default function DeploymentWriteupPage() {
           </p>
           <p>
             Migrations are Drizzle ORM, committed to the repo alongside the schema. The deploy
-            script runs <code>bun run db:migrate</code> on every deploy, which is idempotent —
+            script runs <code>bun run db:migrate</code> on every deploy, which is idempotent;
             Drizzle tracks which migrations have been applied in a <code>__drizzle_migrations</code>{" "}
             table. A migration you forget to commit locally will not reach production; the deploy
             would build against schema the database doesn't have. So: generate, commit the SQL files
@@ -205,8 +205,8 @@ export default function DeploymentWriteupPage() {
 
           <H2>The CI/CD pipeline</H2>
           <p>
-            Pushing to <code>main</code> triggers GitHub Actions. The existing CI jobs — commitlint,
-            bugcat, Biome format/lint, TypeScript type-check, full turbo build, SonarQube — still
+            Pushing to <code>main</code> triggers GitHub Actions. The existing CI jobs - commitlint,
+            bugcat, Biome format/lint, TypeScript type-check, full turbo build, SonarQube - still
             run on GitHub-hosted runners, unchanged. Those are cheap and I don't want to burn my
             self-hosted runner's resources on things Bun doesn't need to touch the box for.
           </p>
@@ -218,7 +218,7 @@ export default function DeploymentWriteupPage() {
           <p>
             The runner is installed as a <code>cnet</code>-user service via the GitHub Actions
             runner's built-in <code>svc.sh install</code> script. It's an outbound-only connection
-            to GitHub's job queue — no exposed endpoint, same security shape as the tunnel.
+            to GitHub's job queue - no exposed endpoint, same security shape as the tunnel.
           </p>
           <p>The deploy script is deliberately simple:</p>
           <CodeBlock label="scripts/deploy.sh" code={CODE_DEPLOY} />
@@ -231,22 +231,22 @@ export default function DeploymentWriteupPage() {
           <p>
             Rollback is: re-run the workflow at an earlier SHA, or SSH into the box and run{" "}
             <code>scripts/deploy.sh</code> after <code>git checkout &lt;old-sha&gt;</code>. The LXC
-            snapshot taken before cutover is the heavy-hammer fallback — restore it and you're back
+            snapshot taken before cutover is the heavy-hammer fallback; restore it and you're back
             to a clean state with zero thought required.
           </p>
           <p>
             One thing worth noting: the build happens on the box. The Next.js build is the heavy
-            step — webpack/turbopack compiling the whole app, generating static pages. This is
+            step - webpack/turbopack compiling the whole app, generating static pages. This is
             deliberately accepted. Builds are infrequent (only on push to main), and the CPU spike
-            is fine for a homelab. The alternative — building on a GitHub runner and shipping a
-            build artifact — would require either Docker image publishing or a custom artifact
+            is fine for a homelab. The alternative - building on a GitHub runner and shipping a
+            build artifact - would require either Docker image publishing or a custom artifact
             transfer scheme. Not worth the complexity here.
           </p>
 
           <H2>The neural bridge</H2>
           <p>
             The Muse EEG headband connects over Bluetooth, and Bluetooth is a hardware radio on the
-            Proxmox host — not inside the LXC. LXC containers don't get bare-metal hardware access
+            Proxmox host - not inside the LXC. LXC containers don't get bare-metal hardware access
             by default. You <em>can</em> passthrough Bluetooth to an LXC but it's messy and couples
             the container to host hardware in a way that's annoying to manage.
           </p>
@@ -260,7 +260,7 @@ export default function DeploymentWriteupPage() {
             The bridge's <code>REDIS_URL</code> used to point at <code>localhost</code> when
             everything was running on the host. After the migration it points at the LXC's internal
             IP: <code>redis://&lt;LXC_IP&gt;:6379</code>. That's the entire change to the bridge.
-            The pub/sub contract — channel names, frame shapes, everything — is untouched.
+            The pub/sub contract - channel names, frame shapes, everything - is untouched.
           </p>
           <p>
             The realtime server inside the LXC subscribes to those same Redis channels and fans
@@ -271,24 +271,24 @@ export default function DeploymentWriteupPage() {
           <p>
             One practical detail: Redis is bound to both loopback and the internal LXC IP. The
             Proxmox internal network (<code>vmbr0</code>) connects the host and the LXC. Redis is
-            firewalled to the Proxmox internal network only — it never touches the Cloudflare
-            tunnel, never exits the box.
+            firewalled to the Proxmox internal network only; it never touches the Cloudflare tunnel,
+            never exits the box.
           </p>
 
           <H2>The full picture</H2>
           <p>
             Here's the whole thing as one diagram. The two nested boxes are infrastructure: the{" "}
             <em>PVE host</em> (the bare-metal Proxmox node) and, inside it, the <em>Proxmox LXC</em>{" "}
-            — the Debian container the whole app stack actually lives in. The services are
+            - the Debian container the whole app stack actually lives in. The services are
             components <em>inside</em> that container, not peers of it.
           </p>
           <p>
             Two kinds of trace, deliberately drawn differently. <em>Dashed, static</em> lines are
-            the control plane — GitHub driving CI and the self-hosted runner that builds and
+            the control plane - GitHub driving CI and the self-hosted runner that builds and
             restarts the services. <em>Solid lines with a travelling pulse</em> are the live data
-            plane — request traffic and pub/sub. Caddy is the one origin everything enters through;
+            plane - request traffic and pub/sub. Caddy is the one origin everything enters through;
             it fans inbound traffic out to the three HTTP services like a router. Redis sits at the
-            center as a bidirectional pub/sub bus — the bridge publishes into it, realtime and
+            center as a bidirectional pub/sub bus; the bridge publishes into it, realtime and
             workers read from it, the api both produces jobs and reads cache.
           </p>
         </Prose>
@@ -341,7 +341,7 @@ export default function DeploymentWriteupPage() {
               <strong>next-auth as the first auth gate.</strong> The dashboard is gated by Google
               OAuth through next-auth with an allowlisted email. The plan for when Proxmox-control
               routes go live is Cloudflare Access as a second gate in front of
-              <code>/cnet/*</code> — zero-trust, requires the Google account, before the request
+              <code>/cnet/*</code> - zero-trust, requires the Google account, before the request
               even reaches Next.js.
             </li>
           </ul>
@@ -353,8 +353,8 @@ export default function DeploymentWriteupPage() {
             <code>https://&lt;pve-host&gt;:8006</code> over the internal network. A new controller
             in <code>apps/api</code> will talk to the PVE API (with a least-privilege API token) and
             surface VM/LXC state, start/stop/reboot controls, and storage status under{" "}
-            <code>/svc/proxmox/*</code>. The dashboard page already calls <code>/proxmox/vms</code>{" "}
-            — it's just not wired up yet.
+            <code>/svc/proxmox/*</code>. The dashboard page already calls <code>/proxmox/vms</code>;
+            it's just not wired up yet.
           </p>
           <p>
             <strong>Storage as a personal cloud drive.</strong> The Proxmox node has ZFS storage
@@ -375,15 +375,15 @@ export default function DeploymentWriteupPage() {
             <strong>Same-origin is a bigger deal than I expected.</strong> Running everything behind
             a single hostname eliminates an entire category of problems. No CORS headers. No cookie
             domain configuration. next-auth session cookies just work on API calls. The frontend's{" "}
-            <code>NEXT_PUBLIC_API_URL</code> is just <code>/svc</code> — a relative path. It's much
+            <code>NEXT_PUBLIC_API_URL</code> is just <code>/svc</code> - a relative path. It's much
             simpler.
           </p>
           <p>
             <strong>The build-on-box decision is fine.</strong> I was worried about CPU spikes
             during deploys. In practice: the Next.js build runs, the machine is occupied for a
             couple of minutes, then it's done and everything restarts. For a homelab that deploys
-            infrequently this is completely acceptable. The alternative — building on CI and
-            shipping artifacts — is meaningfully more complex.
+            infrequently this is completely acceptable. The alternative - building on CI and
+            shipping artifacts - is meaningfully more complex.
           </p>
           <p>
             <strong>LXC snapshots are really good rollback.</strong> Before cutover I snapshotted
@@ -399,7 +399,7 @@ export default function DeploymentWriteupPage() {
           <H2>The Caddyfile</H2>
           <p>
             For completeness, the routing config. Caddy automatically handles the WebSocket upgrade
-            for the realtime path — that's just the default behavior when you reverse-proxy to a
+            for the realtime path; that's just the default behavior when you reverse-proxy to a
             WebSocket server.
           </p>
           <CodeBlock label="deploy/Caddyfile" code={CODE_CADDY} />
@@ -475,7 +475,7 @@ redisSub.on("message", (_channel, payload) => {
 // REDIS_URL=redis://:password@<LXC_IP>:6379`
 
 const CODE_CADDY = `martin.cam {
-    # API — all backend routes under /svc
+    # API - all backend routes under /svc
     handle /svc/* {
         reverse_proxy localhost:4000
     }
@@ -485,7 +485,7 @@ const CODE_CADDY = `martin.cam {
         reverse_proxy localhost:4002
     }
 
-    # Everything else — Next.js
+    # Everything else - Next.js
     handle {
         reverse_proxy localhost:3001
     }

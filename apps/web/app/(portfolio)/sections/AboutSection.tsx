@@ -80,9 +80,6 @@ export function AboutSection() {
       {/* personal bio */}
       <div className={`${cell} px-6 py-8 lg:col-start-2 lg:col-span-2 lg:row-start-2`}>
         <h3 className={`${caption} mb-5`}>Personal bio</h3>
-        <p className="mb-4 max-w-[30ch] text-[27px] font-medium leading-[1.22] tracking-[-0.012em]">
-          Cognitive Science by training, building toward brain-computer interfaces.
-        </p>
         <p className="mb-3 max-w-[62ch] text-base leading-relaxed text-gc-ink-soft">
           I studied Cognitive Science (COGS), and I'm interested in how the brain gives rise to
           cognition and consciousness. I think brain-computer interfaces are the future of how we'll
@@ -95,6 +92,9 @@ export function AboutSection() {
           </Link>
           , which streams my EEG live to this site. The goal is to control my computer with a brain
           harness.
+        </p>
+        <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-gc-ink-soft">
+          Away from work I'm usually gaming or playing music. I love playing violin and saxophone.
         </p>
       </div>
 

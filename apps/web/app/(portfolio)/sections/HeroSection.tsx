@@ -115,6 +115,12 @@ export function HeroSection() {
             lead the engineering team and work directly with enterprise clients to deploy on-premise
             AI systems, integrations, and custom plugins that support real operational workflows.
           </p>
+          <p className={styles.bio}>
+            My role is interdisciplinary. Alongside engineering, I’m client-facing and lead meetings
+            with partners like HPE, Synnex Metrodata Indonesia, and ICT. In the code, I work in
+            TypeScript, React, Next.js, and Tailwind, with Express, Drizzle, PostgreSQL, and Docker
+            behind them.
+          </p>
         </div>
         <div className={`${styles.box} ${styles.mid}`} aria-hidden="true">
           {/* biome-ignore lint/performance/noImgElement: an animated gif, which next/image would not optimise */}
@@ -141,14 +147,7 @@ export function HeroSection() {
         <div className={`${styles.box} ${styles.b1}`}>
           <ContributionsGraph />
         </div>
-        <div className={`${styles.box} ${styles.b3}`}>
-          <p className={styles.body}>
-            My role is interdisciplinary. Alongside engineering, I’m client-facing and lead meetings
-            with partners like HPE, Synnex Metrodata Indonesia, and ICT. In the code, I work in
-            TypeScript, React, Next.js, and Tailwind, with Express, Drizzle, PostgreSQL, and Docker
-            behind them.
-          </p>
-        </div>
+        <div className={`${styles.box} ${styles.b3}`} aria-hidden="true" />
         <div className={`${styles.box} ${styles.b4top}`} aria-hidden="true" />
         <div className={`${styles.box} ${styles.b4}`} aria-hidden="true" />
         <div className={`${styles.box} ${styles.rrail2}`} aria-hidden="true" />

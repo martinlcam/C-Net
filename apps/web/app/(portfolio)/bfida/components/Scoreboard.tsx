@@ -84,7 +84,7 @@ export function Scoreboard({ refreshKey = 0, initialBoard = "european" }: Scoreb
         </p>
       ) : scores.length === 0 ? (
         <p className={`text-sm text-gc-faint py-3 ${ROW_X}`}>
-          No scores yet — finish a game and be the first.
+          No scores yet; finish a game and be the first.
         </p>
       ) : (
         <div

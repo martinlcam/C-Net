@@ -120,7 +120,7 @@ export function DriveDetail({
 
       {bay.offline ? (
         <p className="text-base text-amber-300">
-          Drive seated but not linking (no SATA connection) — SMART unavailable. Reseat the drive.
+          Drive seated but not linking (no SATA connection); SMART unavailable. Reseat the drive.
         </p>
       ) : !bay.occupied ? (
         <p className="text-base text-neutral-50">Empty bay.</p>

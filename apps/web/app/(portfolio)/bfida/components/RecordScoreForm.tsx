@@ -54,7 +54,7 @@ export function RecordScoreForm({
     return (
       <div className="rounded-lg bg-gc-green/25 p-4">
         <p className="text-sm font-semibold text-gc-ink">Added to the leaderboard.</p>
-        <p className="text-xs text-gc-ink-soft mt-1">{pegLabel} — nice.</p>
+        <p className="text-xs text-gc-ink-soft mt-1">{pegLabel} - nice.</p>
       </div>
     )
   }
@@ -65,7 +65,7 @@ export function RecordScoreForm({
       className="rounded-lg border border-gc-surface-hover bg-gc-surface/60 p-5"
     >
       <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-gc-muted mb-3">
-        Record your score — {pegLabel}
+        Record your score - {pegLabel}
       </p>
       <div className="flex flex-col gap-3">
         <input
