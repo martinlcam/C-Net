@@ -2,6 +2,7 @@ import { Theme } from "@radix-ui/themes"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import type { Metadata } from "next"
 import localFont from "next/font/local"
+import { preload } from "react-dom"
 import { SessionProviderWrapper } from "@/components/SessionProviderWrapper"
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site"
 import { Providers } from "./providers"
@@ -29,6 +30,8 @@ const mono = localFont({
   ],
   variable: "--font-plex-mono",
   display: "swap",
+  // small captions only: three preloads would compete with the headline font
+  preload: false,
 })
 
 export const metadata: Metadata = {
@@ -51,6 +54,13 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // the headline and body font, fetched alongside the HTML instead of after the CSS
+  preload("/fonts/Satoshi-Variable.woff2?v=2", {
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "anonymous",
+  })
+
   return (
     <html lang="en" className={mono.variable}>
       <body>

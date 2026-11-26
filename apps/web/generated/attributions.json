@@ -152,7 +152,7 @@
   },
   {
     "name": "@next/env",
-    "version": "16.4.4",
+    "version": "16.4.6",
     "license": "MIT",
     "repository": "https://github.com/vercel/next.js"
   },
@@ -1900,7 +1900,7 @@
   },
   {
     "name": "next",
-    "version": "16.4.4",
+    "version": "16.4.6",
     "license": "MIT",
     "repository": "https://github.com/vercel/next.js",
     "copyright": "Copyright (c) 2025 Vercel, Inc.",

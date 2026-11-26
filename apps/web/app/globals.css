@@ -49,7 +49,8 @@
   --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Satoshi Font. The ?v=2 busts a Cloudflare edge cache entry that held HTML for these URLs
+/* Satoshi Font: the one variable file covers every weight, so a page fetches a single
+   font instead of one per weight (the root layout preloads it). The ?v=2 busts a Cloudflare edge cache entry that held HTML for these URLs
    on invite.martin.cam (the host rewrite once swallowed them). */
 @font-face {
   font-family: "Satoshi";
@@ -57,36 +58,6 @@
     url("/fonts/Satoshi-Variable.woff2?v=2") format("woff2"),
     url("/fonts/Satoshi-Variable.woff?v=2") format("woff");
   font-weight: 100 900;
-  font-display: swap;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: "Satoshi";
-  src:
-    url("/fonts/Satoshi-Regular.woff2?v=2") format("woff2"),
-    url("/fonts/Satoshi-Regular.woff?v=2") format("woff");
-  font-weight: 400;
-  font-display: swap;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: "Satoshi";
-  src:
-    url("/fonts/Satoshi-Medium.woff2?v=2") format("woff2"),
-    url("/fonts/Satoshi-Medium.woff?v=2") format("woff");
-  font-weight: 500;
-  font-display: swap;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: "Satoshi";
-  src:
-    url("/fonts/Satoshi-Bold.woff2?v=2") format("woff2"),
-    url("/fonts/Satoshi-Bold.woff?v=2") format("woff");
-  font-weight: 700;
   font-display: swap;
   font-style: normal;
 }
