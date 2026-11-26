@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { StatusPage } from "@/components/StatusPage"
+import { signInErrorMessage } from "@/lib/auth-messages"
 
 export const metadata: Metadata = {
   title: "Sign-in failed",
@@ -12,30 +13,15 @@ type Props = {
 
 /* Auth.js names what went wrong in the `error` query parameter; the heading is
    the HTTP status that says the same thing (410 Gone for a spent link, 401 for
-   any other failed sign-in) */
-const REASONS: Record<string, { code: string; title: string; text: string }> = {
-  AccessDenied: {
-    code: "403",
-    title: "That account isn't allowed in",
-    text: "C-Net only opens for accounts on its allowlist. Try a different Google account, or ask Martin to add yours.",
-  },
-  Configuration: {
-    code: "500",
-    title: "Sign-in isn't set up here",
-    text: "This server is missing part of its sign-in configuration, so nobody can sign in right now.",
-  },
-  Verification: {
-    code: "410",
-    title: "That sign-in link has expired",
-    text: "The link was already used or is too old. Start again from the sign-in page.",
-  },
+   any other failed sign-in). The explanation under it is the shared wording in
+   lib/auth-messages, so the sign-in page and this one never disagree */
+const REASONS: Record<string, { code: string; title: string }> = {
+  AccessDenied: { code: "403", title: "That account isn't allowed in" },
+  Configuration: { code: "500", title: "Sign-in isn't set up here" },
+  Verification: { code: "410", title: "That sign-in link has expired" },
 }
 
-const FALLBACK = {
-  code: "401",
-  title: "Sign-in didn't go through",
-  text: "Something went wrong between here and the sign-in provider. Trying again usually fixes it.",
-}
+const FALLBACK = { code: "401", title: "Sign-in didn't go through" }
 
 export default async function AuthErrorPage({ searchParams }: Props) {
   const { error } = await searchParams
@@ -49,7 +35,7 @@ export default async function AuthErrorPage({ searchParams }: Props) {
       primary={{ label: "Try again", href: "/auth/signin" }}
       secondary={{ label: "Back to martin.cam", href: "/" }}
     >
-      {reason.text}
+      {signInErrorMessage(name ?? "Default")}
     </StatusPage>
   )
 }

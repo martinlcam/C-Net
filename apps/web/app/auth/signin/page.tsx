@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { safeCallbackUrl, signInErrorMessage } from "@/lib/auth-messages"
 import { SignInForm } from "./SignInForm"
 
 export const metadata: Metadata = {
@@ -6,25 +7,28 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-const DASHBOARD = "/cnet/dashboard"
-
 type Props = {
   searchParams: Promise<{ callbackUrl?: string | string[]; error?: string | string[] }>
 }
 
-/* only ever send people back to a path on this site, never to another origin */
-function safeCallback(value: string | string[] | undefined) {
-  const path = Array.isArray(value) ? value[0] : value
-  return path?.startsWith("/") && !path.startsWith("//") && !path.includes("\\") ? path : DASHBOARD
-}
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
+/*
+ * The one place to sign in. next-auth sends people here, and so does the
+ * dashboard when it turns away a signed-out visitor; the reason it gives
+ * (`error`) is said in plain words above the Google button, and `callbackUrl`
+ * is where they go once signed in.
+ */
 export default async function SignInPage({ searchParams }: Props) {
   const { callbackUrl, error } = await searchParams
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-gc-page px-6 py-12">
       <h1 className="sr-only">Sign in to C-Net</h1>
-      <SignInForm callbackUrl={safeCallback(callbackUrl)} turnedAway={error !== undefined} />
+      <SignInForm
+        callbackUrl={safeCallbackUrl(first(callbackUrl))}
+        reason={signInErrorMessage(first(error))}
+      />
     </main>
   )
 }

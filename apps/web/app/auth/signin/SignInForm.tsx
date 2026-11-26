@@ -11,8 +11,8 @@ import { Spinner } from "@/components/Spinner"
 
 type Props = {
   callbackUrl: string
-  /** Set when a visit to the dashboard was turned away to here. */
-  turnedAway: boolean
+  /** Why the visitor was sent here (a failed or required sign-in), in plain words. */
+  reason: string | null
 }
 
 type Point = { x: number; y: number }
@@ -31,14 +31,12 @@ function caretOf(input: HTMLInputElement): Point {
  * The fields are Radix's Form and its password field with a show/hide toggle,
  * which keeps the caret and focus in place when the toggle is pressed.
  */
-export function SignInForm({ callbackUrl, turnedAway }: Props) {
+export function SignInForm({ callbackUrl, reason }: Props) {
   const [show, setShow] = useState(false)
   const [inPassword, setInPassword] = useState(false)
   const [lookAt, setLookAt] = useState<Point | null>(null)
   const [leaving, setLeaving] = useState(false)
-  const [notice, setNotice] = useState<string | null>(
-    turnedAway ? "Sign in to open the dashboard." : null
-  )
+  const [notice, setNotice] = useState<string | null>(reason)
   const password = useRef<HTMLInputElement>(null)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {

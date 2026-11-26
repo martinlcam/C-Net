@@ -1,7 +1,7 @@
 import { Theme } from "@radix-ui/themes"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import type { Metadata } from "next"
-import { IBM_Plex_Mono } from "next/font/google"
+import localFont from "next/font/local"
 import { SessionProviderWrapper } from "@/components/SessionProviderWrapper"
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site"
 import { Providers } from "./providers"
@@ -9,11 +9,24 @@ import "@radix-ui/themes/styles.css"
 import "./globals.css"
 
 /* the site's monospace: without it `font-mono` falls back to whatever the
-   visitor's system has, which is a different width on every machine. next/font
-   downloads it at build time and serves it from this site, not from Google */
-const mono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+   visitor's system has, which is a different width on every machine. It is the
+   fontsource copy, as on the BD page: fetching from Google Fonts at build time
+   fails on the box */
+const mono = localFont({
+  src: [
+    {
+      path: "../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
+      weight: "400",
+    },
+    {
+      path: "../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2",
+      weight: "500",
+    },
+    {
+      path: "../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2",
+      weight: "600",
+    },
+  ],
   variable: "--font-plex-mono",
   display: "swap",
 })
