@@ -9,7 +9,7 @@ export const SITE_URL =
   (process.env.NODE_ENV === "production" ? CANONICAL_SITE_URL : "http://localhost:3001")
 
 export const SITE_NAME = "Martin Cam"
-export const SITE_TITLE = "Martin Cam — VP of Engineering at Futurity"
+export const SITE_TITLE = "Martin Cam"
 export const SITE_DESCRIPTION =
   "Martin Cam is the VP of Engineering at Futurity in Vancouver, Canada. This is his portfolio: a self-hosted homelab dashboard, a peg-solitaire solver, and a live EEG readout."
 
