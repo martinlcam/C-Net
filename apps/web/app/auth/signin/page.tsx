@@ -1,7 +1,10 @@
 import type { Metadata } from "next"
 import { SignInForm } from "./SignInForm"
 
-export const metadata: Metadata = { title: "Sign in to C-Net" }
+export const metadata: Metadata = {
+  title: "Sign in to C-Net",
+  robots: { index: false, follow: false },
+}
 
 const DASHBOARD = "/cnet/dashboard"
 

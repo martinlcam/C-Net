@@ -1,7 +1,10 @@
 import type { Metadata } from "next"
 import { StatusPage } from "@/components/StatusPage"
 
-export const metadata: Metadata = { title: "Sign-in failed" }
+export const metadata: Metadata = {
+  title: "Sign-in failed",
+  robots: { index: false, follow: false },
+}
 
 type Props = {
   searchParams: Promise<{ error?: string | string[] }>

@@ -151,6 +151,7 @@ export function HeaderSection() {
                   name="q"
                   type="search"
                   className={styles.searchInput}
+                  aria-label="Search this site"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   autoComplete="off"
@@ -163,11 +164,13 @@ export function HeaderSection() {
               </span>
             ) : session ? (
               <Link href="/cnet/dashboard" className={styles.bracket} title="C-Net dashboard">
-                [--]
+                <span aria-hidden="true">[--]</span>
+                <span className="sr-only">Open the C-Net dashboard</span>
               </Link>
             ) : (
               <Link href="/auth/signin" className={styles.bracket} title="Sign in">
-                [--]
+                <span aria-hidden="true">[--]</span>
+                <span className="sr-only">Sign in to C-Net</span>
               </Link>
             )}
           </div>
@@ -183,7 +186,9 @@ export function HeaderSection() {
         </div>
         <div className={styles.underline} aria-hidden="true" />
         <div className={styles.rule} aria-hidden="true" />
-        <div className={styles.ticker}>
+        {/* a labelled group, not a heading: it sits above the page's h1 */}
+        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring form semantics to a row of links */}
+        <div className={styles.ticker} role="group" aria-label="Technologies Martin Cam works with">
           <TechTicker />
         </div>
       </div>
