@@ -17,6 +17,8 @@ type Project = {
   href: string
   open: string
   visual: ReactNode
+  /** What the moving picture shows, for people who cannot see it. */
+  picture: string
   /** Where the box sits on the wide sheet. */
   place: string
 }
@@ -42,6 +44,7 @@ const projects: Project[] = [
     href: "/cnet/dashboard",
     open: "Open the dashboard",
     visual: <DashboardVisual />,
+    picture: "Dashboard meters for the storage tank, CPU, RAM and media library",
     place: "lg:col-start-2 lg:col-span-2",
   },
   {
@@ -53,6 +56,7 @@ const projects: Project[] = [
     href: "/bfida",
     open: "Play it",
     visual: <PegVisual />,
+    picture: "A peg solitaire board with one peg jumping another",
     place: "lg:col-start-4",
   },
   {
@@ -64,6 +68,7 @@ const projects: Project[] = [
     href: "/bd",
     open: "Watch it live",
     visual: <EegVisual />,
+    picture: "Three live EEG traces scrolling past",
     place: "lg:col-start-5",
   },
 ]
@@ -108,7 +113,11 @@ export function ProjectsSection() {
             </div>
 
             {/* the picture lifts a touch when the box is under the pointer */}
-            <div className="mb-6 h-44 overflow-hidden rounded-xl bg-gc-surface transition-transform duration-150 ease-snap group-hover:-translate-y-1">
+            <div
+              role="img"
+              aria-label={project.picture}
+              className="mb-6 h-44 overflow-hidden rounded-xl bg-gc-surface transition-transform duration-150 ease-snap group-hover:-translate-y-1"
+            >
               {project.visual}
             </div>
 

@@ -79,7 +79,7 @@ export function AboutSection() {
 
       {/* personal bio */}
       <div className={`${cell} px-6 py-8 lg:col-start-2 lg:col-span-2 lg:row-start-2`}>
-        <p className={`${caption} mb-5`}>Personal bio</p>
+        <h3 className={`${caption} mb-5`}>Personal bio</h3>
         <p className="mb-4 max-w-[30ch] text-[27px] font-medium leading-[1.22] tracking-[-0.012em]">
           Cognitive Science by training, building toward brain-computer interfaces.
         </p>

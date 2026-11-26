@@ -134,6 +134,7 @@ export function ContactSection() {
 
       <div className={`${cell} px-6 py-8 lg:col-start-2 lg:col-span-2 lg:row-start-2`}>
         <Reveal>
+          <h3 className="sr-only">Email and social links for Martin Cam</h3>
           <p className="mb-4 max-w-[26ch] text-[27px] font-medium leading-[1.22] tracking-[-0.012em]">
             I'm looking forward to hearing from you.
           </p>
@@ -190,6 +191,7 @@ export function ContactSection() {
 
       <div className={`${cell} px-6 py-8 lg:col-start-4 lg:col-span-2 lg:row-start-2`}>
         <Reveal delay={0.06}>
+          <h3 className="sr-only">Send Martin Cam a message</h3>
           {formMounted ? (
             <Form.Root onSubmit={handleSubmit} className="flex flex-col gap-5">
               <Form.Field name="name">
