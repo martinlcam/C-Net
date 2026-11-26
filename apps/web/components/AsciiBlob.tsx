@@ -79,6 +79,7 @@ export function AsciiBlob({ mood = "watching", lookAt = null, className }: Props
     const body = styles.getPropertyValue("--color-gc-blue").trim() || "#70daed"
     const ink = styles.getPropertyValue("--color-gc-ink").trim() || "#161616"
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const mono = styles.getPropertyValue("--font-mono").trim() || "ui-monospace, monospace"
 
     const pointer: Point = { x: window.innerWidth / 2, y: 0 }
     const onMove = (event: PointerEvent) => {
@@ -96,7 +97,7 @@ export function AsciiBlob({ mood = "watching", lookAt = null, className }: Props
       el.width = Math.round(el.clientWidth * dpr)
       el.height = Math.round(cellH * ROWS * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.font = `600 ${cellH * 0.95}px ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace`
+      ctx.font = `600 ${cellH * 0.95}px ${mono}`
       ctx.textAlign = "center"
       ctx.textBaseline = "middle"
     }
