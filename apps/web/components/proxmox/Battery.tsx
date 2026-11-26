@@ -8,7 +8,7 @@ const FILL: Record<BatteryModel["mode"], string> = {
   charging: "fill-accent-green-60",
   draining: "fill-yellow-500",
   critical: "fill-accent-red-60",
-  unknown: "fill-neutral-40",
+  unknown: "fill-gc-bevel-light",
 }
 
 /**
@@ -38,10 +38,10 @@ export function Battery({ model }: { model: BatteryModel }) {
         width={w}
         height={h - 2}
         rx={4}
-        className="fill-none stroke-neutral-40"
+        className="fill-none stroke-gc-bevel-light"
         strokeWidth={2}
       />
-      <rect x={w + 1} y={h / 2 - 4} width={3} height={8} rx={1} className="fill-neutral-40" />
+      <rect x={w + 1} y={h / 2 - 4} width={3} height={8} rx={1} className="fill-gc-bevel-light" />
       <motion.rect
         x={3}
         y={3}
@@ -58,7 +58,7 @@ export function Battery({ model }: { model: BatteryModel }) {
           y={3}
           width={4}
           height={h - 6}
-          className="fill-white/60"
+          className="fill-gc-paper/60"
           initial={{ x: model.mode === "charging" ? 3 : level }}
           animate={{
             x:
@@ -70,7 +70,7 @@ export function Battery({ model }: { model: BatteryModel }) {
       {model.mode === "draining" || model.mode === "critical" ? (
         <path
           d={`M${w / 2 + 2} 4 L${w / 2 - 3} ${h / 2 + 1} h4 l-1 ${h / 2 - 5} 5 -${h / 2 - 1} h-4 z`}
-          className="fill-neutral-100"
+          className="fill-gc-ink"
         />
       ) : null}
     </svg>

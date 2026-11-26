@@ -12,7 +12,7 @@ function Counts({ event }: Readonly<{ event: AdminEvent }>) {
   const no = event.guests.filter((g) => g.rsvp === "no").length
   const pending = event.guests.length - yes - no
   return (
-    <p className="text-neutral-60 text-sm">
+    <p className="text-gc-faint text-sm">
       {yes} yes · {no} no · {pending} pending
     </p>
   )
@@ -22,18 +22,18 @@ function EventTable({ event }: Readonly<{ event: AdminEvent }>) {
   return (
     <section className="mb-10">
       <div className="mb-3">
-        <h2 className="font-semibold text-lg text-neutral-100">{event.title}</h2>
-        <p className="text-neutral-60 text-sm">
+        <h2 className="font-semibold text-lg text-gc-ink">{event.title}</h2>
+        <p className="text-gc-faint text-sm">
           {fmt(event.startsAt)} · {event.location}
         </p>
         <Counts event={event} />
-        <p className="mt-1 break-all font-mono text-neutral-50 text-xs">
+        <p className="mt-1 break-all font-mono text-gc-faint text-xs">
           invite.martin.cam/{event.id}
         </p>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-neutral-30 bg-white">
+      <div className="overflow-x-auto rounded-lg border border-gc-surface-hover bg-gc-paper">
         <table className="w-full text-sm">
-          <thead className="bg-neutral-10 text-left text-neutral-60 text-xs uppercase tracking-wide">
+          <thead className="bg-gc-surface text-left text-gc-faint text-xs uppercase tracking-wide">
             <tr>
               <th className="px-4 py-2">Name</th>
               <th className="px-4 py-2">Answer</th>
@@ -43,11 +43,11 @@ function EventTable({ event }: Readonly<{ event: AdminEvent }>) {
           </thead>
           <tbody>
             {event.guests.map((g) => (
-              <tr key={g.id} className="border-neutral-20 border-t">
-                <td className="px-4 py-2 text-neutral-100">{g.name}</td>
-                <td className="px-4 py-2 text-neutral-70">{g.rsvp ?? "pending"}</td>
-                <td className="px-4 py-2 text-neutral-70">{g.birthday ?? "—"}</td>
-                <td className="px-4 py-2 text-neutral-70">{fmt(g.respondedAt)}</td>
+              <tr key={g.id} className="border-gc-surface-hover border-t">
+                <td className="px-4 py-2 text-gc-ink">{g.name}</td>
+                <td className="px-4 py-2 text-gc-ink-soft">{g.rsvp ?? "pending"}</td>
+                <td className="px-4 py-2 text-gc-ink-soft">{g.birthday ?? "—"}</td>
+                <td className="px-4 py-2 text-gc-ink-soft">{fmt(g.respondedAt)}</td>
               </tr>
             ))}
           </tbody>
@@ -71,16 +71,16 @@ export function InvitesAdmin() {
       </div>
     )
   } else if (overview.isLoading || !overview.data) {
-    body = <div className="py-12 text-center text-neutral-60">Loading…</div>
+    body = <div className="py-12 text-center text-gc-faint">Loading…</div>
   } else if (overview.data.events.length === 0) {
-    body = <div className="py-12 text-center text-neutral-60">No events yet.</div>
+    body = <div className="py-12 text-center text-gc-faint">No events yet.</div>
   } else {
     body = overview.data.events.map((event) => <EventTable key={event.id} event={event} />)
   }
 
   return (
     <div className="w-full">
-      <h1 className="mb-6 font-bold text-2xl text-neutral-100 md:text-3xl">Party invites</h1>
+      <h1 className="mb-6 font-bold text-2xl text-gc-ink md:text-3xl">Party invites</h1>
       {body}
     </div>
   )

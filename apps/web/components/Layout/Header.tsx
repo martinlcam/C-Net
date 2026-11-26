@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/stories/dropdown-menu/dropdown-menu"
 
-const authOutlineButtonClass = "rounded-xl border-black text-black hover:bg-gray-100 px-5 py-3"
+const authOutlineButtonClass = "rounded-xl border-gc-ink text-gc-ink hover:bg-gc-surface px-5 py-3"
 
 export function Header() {
   const { data: session, status } = useSession()
@@ -31,35 +31,35 @@ export function Header() {
   }
 
   return (
-    <header className="h-16 bg-white">
+    <header className="h-16 bg-gc-paper">
       <div className="flex h-full items-center justify-between px-8">
         {/* Left Navigation - Left aligned - BLACK text */}
         <nav className="flex items-center gap-6">
           <button
             type="button"
             onClick={() => scrollToSection("home")}
-            className="text-base font-normal text-black hover:text-gray-600 transition-colors"
+            className="text-base font-normal text-gc-ink hover:text-gc-ink-soft transition-colors duration-150 ease-snap"
           >
             Home
           </button>
           <button
             type="button"
             onClick={() => scrollToSection("about")}
-            className="text-base font-normal text-black hover:text-gray-600 transition-colors"
+            className="text-base font-normal text-gc-ink hover:text-gc-ink-soft transition-colors duration-150 ease-snap"
           >
             About
           </button>
           <button
             type="button"
             onClick={() => scrollToSection("projects")}
-            className="text-base font-normal text-black hover:text-gray-600 transition-colors"
+            className="text-base font-normal text-gc-ink hover:text-gc-ink-soft transition-colors duration-150 ease-snap"
           >
             Projects
           </button>
           <button
             type="button"
             onClick={() => scrollToSection("contact")}
-            className="text-base font-normal text-black hover:text-gray-600 transition-colors"
+            className="text-base font-normal text-gc-ink hover:text-gc-ink-soft transition-colors duration-150 ease-snap"
           >
             Contact
           </button>
@@ -68,7 +68,7 @@ export function Header() {
         {/* Right side - Auth */}
         <div className="flex items-center gap-4">
           {status === "loading" ? (
-            <div className="h-10 w-20 bg-gray-200 animate-pulse rounded-xl" />
+            <div className="h-10 w-20 bg-gc-surface-hover animate-pulse rounded-xl" />
           ) : session ? (
             <>
               <Button asChild variant="outline" size="sm" className={authOutlineButtonClass}>
@@ -77,15 +77,17 @@ export function Header() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="rounded-full">
-                    <div className="h-8 w-8 rounded-full bg-black flex items-center justify-center text-white text-sm font-medium">
+                    <div className="h-8 w-8 rounded-full bg-gc-ink flex items-center justify-center text-gc-paper text-sm font-medium">
                       {session.user?.name?.charAt(0).toUpperCase() || "U"}
                     </div>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <div className="px-2 py-1.5">
-                    <p className="text-sm font-medium text-black">{session.user?.name || "User"}</p>
-                    <p className="text-xs text-gray-600">{session.user?.email}</p>
+                    <p className="text-sm font-medium text-gc-ink">
+                      {session.user?.name || "User"}
+                    </p>
+                    <p className="text-xs text-gc-ink-soft">{session.user?.email}</p>
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>

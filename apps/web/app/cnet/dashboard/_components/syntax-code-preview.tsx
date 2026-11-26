@@ -111,14 +111,14 @@ export function SyntaxCodePreview({
 
   if (error) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-neutral-60">
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-gc-faint">
         <p className="text-sm">{error}</p>
       </div>
     )
   }
   if (!ready || content === null) {
     return (
-      <div className="flex h-full items-center justify-center text-neutral-60 text-sm">
+      <div className="flex h-full items-center justify-center text-gc-faint text-sm">
         Loading preview…
       </div>
     )

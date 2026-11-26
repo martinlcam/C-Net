@@ -20,7 +20,7 @@ export function MovieRow({
   if (movies.length === 0) return loading ? <RowSkeleton /> : null
   return (
     <motion.section variants={rowVariants} initial="hidden" animate="show" className="space-y-2">
-      <h2 className="font-semibold text-lg text-neutral-90">{title}</h2>
+      <h2 className="font-semibold text-lg text-gc-ink">{title}</h2>
       <div className="flex gap-3 overflow-x-auto pt-1 pb-2">
         {movies.map((m, i) => (
           <MovieCard key={m.id} movie={m} index={i} onPlay={onPlay} />

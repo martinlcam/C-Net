@@ -802,7 +802,7 @@ export function PlayerModal({
           {/* Recovering from a fatal stream error — never let the picture freeze silently. */}
           {recovering ? (
             <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-              <span className="rounded-md bg-black/70 px-4 py-2 font-medium text-sm text-white ring-1 ring-white/20">
+              <span className="rounded-lg bg-black/70 px-4 py-2 font-medium text-sm text-white ring-1 ring-white/20">
                 Reconnecting…
               </span>
             </div>
@@ -813,7 +813,7 @@ export function PlayerModal({
             <button
               type="button"
               onClick={skipIntro}
-              className="absolute right-6 bottom-28 z-10 flex items-center gap-2 rounded-md bg-neutral-900/90 px-5 py-2.5 font-semibold text-sm text-white shadow-xl ring-1 ring-white/25 hover:bg-neutral-800"
+              className="absolute right-6 bottom-28 z-10 flex items-center gap-2 rounded-lg bg-gc-ink/90 px-5 py-2.5 font-semibold text-sm text-white shadow-xl ring-1 ring-white/25 hover:bg-gc-ink-soft"
             >
               <SkipForward className="h-4 w-4" />
               Skip Intro
@@ -825,7 +825,7 @@ export function PlayerModal({
             <button
               type="button"
               onClick={goNext}
-              className="absolute right-6 bottom-28 z-10 flex w-72 items-center gap-3 rounded-md bg-neutral-900/95 p-3 text-left text-white shadow-xl ring-1 ring-white/20 hover:bg-neutral-800"
+              className="absolute right-6 bottom-28 z-10 flex w-72 items-center gap-3 rounded-lg bg-gc-ink/95 p-3 text-left text-white shadow-xl ring-1 ring-white/20 hover:bg-gc-ink-soft"
             >
               <SkipForward className="h-8 w-8 shrink-0" />
               <span className="min-w-0">

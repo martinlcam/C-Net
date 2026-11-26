@@ -18,7 +18,7 @@ function NavLink({
     <Link href={href} onClick={onNavigate}>
       <Button
         variant="ghost"
-        className={`w-full justify-start gap-2 ${active ? "bg-neutral-10" : ""}`}
+        className={`w-full justify-start gap-2 ${active ? "bg-gc-surface" : ""}`}
       >
         {Icon ? <Icon className="h-4 w-4" /> : null}
         {label}
@@ -66,8 +66,8 @@ export function CnetNav({ role, onNavigate }: { role?: string; onNavigate?: () =
         active={pathname.includes("/media")}
         onNavigate={onNavigate}
       />
-      <div className="my-4 border-neutral-30 border-t pt-4">
-        <p className="mb-2 px-3 font-semibold text-neutral-70 text-xs uppercase tracking-wider">
+      <div className="my-4 border-gc-surface-hover border-t pt-4">
+        <p className="mb-2 px-3 font-semibold text-gc-ink-soft text-xs uppercase tracking-wider">
           Storage
         </p>
       </div>
@@ -75,8 +75,8 @@ export function CnetNav({ role, onNavigate }: { role?: string; onNavigate?: () =
         <NavLink key={it.href} {...it} active={pathname === it.href} onNavigate={onNavigate} />
       ))}
       {isSuper ? (
-        <div className="mt-4 border-neutral-30 border-t pt-4">
-          <p className="mb-2 px-3 font-semibold text-neutral-70 text-xs uppercase tracking-wider">
+        <div className="mt-4 border-gc-surface-hover border-t pt-4">
+          <p className="mb-2 px-3 font-semibold text-gc-ink-soft text-xs uppercase tracking-wider">
             Settings
           </p>
           <NavLink

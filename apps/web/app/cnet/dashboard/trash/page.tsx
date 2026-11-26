@@ -17,8 +17,8 @@ export default function TrashPage() {
 
   return (
     <div className="w-full">
-      <h1 className="mb-2 font-bold text-3xl text-neutral-100">Trash</h1>
-      <p className="mb-6 text-neutral-60 text-sm">
+      <h1 className="mb-2 font-bold text-3xl text-gc-ink">Trash</h1>
+      <p className="mb-6 text-gc-faint text-sm">
         Deleted files are kept here until purged. Restoring returns them to their original folder.
       </p>
 
@@ -27,22 +27,22 @@ export default function TrashPage() {
           {error instanceof Error ? error.message : "Something went wrong"}
         </div>
       ) : isLoading ? (
-        <div className="py-16 text-center text-neutral-60">Loading…</div>
+        <div className="py-16 text-center text-gc-faint">Loading…</div>
       ) : files.length === 0 ? (
-        <div className="py-16 text-center text-neutral-60">Trash is empty</div>
+        <div className="py-16 text-center text-gc-faint">Trash is empty</div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
           {files.map((f) => (
             <div
               key={f.id}
-              className="flex items-center gap-3 rounded-xl border border-neutral-30 bg-white px-4 py-3"
+              className="flex items-center gap-3 rounded-lg border border-gc-surface-hover bg-gc-paper px-4 py-3"
             >
-              <FileIcon className="h-5 w-5 shrink-0 text-neutral-60" />
+              <FileIcon className="h-5 w-5 shrink-0 text-gc-faint" />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-neutral-100 text-sm" title={f.filename}>
+                <div className="truncate text-gc-ink text-sm" title={f.filename}>
                   {f.filename}
                 </div>
-                <div className="text-neutral-50 text-xs">{formatBytes(f.size)}</div>
+                <div className="text-gc-faint text-xs">{formatBytes(f.size)}</div>
               </div>
               <Button
                 variant="ghost"

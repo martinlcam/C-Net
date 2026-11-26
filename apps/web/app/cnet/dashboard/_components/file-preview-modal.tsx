@@ -43,7 +43,7 @@ function TextPreview({ url }: { url: string }) {
   if (content === null) return <PreviewMessage>Loading preview…</PreviewMessage>
 
   return (
-    <pre className="h-full w-full overflow-auto whitespace-pre-wrap break-words bg-white p-4 font-mono text-neutral-100 text-xs">
+    <pre className="h-full w-full overflow-auto whitespace-pre-wrap break-words bg-white p-4 font-mono text-gc-ink text-xs">
       {content}
     </pre>
   )
@@ -77,16 +77,14 @@ function HtmlPreview({ url, filename }: { url: string; filename: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center gap-1 border-neutral-20 border-b px-2 py-1.5">
+      <div className="flex shrink-0 items-center gap-1 border-gc-surface-hover border-b px-2 py-1.5">
         {(["preview", "source"] as const).map((m) => (
           <button
             key={m}
             type="button"
             onClick={() => setMode(m)}
-            className={`rounded px-3 py-1 font-medium text-xs transition-colors ${
-              mode === m
-                ? "bg-neutral-10 text-neutral-100"
-                : "text-neutral-60 hover:text-neutral-100"
+            className={`rounded px-3 py-1 font-medium text-xs transition-colors duration-150 ease-snap ${
+              mode === m ? "bg-gc-surface text-gc-ink" : "text-gc-faint hover:text-gc-ink"
             }`}
           >
             {m === "preview" ? "Preview" : "Source"}
@@ -103,7 +101,7 @@ function HtmlPreview({ url, filename }: { url: string; filename: string }) {
             title={`Preview of ${filename}`}
           />
         ) : (
-          <pre className="h-full w-full overflow-auto whitespace-pre-wrap break-words bg-white p-4 font-mono text-neutral-100 text-xs">
+          <pre className="h-full w-full overflow-auto whitespace-pre-wrap break-words bg-white p-4 font-mono text-gc-ink text-xs">
             {content}
           </pre>
         )}
@@ -114,7 +112,7 @@ function HtmlPreview({ url, filename }: { url: string; filename: string }) {
 
 function PreviewMessage({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-neutral-60">
+    <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-gc-faint">
       <CloudAlert className="h-8 w-8" />
       <p className="text-sm">{children}</p>
     </div>
@@ -263,14 +261,14 @@ function CsvPreview({ url }: { url: string }) {
   const [header, ...body] = rows
   return (
     <div className="h-full w-full overflow-auto bg-white">
-      <table className="w-full border-collapse text-left text-neutral-100 text-xs">
-        <thead className="sticky top-0 bg-neutral-10">
+      <table className="w-full border-collapse text-left text-gc-ink text-xs">
+        <thead className="sticky top-0 bg-gc-surface">
           <tr>
             {header.map((cell, i) => (
               <th
                 // biome-ignore lint/suspicious/noArrayIndexKey: CSV columns are positional
                 key={i}
-                className="border border-neutral-20 px-2 py-1 font-semibold whitespace-nowrap"
+                className="border border-gc-surface-hover px-2 py-1 font-semibold whitespace-nowrap"
               >
                 {cell}
               </th>
@@ -280,10 +278,10 @@ function CsvPreview({ url }: { url: string }) {
         <tbody>
           {body.map((row, r) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: CSV rows are positional
-            <tr key={r} className="even:bg-neutral-10/40">
+            <tr key={r} className="even:bg-gc-surface/40">
               {row.map((cell, c) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: CSV cells are positional
-                <td key={c} className="border border-neutral-20 px-2 py-1 align-top">
+                <td key={c} className="border border-gc-surface-hover px-2 py-1 align-top">
                   {cell}
                 </td>
               ))}
@@ -350,12 +348,12 @@ function EpubPreview({ url, filename }: { url: string; filename: string }) {
       <div className="relative min-h-0 flex-1">
         <div ref={hostRef} className="h-full w-full" title={`Preview of ${filename}`} />
         {loading ? (
-          <div className="absolute inset-0 flex items-center justify-center text-neutral-60 text-sm">
+          <div className="absolute inset-0 flex items-center justify-center text-gc-faint text-sm">
             Loading book…
           </div>
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center justify-center gap-2 border-neutral-20 border-t p-2">
+      <div className="flex shrink-0 items-center justify-center gap-2 border-gc-surface-hover border-t p-2">
         <Button
           variant="ghost"
           size="icon"
@@ -421,7 +419,7 @@ function OriginalNotice({ file, siblings, onOpen }: PreviewBodyProps) {
     ? siblings.find((s) => s.filename.toLowerCase() === proxyName.toLowerCase())
     : undefined
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-neutral-60">
+    <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-gc-faint">
       <CloudAlert className="h-8 w-8" />
       <p className="text-sm">This is the camera's 8K original, which browsers can't decode.</p>
       {proxy ? (
@@ -485,7 +483,7 @@ function PreviewBody({ file, siblings, onOpen }: PreviewBodyProps) {
       return <TextPreview url={url} />
     default:
       return (
-        <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-neutral-60">
+        <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-gc-faint">
           <CloudAlert className="h-8 w-8" />
           <p className="text-sm">No preview available for this file type.</p>
           <p className="text-xs">Download the file to open it in another app.</p>
@@ -515,17 +513,17 @@ export function FilePreviewModal({
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         {/* The whole screen on a phone; a centred window from the `sm` breakpoint up. */}
         <DialogPrimitive.Content
-          className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[90vh] sm:w-[94vw] sm:max-w-[1800px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-neutral-30 sm:shadow-2xl"
+          className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[90vh] sm:w-[94vw] sm:max-w-[1800px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-lg sm:border sm:border-gc-surface-hover sm:shadow-2xl"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {shown ? (
             <>
-              <div className="flex shrink-0 items-center justify-between gap-3 border-neutral-20 border-b px-3 py-2 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:px-4 sm:py-3 sm:pt-3">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-gc-surface-hover border-b px-3 py-2 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:px-4 sm:py-3 sm:pt-3">
                 <div className="min-w-0">
-                  <DialogPrimitive.Title className="truncate font-semibold text-neutral-100 text-sm">
+                  <DialogPrimitive.Title className="truncate font-semibold text-gc-ink text-sm">
                     {shown.filename}
                   </DialogPrimitive.Title>
-                  <p className="text-neutral-60 text-xs">{formatBytes(shown.size)}</p>
+                  <p className="text-gc-faint text-xs">{formatBytes(shown.size)}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <a href={vaultUrl(shown.downloadUrl)} download={shown.filename}>
@@ -550,7 +548,7 @@ export function FilePreviewModal({
                   </DialogPrimitive.Close>
                 </div>
               </div>
-              <div className="min-h-0 flex-1 overflow-hidden bg-neutral-10">
+              <div className="min-h-0 flex-1 overflow-hidden bg-gc-surface">
                 <PreviewBody
                   file={shown}
                   siblings={siblings}
