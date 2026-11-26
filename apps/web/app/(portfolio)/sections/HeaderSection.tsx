@@ -1,6 +1,6 @@
 "use client"
 
-import { Audiowide } from "next/font/google"
+import localFont from "next/font/local"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
@@ -11,8 +11,8 @@ import { HeaderNav } from "./HeaderNav"
 import styles from "./HeaderSection.module.css"
 
 // Fallback wordmark face, used until the Flying Landing files are present in public/fonts.
-const logoFallbackFont = Audiowide({
-  subsets: ["latin"],
+const logoFallbackFont = localFont({
+  src: "../../../node_modules/@fontsource/audiowide/files/audiowide-latin-400-normal.woff2",
   weight: "400",
   display: "swap",
   variable: "--font-gc-logo-fallback",
