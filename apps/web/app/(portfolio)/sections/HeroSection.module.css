@@ -506,15 +506,9 @@
   outline: none;
 }
 
-/* "HUMAN / EXPRESSION / INTEGRATION" sits under the panel, indented like it;
-   it lives in the caption box, which runs on into the rail with no line between */
+/* the empty box under the panel runs on into the rail with no line between */
 .cap {
   overflow: visible;
-}
-
-.ctaCaption {
-  top: calc(var(--hx-cut) + 22px);
-  left: calc(var(--hx-colw) * 0.08);
 }
 
 /* ---------- bottom row ---------- */
@@ -610,20 +604,16 @@
     translate: -50% 6%;
   }
 
-  /* the caption box sits on top of the panel box and shows the caption under it */
+  /* stacked, the box under the panel is laid over the panel's own box; the
+     panel's cut corner needs a little room beneath it */
   .cta {
-    min-height: calc(var(--hx-panel-h) + 64px);
+    min-height: calc(var(--hx-panel-h) + 24px);
   }
 
   .cap {
     grid-area: cta;
     background: transparent;
     pointer-events: none;
-  }
-
-  .ctaCaption {
-    top: calc(var(--hx-panel-h) + 22px);
-    left: 24px;
   }
 
   .tag {

@@ -28,7 +28,7 @@ const projects: Project[] = [
     title: "C-Net Dashboard",
     kind: "Homelab",
     description:
-      "A self-hosted homelab dashboard. Includes a personal cloud-storage Vault backed by the Proxmox host's ZFS tank, with chunked resumable uploads, per-user quotas, and signed-URL delivery through Caddy. There is also a Netflix-style media library wired into the *arr stack: Radarr/Sonarr handle requests and downloads while Jellyfin streams movies and TV back with resume support. Rounded out with real-time VM, container, and service monitoring.",
+      "A self-hosted homelab dashboard. Includes a personal cloud-storage Vault backed by the Proxmox host's ZFS tank, with chunked resumable uploads, per-user quotas, and signed-URL delivery through Caddy. There is also a Netflix-style media library wired into the *arr stack: Radarr/Sonarr handle requests and downloads while Jellyfin streams movies and TV back with resume support. Plus live VM, container and service monitoring.",
     technologies: [
       "Next.js 16",
       "React 19",

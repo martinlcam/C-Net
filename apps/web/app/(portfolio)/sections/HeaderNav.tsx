@@ -41,7 +41,7 @@ const navItems: NavItem[] = [
     links: [
       {
         label: "Top of the page",
-        note: "The hero sheet and the contributions graph",
+        note: "Back to the top",
         href: "/",
         icon: House,
       },
@@ -58,7 +58,7 @@ const navItems: NavItem[] = [
     href: "/#about",
     kicker: "Bio / Skills / Topology",
     links: [
-      { label: "Personal bio", note: "COGS, BCIs, and Braindance", href: "/#about", icon: User },
+      { label: "Personal bio", note: "Who I am and what I'm into", href: "/#about", icon: User },
       {
         label: "Deployment",
         note: "The topology behind this site",

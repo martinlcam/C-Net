@@ -136,10 +136,10 @@ export function ContactSection() {
         <Reveal>
           <h3 className="sr-only">Email and social links for Martin Cam</h3>
           <p className="mb-4 max-w-[26ch] text-[27px] font-medium leading-[1.22] tracking-[-0.012em]">
-            I'm looking forward to hearing from you.
+            Say hi.
           </p>
           <p className="mb-8 max-w-[52ch] text-base leading-relaxed text-gc-ink-soft">
-            If you prefer not to fill out forms, email me directly, or find me on any of these.
+            Or skip the form:
           </p>
 
           <ul className="-mx-3 flex flex-col gap-1">

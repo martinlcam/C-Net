@@ -14,9 +14,7 @@ const link =
 export function FooterSection() {
   return (
     <footer className="flex flex-col items-center justify-between gap-4 bg-gc-page px-[6%] py-8 md:flex-row">
-      <p className="text-sm text-gc-faint">
-        © {new Date().getFullYear()} Martin Cam. All rights reserved.
-      </p>
+      <p className="text-sm text-gc-faint">© {new Date().getFullYear()} Martin Cam</p>
       <nav aria-label="Footer" className="-mx-3 flex flex-wrap justify-center gap-1">
         {links.map((item) =>
           item.href.startsWith("/") ? (
