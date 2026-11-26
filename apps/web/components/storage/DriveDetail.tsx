@@ -26,16 +26,17 @@ function Stat({
   warn?: boolean
 }) {
   return (
-    <div className="rounded border border-neutral-80 bg-neutral-100 px-3 py-2">
-      <div className="text-xs uppercase tracking-wide text-neutral-50">{label}</div>
-      <div className={`font-bd-mono text-base ${warn ? "text-amber-300" : "text-neutral-20"}`}>
+    <div className="rounded border border-gc-ink-soft bg-gc-ink px-3 py-2">
+      <div className="text-xs uppercase tracking-wide text-gc-faint">{label}</div>
+      <div className={`font-bd-mono text-base ${warn ? "text-amber-300" : "text-gc-paper-dim"}`}>
         {value ?? "—"}
       </div>
     </div>
   )
 }
 
-const BTN = "rounded border px-3 py-1.5 text-sm font-medium transition disabled:opacity-40"
+const BTN =
+  "rounded border px-3 py-1.5 text-sm font-medium transition duration-150 ease-snap disabled:opacity-40"
 
 export function DriveDetail({
   bay,
@@ -96,13 +97,13 @@ export function DriveDetail({
   const canOffline = typed === bay.serial && pw.length > 0
 
   return (
-    <div className="rounded-lg border border-primary-purple-60 bg-neutral-100 p-4">
+    <div className="rounded-lg bg-gc-ink p-5">
       <div className="mb-3 flex items-start justify-between">
         <div>
-          <h3 className="font-bd-mono text-xl text-neutral-10">
+          <h3 className="font-bd-mono text-xl text-gc-paper">
             Bay {bay.bayIndex} · {bay.serial ?? "empty"}
           </h3>
-          <span className="text-sm text-neutral-50">
+          <span className="text-sm text-gc-faint">
             {bay.model ?? "—"} · {bay.controller.toUpperCase()}
             {bay.pool ? ` · ${bay.pool}` : ""}
             {bay.ledCapable ? "" : " · no locate LED"}
@@ -111,7 +112,7 @@ export function DriveDetail({
         <button
           type="button"
           onClick={onClose}
-          className="text-neutral-50 hover:text-neutral-20"
+          className="text-gc-faint hover:text-gc-paper-dim"
           aria-label="Close"
         >
           ✕
@@ -123,7 +124,7 @@ export function DriveDetail({
           Drive seated but not linking (no SATA connection); SMART unavailable. Reseat the drive.
         </p>
       ) : !bay.occupied ? (
-        <p className="text-base text-neutral-50">Empty bay.</p>
+        <p className="text-base text-gc-faint">Empty bay.</p>
       ) : isLoading ? (
         <div className="py-6">
           <LoadingSpinner size="md" />
@@ -163,14 +164,14 @@ export function DriveDetail({
 
       {/* Actions */}
       {bay.occupied && !bay.offline ? (
-        <div className="mt-4 space-y-2 border-t border-neutral-80 pt-3">
+        <div className="mt-4 space-y-2 border-t border-gc-ink-soft pt-3">
           <div className="flex flex-wrap gap-2">
             {bay.ledCapable ? (
               <button
                 type="button"
                 disabled={locateMut.isPending}
                 onClick={() => locateMut.mutate()}
-                className={`${BTN} ${locating ? "border-accent-red-50 text-accent-red-40" : "border-neutral-70 text-neutral-30 hover:border-primary-purple-40"}`}
+                className={`${BTN} ${locating ? "border-accent-red-50 text-accent-red-40" : "border-gc-ink-soft text-gc-bevel-light hover:border-gc-heat-2"}`}
               >
                 {locating ? "Stop locate" : "Locate (blink LED)"}
               </button>
@@ -180,7 +181,7 @@ export function DriveDetail({
                 type="button"
                 disabled={spindownMut.isPending}
                 onClick={() => spindownMut.mutate()}
-                className={`${BTN} border-neutral-70 text-neutral-30 hover:border-primary-purple-40`}
+                className={`${BTN} border-gc-ink-soft text-gc-bevel-light hover:border-gc-heat-2`}
               >
                 Spin down
               </button>
@@ -206,14 +207,14 @@ export function DriveDetail({
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
                 placeholder="type serial to confirm"
-                className="w-full rounded border border-neutral-70 bg-neutral-100 px-2 py-1 font-bd-mono text-sm text-neutral-20"
+                className="w-full rounded border border-gc-ink-soft bg-gc-ink px-2 py-1 font-bd-mono text-sm text-gc-paper-dim"
               />
               <input
                 type="password"
                 value={pw}
                 onChange={(e) => setPw(e.target.value)}
                 placeholder="op password"
-                className="w-full rounded border border-neutral-70 bg-neutral-100 px-2 py-1 text-sm text-neutral-20"
+                className="w-full rounded border border-gc-ink-soft bg-gc-ink px-2 py-1 text-sm text-gc-paper-dim"
               />
               <button
                 type="button"

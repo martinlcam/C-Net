@@ -68,7 +68,7 @@ function ScrubThumb({
         backgroundPosition: `-${col * width}px -${row * height}px`,
         backgroundSize: `${trickplay.tileWidth * width}px ${trickplay.tileHeight * height}px`,
       }}
-      className="rounded bg-neutral-800 bg-no-repeat"
+      className="rounded bg-gc-ink-soft bg-no-repeat"
     />
   )
 }
@@ -262,7 +262,7 @@ export function SeekBar({
                     initial="hidden"
                     animate="show"
                     exit="exit"
-                    className="rounded-md p-0.5 shadow-xl ring-1 ring-white/30"
+                    className="rounded-lg p-0.5 shadow-xl ring-1 ring-white/30"
                   >
                     <ScrubThumb
                       t={preview}

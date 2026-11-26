@@ -27,22 +27,22 @@ export function SeriesCard({
       className="group w-36 shrink-0 text-left focus:outline-none"
       title={series.title}
     >
-      <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-neutral-10 ring-1 ring-neutral-30 transition group-hover:ring-2 group-hover:ring-neutral-60">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-gc-surface ring-1 ring-gc-surface-hover transition duration-150 ease-snap group-hover:ring-2 group-hover:ring-gc-faint">
         {series.posterUrl ? (
           <PosterImage src={series.posterUrl} alt={series.title} />
         ) : (
-          <div className="flex h-full w-full items-center justify-center p-2 text-center text-neutral-70 text-xs">
+          <div className="flex h-full w-full items-center justify-center p-2 text-center text-gc-ink-soft text-xs">
             {series.title}
           </div>
         )}
         {chip ? (
-          <span className="absolute top-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 font-medium text-[10px] text-white tabular-nums backdrop-blur-sm">
+          <span className="absolute top-1.5 left-1.5 rounded-full bg-gc-ink/70 px-2 py-0.5 font-medium text-[10px] text-gc-paper tabular-nums backdrop-blur-sm">
             {chip}
           </span>
         ) : null}
       </div>
-      <p className="mt-1 truncate font-medium text-neutral-90 text-sm">{series.title}</p>
-      {series.year ? <p className="text-neutral-60 text-xs">{series.year}</p> : null}
+      <p className="mt-1 truncate font-medium text-gc-ink text-sm">{series.title}</p>
+      {series.year ? <p className="text-gc-faint text-xs">{series.year}</p> : null}
     </motion.button>
   )
 }

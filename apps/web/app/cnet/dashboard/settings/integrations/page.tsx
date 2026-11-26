@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/stories/dialog/dialog"
 import { LoadingSpinner } from "@/stories/loading-spinner/loading-spinner"
+import { DashPage, Loading } from "../../_components/dash-page"
 
 interface ServiceCredential {
   id: string
@@ -261,30 +262,22 @@ export default function IntegrationsPage() {
   )
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-bold text-2xl text-neutral-100 md:text-3xl">Service Integrations</h1>
-          <p className="mt-2 text-neutral-70">
-            Manage credentials for Pi-hole, Plex, Minecraft, and NAS services
-          </p>
-        </div>
-        <Button onClick={openAddDialog} className="w-full sm:w-auto">
-          Add Service
-        </Button>
-      </div>
+    <DashPage
+      title="Integrations"
+      note="Settings / service credentials"
+      actions={<Button onClick={openAddDialog}>Add service</Button>}
+    >
+      <p className="mb-6 max-w-[60ch] text-gc-faint text-sm">
+        Manage credentials for Pi-hole, Plex, Minecraft, and NAS services.
+      </p>
 
       {loading ? (
-        <div className="flex items-center justify-center py-12">
-          <LoadingSpinner size="lg" />
-        </div>
+        <Loading label="Loading credentials" />
       ) : credentials.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <p className="text-neutral-70 mb-4">No service credentials configured yet.</p>
-            <Button onClick={openAddDialog}>Add Your First Service</Button>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col items-center rounded-lg bg-gc-surface px-6 py-14">
+          <p className="mb-5 text-gc-ink-soft">No service credentials configured yet.</p>
+          <Button onClick={openAddDialog}>Add your first service</Button>
+        </div>
       ) : (
         <div className="space-y-6">
           {["pi-hole", "plex", "minecraft", "nas"].map((service) => {
@@ -306,17 +299,17 @@ export default function IntegrationsPage() {
                     {serviceCreds.map((cred) => (
                       <div
                         key={cred.id}
-                        className="flex flex-col gap-4 rounded-lg border border-neutral-30 p-4 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-4 border border-gc-surface-hover p-4 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="font-medium text-neutral-100">{cred.hostname}</span>
+                            <span className="font-medium text-gc-ink">{cred.hostname}</span>
                             <Badge variant="outline">Port {cred.port}</Badge>
                           </div>
                           {testResult && testingId === cred.id && (
                             <div
                               className={`text-sm mt-1 ${
-                                testResult.success ? "text-green-600" : "text-red-600"
+                                testResult.success ? "text-green-600" : "text-accent-red-70"
                               }`}
                             >
                               {testResult.message}
@@ -376,8 +369,8 @@ export default function IntegrationsPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="service" className="block text-sm font-medium text-neutral-100 mb-1">
-                Service Type <span className="text-red-500">*</span>
+              <label htmlFor="service" className="block text-sm font-medium text-gc-ink mb-1">
+                Service Type <span className="text-accent-red-70">*</span>
               </label>
               <select
                 id="service"
@@ -388,7 +381,7 @@ export default function IntegrationsPage() {
                   )
                 }
                 disabled={!!editingId}
-                className="w-full px-3 py-2 border border-neutral-30 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-purple-40"
+                className="w-full rounded-lg border border-gc-surface-hover bg-gc-surface/60 px-3 py-2.5 text-gc-ink text-sm outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-snap focus:border-gc-surface-hover focus:bg-gc-paper focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
               >
                 <option value="">Select a service...</option>
                 <option value="pi-hole">Pi-hole</option>
@@ -397,13 +390,13 @@ export default function IntegrationsPage() {
                 <option value="nas">NAS/TrueNAS</option>
               </select>
               {formErrors.service && (
-                <p className="mt-1 text-sm text-red-600">{formErrors.service}</p>
+                <p className="mt-1 text-sm text-accent-red-70">{formErrors.service}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="hostname" className="block text-sm font-medium text-neutral-100 mb-1">
-                Hostname or IP <span className="text-red-500">*</span>
+              <label htmlFor="hostname" className="block text-sm font-medium text-gc-ink mb-1">
+                Hostname or IP <span className="text-accent-red-70">*</span>
               </label>
               <input
                 type="text"
@@ -414,16 +407,16 @@ export default function IntegrationsPage() {
                   setFormErrors({ ...formErrors, hostname: "" })
                 }}
                 placeholder="pi-hole.local or 192.168.1.100"
-                className="w-full px-3 py-2 border border-neutral-30 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-purple-40"
+                className="w-full rounded-lg border border-gc-surface-hover bg-gc-surface/60 px-3 py-2.5 text-gc-ink text-sm outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-snap focus:border-gc-surface-hover focus:bg-gc-paper focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
               />
               {formErrors.hostname && (
-                <p className="mt-1 text-sm text-red-600">{formErrors.hostname}</p>
+                <p className="mt-1 text-sm text-accent-red-70">{formErrors.hostname}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="port" className="block text-sm font-medium text-neutral-100 mb-1">
-                Port <span className="text-red-500">*</span>
+              <label htmlFor="port" className="block text-sm font-medium text-gc-ink mb-1">
+                Port <span className="text-accent-red-70">*</span>
               </label>
               <input
                 type="number"
@@ -436,16 +429,18 @@ export default function IntegrationsPage() {
                 placeholder="80, 32400, 25565, etc."
                 min="1"
                 max="65535"
-                className="w-full px-3 py-2 border border-neutral-30 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-purple-40"
+                className="w-full rounded-lg border border-gc-surface-hover bg-gc-surface/60 px-3 py-2.5 text-gc-ink text-sm outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-snap focus:border-gc-surface-hover focus:bg-gc-paper focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
               />
-              {formErrors.port && <p className="mt-1 text-sm text-red-600">{formErrors.port}</p>}
+              {formErrors.port && (
+                <p className="mt-1 text-sm text-accent-red-70">{formErrors.port}</p>
+              )}
             </div>
 
             <div>
-              <label htmlFor="apiKey" className="block text-sm font-medium text-neutral-100 mb-1">
+              <label htmlFor="apiKey" className="block text-sm font-medium text-gc-ink mb-1">
                 API Key{" "}
                 {formData.service && formData.service !== "minecraft" && (
-                  <span className="text-red-500">*</span>
+                  <span className="text-accent-red-70">*</span>
                 )}
               </label>
               <input
@@ -457,13 +452,13 @@ export default function IntegrationsPage() {
                   setFormErrors({ ...formErrors, apiKey: "" })
                 }}
                 placeholder={formData.service === "minecraft" ? "Optional" : "Enter API key"}
-                className="w-full px-3 py-2 border border-neutral-30 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-purple-40"
+                className="w-full rounded-lg border border-gc-surface-hover bg-gc-surface/60 px-3 py-2.5 text-gc-ink text-sm outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-snap focus:border-gc-surface-hover focus:bg-gc-paper focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
               />
               {formErrors.apiKey && (
-                <p className="mt-1 text-sm text-red-600">{formErrors.apiKey}</p>
+                <p className="mt-1 text-sm text-accent-red-70">{formErrors.apiKey}</p>
               )}
               {editingId && (
-                <p className="mt-1 text-xs text-neutral-70">
+                <p className="mt-1 text-xs text-gc-ink-soft">
                   Leave blank to keep existing API key. Enter a new value to update it.
                 </p>
               )}
@@ -499,6 +494,6 @@ export default function IntegrationsPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </DashPage>
   )
 }

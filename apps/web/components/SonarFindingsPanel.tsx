@@ -3,10 +3,10 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { useEffect, useRef } from "react"
+import { Spinner } from "@/components/Spinner"
 import type { BadgeProps } from "@/stories/badge/badge"
 import { Badge } from "@/stories/badge/badge"
 import { Button } from "@/stories/button/button"
-import { Card, CardContent, CardHeader } from "@/stories/card/card"
 import { LoadingSpinner } from "@/stories/loading-spinner/loading-spinner"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
@@ -114,18 +114,18 @@ function FindingRow({ finding }: { finding: SonarFinding }) {
   const isHotspot = finding.kind === "hotspot"
   const category = formatCategory(finding.category)
   return (
-    <div className="flex flex-col gap-1.5 border-b border-neutral-30 px-1 py-3">
+    <div className="flex flex-col gap-1.5 border-b border-gc-surface-hover px-1 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={isHotspot ? "destructive" : "secondary"}>
           {isHotspot ? "security hotspot" : "issue"}
         </Badge>
         <Badge variant={priorityVariant(finding.priority)}>{finding.priority}</Badge>
         {category ? (
-          <span className="text-xs uppercase tracking-wide text-neutral-60">{category}</span>
+          <span className="text-xs uppercase tracking-wide text-gc-faint">{category}</span>
         ) : null}
-        <span className="text-sm font-medium text-neutral-100">{finding.message}</span>
+        <span className="text-sm font-medium text-gc-ink">{finding.message}</span>
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-70">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gc-ink-soft">
         {finding.filePath ? (
           <span className="font-mono">
             {finding.filePath}
@@ -134,7 +134,7 @@ function FindingRow({ finding }: { finding: SonarFinding }) {
         ) : null}
         <span>{finding.rule}</span>
         {finding.tags.map((tag) => (
-          <span key={tag} className="rounded bg-neutral-20 px-1.5 py-0.5">
+          <span key={tag} className="rounded bg-gc-surface-hover px-1.5 py-0.5">
             {tag}
           </span>
         ))}
@@ -186,13 +186,11 @@ export function SonarFindingsPanel() {
   }, [virtualItems, findings.length, hasNextPage, isFetchingNextPage, fetchNextPage])
 
   return (
-    <Card>
-      <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
+    <section className="rounded-lg bg-gc-surface">
+      <div className="flex flex-col gap-4 px-6 pt-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-neutral-100">
-            SonarCloud Findings
-          </h2>
-          <p className="text-sm text-neutral-70">
+          <h2 className="font-semibold text-gc-ink text-lg tracking-tight">SonarCloud findings</h2>
+          <p className="mt-1 text-gc-faint text-sm">
             {total > 0 ? `${total} active finding${total === 1 ? "" : "s"}. ` : null}
             Security hotspots first, then issues. Sync pulls the full set into the local store.
           </p>
@@ -204,18 +202,24 @@ export function SonarFindingsPanel() {
           onClick={() => sync.mutate()}
           disabled={sync.isPending}
         >
-          {sync.isPending ? "Syncing…" : "Sync from SonarCloud"}
+          {sync.isPending ? (
+            <>
+              <Spinner name="syncing" size={18} /> Syncing
+            </>
+          ) : (
+            "Sync from SonarCloud"
+          )}
         </Button>
-      </CardHeader>
+      </div>
 
-      <CardContent>
+      <div className="px-6 pt-5 pb-6">
         {sync.isError ? (
-          <div className="mb-4 rounded-md border border-accent-red-30 bg-accent-red-10 p-3 text-sm text-accent-red-70">
+          <div className="mb-4 rounded-lg bg-accent-red-10 px-4 py-3 text-sm text-accent-red-70">
             Sync failed: {sync.error instanceof Error ? sync.error.message : "Unknown error"}
           </div>
         ) : null}
         {sync.isSuccess ? (
-          <div className="mb-4 rounded-md border border-accent-green-30 bg-accent-green-10 p-3 text-sm text-accent-green-70">
+          <div className="mb-4 rounded-lg bg-accent-green-10 px-4 py-3 text-sm text-accent-green-70">
             Synced {sync.data.total} ({sync.data.issues} issues, {sync.data.hotspots} hotspots) in{" "}
             {sync.data.durationMs}ms.
           </div>
@@ -226,11 +230,11 @@ export function SonarFindingsPanel() {
             <LoadingSpinner size="lg" />
           </div>
         ) : error ? (
-          <div className="rounded-md border border-accent-red-30 bg-accent-red-10 p-4 text-accent-red-70">
+          <div className="rounded-lg bg-accent-red-10 px-4 py-3 text-accent-red-70">
             Error loading findings: {error instanceof Error ? error.message : "Unknown error"}
           </div>
         ) : findings.length === 0 ? (
-          <div className="py-10 text-center text-neutral-70">
+          <div className="py-10 text-center text-gc-ink-soft">
             No active findings. Run a sync to pull the latest from SonarCloud.
           </div>
         ) : (
@@ -255,7 +259,7 @@ export function SonarFindingsPanel() {
                     }}
                   >
                     {isSentinel ? (
-                      <div className="flex items-center justify-center py-4 text-sm text-neutral-70">
+                      <div className="flex items-center justify-center py-4 text-sm text-gc-ink-soft">
                         {isFetchingNextPage ? <LoadingSpinner size="sm" /> : "Scroll for more…"}
                       </div>
                     ) : finding ? (
@@ -267,7 +271,7 @@ export function SonarFindingsPanel() {
             </div>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }

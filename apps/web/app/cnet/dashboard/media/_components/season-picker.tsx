@@ -39,15 +39,18 @@ export function SeasonPicker({
           type="button"
           aria-label="Select season"
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm outline-none transition-colors",
+            "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm outline-none transition-colors duration-150 ease-snap",
             tone === "dark"
-              ? "border-white/20 bg-neutral-900 text-white hover:bg-neutral-800 focus-visible:border-white/50"
-              : "border-neutral-30 bg-white text-neutral-90 hover:bg-neutral-10 focus-visible:border-neutral-60"
+              ? "border-gc-paper/20 bg-gc-ink text-gc-paper hover:bg-gc-ink-soft focus-visible:border-gc-paper/50"
+              : "border-gc-surface-hover bg-gc-paper text-gc-ink hover:bg-gc-surface focus-visible:border-gc-faint"
           )}
         >
           {current ? seasonLabel(current) : "Season"}
           <ChevronDown
-            className={cn("h-4 w-4 opacity-60 transition-transform", open && "rotate-180")}
+            className={cn(
+              "h-4 w-4 opacity-60 transition-transform duration-150 ease-snap",
+              open && "rotate-180"
+            )}
           />
         </button>
       </DropdownMenuTrigger>

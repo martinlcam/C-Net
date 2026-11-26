@@ -1,10 +1,18 @@
 "use client"
 
-import { Check, LayoutGrid, List } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { motion } from "framer-motion"
+import { LayoutGrid, List } from "lucide-react"
+import { useId } from "react"
+import { SNAP } from "./dash-page"
 
 export type FileViewMode = "grid" | "list"
 
+const MODES = [
+  { id: "list", label: "List view", icon: List },
+  { id: "grid", label: "Grid view", icon: LayoutGrid },
+] as const
+
+/** List or grid: a black thumb slides to whichever is chosen. */
 export function ViewModeToggle({
   value,
   onChange,
@@ -12,38 +20,36 @@ export function ViewModeToggle({
   value: FileViewMode
   onChange: (mode: FileViewMode) => void
 }) {
+  const group = useId()
   return (
     <fieldset
-      className="inline-flex overflow-hidden rounded-full border border-neutral-30 bg-white p-0"
+      className="inline-flex rounded-lg border border-gc-surface-hover bg-gc-surface p-0.5"
       aria-label="View mode"
     >
-      <button
-        type="button"
-        onClick={() => onChange("list")}
-        className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 text-neutral-80 transition-colors",
-          value === "list" ? "bg-sky-100" : "hover:bg-neutral-10"
-        )}
-        aria-pressed={value === "list"}
-        title="List view"
-      >
-        {value === "list" ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
-        <List className="h-4 w-4" aria-hidden />
-      </button>
-      <div className="w-px self-stretch bg-neutral-30" aria-hidden />
-      <button
-        type="button"
-        onClick={() => onChange("grid")}
-        className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 text-neutral-80 transition-colors",
-          value === "grid" ? "bg-sky-100" : "hover:bg-neutral-10"
-        )}
-        aria-pressed={value === "grid"}
-        title="Grid view"
-      >
-        {value === "grid" ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
-        <LayoutGrid className="h-4 w-4" aria-hidden />
-      </button>
+      {MODES.map(({ id, label, icon: Icon }) => {
+        const active = value === id
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onChange(id)}
+            aria-pressed={active}
+            title={label}
+            className={`relative flex h-8 w-10 items-center justify-center rounded-lg outline-none transition-colors duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)] ${
+              active ? "text-gc-paper" : "text-gc-ink-soft hover:text-gc-ink"
+            }`}
+          >
+            {active && (
+              <motion.span
+                layoutId={`${group}-thumb`}
+                className="absolute inset-0 rounded-lg bg-gc-ink"
+                transition={{ duration: 0.3, ease: SNAP }}
+              />
+            )}
+            <Icon className="relative size-4" aria-hidden="true" />
+          </button>
+        )
+      })}
     </fieldset>
   )
 }

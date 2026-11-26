@@ -62,7 +62,7 @@ export function InlineNameEdit({
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       className={cn(
-        "min-w-0 flex-1 rounded border border-neutral-40 bg-white px-1.5 py-0.5 font-medium text-neutral-100 text-sm outline-none focus:border-neutral-80 focus:ring-1 focus:ring-neutral-40",
+        "min-w-0 flex-1 rounded border border-gc-bevel-light bg-gc-paper px-1.5 py-0.5 font-medium text-gc-ink text-sm outline-none focus:border-gc-ink-soft focus:ring-1 focus:ring-gc-bevel-light",
         className
       )}
     />

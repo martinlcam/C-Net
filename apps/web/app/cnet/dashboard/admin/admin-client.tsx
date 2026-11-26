@@ -34,10 +34,10 @@ export function AdminVault() {
   return (
     <div className="w-full">
       <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="font-bold text-2xl text-neutral-100 md:text-3xl">Vault Admin</h1>
+        <h1 className="font-bold text-2xl text-gc-ink md:text-3xl">Vault Admin</h1>
         <Link
           href="/cnet/dashboard/admin/invites"
-          className="text-neutral-70 text-sm underline-offset-4 hover:text-black hover:underline"
+          className="text-gc-ink-soft text-sm underline-offset-4 hover:text-gc-ink hover:underline"
         >
           Party invites →
         </Link>
@@ -48,10 +48,10 @@ export function AdminVault() {
           {usersQuery.error instanceof Error ? usersQuery.error.message : "Failed to load users"}
         </div>
       ) : usersQuery.isLoading ? (
-        <div className="py-12 text-center text-neutral-60">Loading…</div>
+        <div className="py-12 text-center text-gc-faint">Loading…</div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-neutral-30 bg-white">
-          <div className="hidden border-neutral-20 border-b bg-neutral-10 px-4 py-2 font-semibold text-neutral-60 text-xs uppercase tracking-wide md:flex">
+        <div className="overflow-hidden rounded-lg border border-gc-surface-hover bg-gc-paper">
+          <div className="hidden border-gc-surface-hover border-b bg-gc-surface px-4 py-2 font-semibold text-gc-faint text-xs uppercase tracking-wide md:flex">
             <span className="flex-1">User</span>
             <span className="w-24">Role</span>
             <span className="w-28 text-right">Usage</span>
@@ -61,22 +61,22 @@ export function AdminVault() {
           {usersQuery.data?.users.map((u) => (
             <div
               key={u.email}
-              className="border-neutral-20 border-b px-4 py-3 last:border-b-0 md:flex md:items-center"
+              className="border-gc-surface-hover border-b px-4 py-3 last:border-b-0 md:flex md:items-center"
             >
               <div className="mb-3 flex items-start justify-between gap-3 md:mb-0 md:flex-1 md:items-center">
-                <span className="min-w-0 flex-1 truncate text-neutral-100">{u.email}</span>
-                <span className="shrink-0 text-neutral-70 text-sm md:hidden">{u.role}</span>
+                <span className="min-w-0 flex-1 truncate text-gc-ink">{u.email}</span>
+                <span className="shrink-0 text-gc-ink-soft text-sm md:hidden">{u.role}</span>
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm md:contents">
-                <span className="hidden w-24 text-neutral-70 md:inline">{u.role}</span>
-                <span className="text-neutral-70 md:w-28 md:text-right">
-                  <span className="text-neutral-50 text-xs uppercase tracking-wide md:hidden">
+                <span className="hidden w-24 text-gc-ink-soft md:inline">{u.role}</span>
+                <span className="text-gc-ink-soft md:w-28 md:text-right">
+                  <span className="text-gc-faint text-xs uppercase tracking-wide md:hidden">
                     Usage
                   </span>
                   <span className="block md:inline">{formatBytes(u.usageBytes)}</span>
                 </span>
-                <span className="text-neutral-70 md:w-28 md:text-right">
-                  <span className="text-neutral-50 text-xs uppercase tracking-wide md:hidden">
+                <span className="text-gc-ink-soft md:w-28 md:text-right">
+                  <span className="text-gc-faint text-xs uppercase tracking-wide md:hidden">
                     Quota
                   </span>
                   <span className="block md:inline">{formatBytes(u.quotaBytes)}</span>
@@ -92,7 +92,7 @@ export function AdminVault() {
                       Browse
                     </Button>
                   ) : (
-                    <span className="text-neutral-50 text-xs">never signed in</span>
+                    <span className="text-gc-faint text-xs">never signed in</span>
                   )}
                 </span>
               </div>
@@ -104,17 +104,17 @@ export function AdminVault() {
       {selected ? (
         <div className="mt-8">
           <div className="mb-3 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
-            <span className="font-semibold text-neutral-100 text-xl">{selected.email}</span>
-            <span className="mx-2 text-neutral-40">—</span>
+            <span className="font-semibold text-gc-ink text-xl">{selected.email}</span>
+            <span className="mx-2 text-gc-faint">—</span>
             {browseQuery.data?.breadcrumbs.map((b, i, all) => (
               <span key={b.directoryId ?? "root"} className="flex items-center gap-1">
-                {i > 0 ? <span className="text-neutral-40">/</span> : null}
+                {i > 0 ? <span className="text-gc-faint">/</span> : null}
                 {i === all.length - 1 ? (
-                  <span className="text-neutral-100">{b.label}</span>
+                  <span className="text-gc-ink">{b.label}</span>
                 ) : (
                   <button
                     type="button"
-                    className="text-neutral-70 hover:text-neutral-100 hover:underline"
+                    className="text-gc-ink-soft hover:text-gc-ink hover:underline"
                     onClick={() => setDirectoryId(b.directoryId)}
                   >
                     {b.label}
@@ -124,18 +124,18 @@ export function AdminVault() {
             ))}
           </div>
           {browseQuery.isLoading ? (
-            <div className="py-8 text-center text-neutral-60">Loading…</div>
+            <div className="py-8 text-center text-gc-faint">Loading…</div>
           ) : browseQuery.error ? (
             <div className="rounded-lg border border-accent-red-30 bg-accent-red-10 p-4 text-accent-red-70">
               {browseQuery.error instanceof Error ? browseQuery.error.message : "Failed to load"}
             </div>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-neutral-30 bg-white">
+            <div className="overflow-hidden rounded-lg border border-gc-surface-hover bg-gc-paper">
               {browseQuery.data?.directories.map((d) => (
                 <button
                   type="button"
                   key={d.id}
-                  className="flex w-full items-center border-neutral-20 border-b px-4 py-2 text-left text-neutral-100 last:border-b-0 hover:bg-neutral-10"
+                  className="flex w-full items-center border-gc-surface-hover border-b px-4 py-2 text-left text-gc-ink last:border-b-0 hover:bg-gc-surface"
                   onClick={() => setDirectoryId(d.id)}
                 >
                   📁 {d.name}
@@ -144,10 +144,10 @@ export function AdminVault() {
               {browseQuery.data?.files.map((f) => (
                 <div
                   key={f.id}
-                  className="flex items-center gap-3 border-neutral-20 border-b px-4 py-2 last:border-b-0"
+                  className="flex items-center gap-3 border-gc-surface-hover border-b px-4 py-2 last:border-b-0"
                 >
-                  <span className="flex-1 truncate text-neutral-100">{f.filename}</span>
-                  <span className="shrink-0 text-neutral-70 text-sm">{formatBytes(f.size)}</span>
+                  <span className="flex-1 truncate text-gc-ink">{f.filename}</span>
+                  <span className="shrink-0 text-gc-ink-soft text-sm">{formatBytes(f.size)}</span>
                   <Button asChild variant="outline" size="sm">
                     <a href={vaultUrl(f.previewUrl)} target="_blank" rel="noreferrer">
                       Open
@@ -174,7 +174,7 @@ export function AdminVault() {
               ))}
               {(browseQuery.data?.directories.length ?? 0) === 0 &&
               (browseQuery.data?.files.length ?? 0) === 0 ? (
-                <div className="py-8 text-center text-neutral-60">Empty</div>
+                <div className="py-8 text-center text-gc-faint">Empty</div>
               ) : null}
             </div>
           )}

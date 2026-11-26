@@ -63,7 +63,7 @@ function measureNotch(panel: HTMLElement, arrow: SVGSVGElement): NotchFlank {
 
 function NotchFlankLines({ flank }: { flank: NotchFlank | null }) {
   if (!flank) return null
-  const line = "absolute bg-neutral-30"
+  const line = "absolute bg-gc-surface-hover"
 
   if (flank.side === "bottom") {
     return (
@@ -100,13 +100,13 @@ function NotchFlankLines({ flank }: { flank: NotchFlank | null }) {
 function panelEdgeClasses(side: NotchFlank["side"]) {
   switch (side) {
     case "top":
-      return "rounded-t-md border border-neutral-30 border-b-0"
+      return "rounded-t-md border border-gc-surface-hover border-b-0"
     case "left":
-      return "rounded-l-md border border-neutral-30 border-r-0"
+      return "rounded-l-md border border-gc-surface-hover border-r-0"
     case "right":
-      return "rounded-r-md border border-neutral-30 border-l-0"
+      return "rounded-r-md border border-gc-surface-hover border-l-0"
     default:
-      return "rounded-b-md border border-neutral-30 border-t-0"
+      return "rounded-b-md border border-gc-surface-hover border-t-0"
   }
 }
 
@@ -152,7 +152,7 @@ function DropdownMenuChrome({
       <div
         ref={panelRef}
         className={cn(
-          "relative min-w-[8rem] w-full bg-white p-1 text-neutral-100",
+          "relative min-w-[8rem] w-full bg-gc-paper p-1 text-gc-ink",
           "shadow-[0px_10px_38px_-10px_rgba(22,23,24,0.35),0px_10px_20px_-15px_rgba(22,23,24,0.2)]",
           panelEdgeClasses(side),
           className
@@ -165,7 +165,7 @@ function DropdownMenuChrome({
         ref={arrowRef}
         width={ARROW_W}
         height={ARROW_H}
-        className="relative z-10 fill-white stroke-neutral-30 stroke-[1px] [stroke-linejoin:round]"
+        className="relative z-10 fill-gc-paper stroke-gc-surface-hover stroke-[1px] [stroke-linejoin:round]"
       />
     </>
   )
@@ -180,7 +180,7 @@ const DropdownMenuArrow = React.forwardRef<
     width={ARROW_W}
     height={ARROW_H}
     className={cn(
-      "relative z-10 fill-white stroke-neutral-30 stroke-[1px] [stroke-linejoin:round]",
+      "relative z-10 fill-gc-paper stroke-gc-surface-hover stroke-[1px] [stroke-linejoin:round]",
       props.className
     )}
     {...props}
@@ -197,7 +197,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
     className={cn(
-      "flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-primary-purple-10 data-[state=open]:bg-primary-purple-10",
+      "flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-gc-violet/25 data-[state=open]:bg-gc-violet/25",
       inset && "pl-8",
       className
     )}
@@ -251,7 +251,7 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-primary-purple-10 focus:text-primary-purple-60 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors duration-150 ease-snap focus:bg-gc-violet/25 focus:text-gc-ink data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       inset && "pl-8",
       className
     )}
@@ -267,7 +267,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-primary-purple-10 focus:text-primary-purple-60 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors duration-150 ease-snap focus:bg-gc-violet/25 focus:text-gc-ink data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
     checked={checked}
@@ -298,14 +298,14 @@ const DropdownMenuRadioItem = React.forwardRef<
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-primary-purple-10 focus:text-primary-purple-60 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors duration-150 ease-snap focus:bg-gc-violet/25 focus:text-gc-ink data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
     {...props}
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <div className="h-2 w-2 rounded-full bg-primary-purple-50" />
+        <div className="h-2 w-2 rounded-full bg-gc-ink" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}
@@ -333,7 +333,7 @@ const DropdownMenuSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-neutral-30", className)}
+    className={cn("-mx-1 my-1 h-px bg-gc-surface-hover", className)}
     {...props}
   />
 ))

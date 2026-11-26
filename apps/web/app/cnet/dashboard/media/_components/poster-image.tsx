@@ -35,7 +35,7 @@ export function PosterImage({
           aria-hidden
           className={cn(
             "absolute inset-0 animate-pulse",
-            tone === "dark" ? "bg-white/10" : "bg-neutral-20"
+            tone === "dark" ? "bg-gc-paper/10" : "bg-gc-surface-hover"
           )}
         />
       ) : null}

@@ -6,16 +6,16 @@ import type { LiveFan, LiveTemp } from "./live"
 import { Num } from "./Num"
 
 const FILL: Record<Tone, string> = {
-  ok: "bg-primary-purple-60",
+  ok: "bg-gc-ink",
   warn: "bg-yellow-500",
   bad: "bg-accent-red-60",
-  none: "bg-neutral-40",
+  none: "bg-gc-bevel-light",
 }
 const TEXT: Record<Tone, string> = {
-  ok: "text-neutral-100",
+  ok: "text-gc-ink",
   warn: "text-yellow-600",
   bad: "text-accent-red-70",
-  none: "text-neutral-50",
+  none: "text-gc-faint",
 }
 
 /** A thermometer the height of a line of text: the column rises with the reading. */
@@ -25,7 +25,7 @@ export function TempChip({ temp }: { temp: LiveTemp }) {
   const fill = Math.max(4, Math.min(100, temp.c))
   return (
     <div className="flex items-center gap-2" title={`${temp.label} ${temp.c.toFixed(1)} °C`}>
-      <span className="flex h-6 w-1.5 items-end overflow-hidden rounded-full bg-neutral-20">
+      <span className="flex h-6 w-1.5 items-end overflow-hidden rounded-full bg-gc-surface-hover">
         <motion.span
           className={`block w-full rounded-full ${FILL[tone]}`}
           initial={false}
@@ -37,7 +37,7 @@ export function TempChip({ temp }: { temp: LiveTemp }) {
         <span className={`block text-sm ${TEXT[tone]}`}>
           <Num value={temp.c} digits={0} suffix="°" />
         </span>
-        <span className="block text-neutral-50 text-xs">{temp.label}</span>
+        <span className="block text-gc-faint text-xs">{temp.label}</span>
       </span>
     </div>
   )
@@ -55,7 +55,13 @@ export function Fan({ fan }: { fan: LiveFan }) {
   return (
     <div className="flex items-center gap-2" title={`${fan.label} ${fanText(fan)}`}>
       <svg width={22} height={22} viewBox="0 0 22 22" role="img" aria-label={fan.label}>
-        <circle cx={11} cy={11} r={10} className="fill-none stroke-neutral-30" strokeWidth={1} />
+        <circle
+          cx={11}
+          cy={11}
+          r={10}
+          className="fill-none stroke-gc-surface-hover"
+          strokeWidth={1}
+        />
         <motion.g
           style={{ originX: "11px", originY: "11px" }}
           animate={spinning ? { rotate: 360 } : { rotate: 0 }}
@@ -70,15 +76,15 @@ export function Fan({ fan }: { fan: LiveFan }) {
               key={a}
               d="M11 11 C 8 7, 9 3, 11 3 C 13 3, 14 7, 11 11 Z"
               transform={`rotate(${a} 11 11)`}
-              className={speed > 0 ? "fill-primary-purple-60" : "fill-neutral-40"}
+              className={speed > 0 ? "fill-gc-ink" : "fill-gc-bevel-light"}
             />
           ))}
         </motion.g>
-        <circle cx={11} cy={11} r={1.6} className="fill-neutral-100" />
+        <circle cx={11} cy={11} r={1.6} className="fill-gc-ink" />
       </svg>
       <span className="leading-tight">
-        <span className="block text-neutral-100 text-sm tabular-nums">{fanText(fan)}</span>
-        <span className="block text-neutral-50 text-xs">{fan.label}</span>
+        <span className="block text-gc-ink text-sm tabular-nums">{fanText(fan)}</span>
+        <span className="block text-gc-faint text-xs">{fan.label}</span>
       </span>
     </div>
   )

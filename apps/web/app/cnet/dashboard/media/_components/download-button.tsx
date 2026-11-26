@@ -61,7 +61,7 @@ export function DownloadButton({
       aria-label={label}
       title={phase === "failed" ? "Couldn't start the download" : label}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 transition-colors disabled:cursor-default",
+        "inline-flex items-center justify-center gap-1.5 transition-colors duration-150 ease-snap disabled:cursor-default",
         className
       )}
     >

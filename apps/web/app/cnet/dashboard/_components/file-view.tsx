@@ -43,7 +43,7 @@ export function FileView({
   return (
     <div className="w-full">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-bold text-2xl text-neutral-100 md:text-3xl">{title}</h1>
+        <h1 className="font-bold text-2xl text-gc-ink md:text-3xl">{title}</h1>
         <ViewModeToggle value={viewMode} onChange={setViewMode} />
       </div>
       {error ? (
@@ -51,7 +51,7 @@ export function FileView({
           {error instanceof Error ? error.message : "Something went wrong"}
         </div>
       ) : isLoading ? (
-        <div className="py-16 text-center text-neutral-60">Loading…</div>
+        <div className="py-16 text-center text-gc-faint">Loading…</div>
       ) : (
         <>
           {colorFilter ? (

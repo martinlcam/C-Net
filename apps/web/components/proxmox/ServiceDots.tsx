@@ -15,7 +15,7 @@ export function ServiceDots({ services }: { services: OverviewService[] }) {
   const running = services.filter((s) => s.running).length
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-      <span className="text-neutral-70 tabular-nums">
+      <span className="text-gc-ink-soft tabular-nums">
         {running} of {services.length} services running
       </span>
       {services.map((s) => {
@@ -23,11 +23,11 @@ export function ServiceDots({ services }: { services: OverviewService[] }) {
           ? "bg-accent-green-60 border-accent-green-60"
           : s.enabled && !CLUSTER_ONLY.has(s.name)
             ? "border-yellow-500"
-            : "border-neutral-40"
+            : "border-gc-bevel-light"
         return (
           <span
             key={s.name}
-            className="flex items-center gap-1 text-neutral-50"
+            className="flex items-center gap-1 text-gc-faint"
             title={`${s.description || s.name}: ${s.state}`}
           >
             <span
