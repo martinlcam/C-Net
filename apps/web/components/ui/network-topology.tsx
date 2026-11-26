@@ -64,6 +64,8 @@ type NetworkTopologyProps = {
   width?: number
   height?: number
   className?: string
+  /** Run the dot grid out past the drawing, to fill a taller or wider box that clips it. */
+  bleed?: boolean
 }
 
 type Point = { x: number; y: number }
@@ -74,6 +76,7 @@ const CHIP = 22
 const ICON = 13
 /* how far each elbow in a trace is rounded off */
 const BEND = 8
+const BLEED = 16 * 60
 
 const INK = "var(--color-gc-ink)"
 const FAINT = "var(--color-gc-faint)"
@@ -144,6 +147,7 @@ export function NetworkTopology({
   width = 690,
   height = 500,
   className,
+  bleed = false,
 }: NetworkTopologyProps) {
   const reduce = useReducedMotion()
   const gridId = React.useId()
@@ -213,7 +217,14 @@ export function NetworkTopology({
             <circle cx={1} cy={1} r={0.8} fill={FAINT} fillOpacity={0.3} />
           </pattern>
         </defs>
-        <rect width={width} height={height} fill={`url(#${gridId})`} />
+        {/* the bleed is in whole grid steps, so the dots stay where they were */}
+        <rect
+          x={bleed ? -BLEED : 0}
+          y={bleed ? -BLEED : 0}
+          width={width + (bleed ? BLEED * 2 : 0)}
+          height={height + (bleed ? BLEED * 2 : 0)}
+          fill={`url(#${gridId})`}
+        />
 
         {/* Boundary boxes — infrastructure, drawn behind everything. Labels
             sit top-right, where no trace crosses them */}
