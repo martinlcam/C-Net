@@ -15,6 +15,8 @@ const logoFallbackFont = localFont({
   src: "../../../node_modules/@fontsource/audiowide/files/audiowide-latin-400-normal.woff2",
   weight: "400",
   display: "swap",
+  // only used if the wordmark font fails to load
+  preload: false,
   variable: "--font-gc-logo-fallback",
 })
 
