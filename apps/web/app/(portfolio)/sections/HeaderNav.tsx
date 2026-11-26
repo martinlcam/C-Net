@@ -19,7 +19,6 @@ import {
   User,
   Workflow,
 } from "lucide-react"
-import { IBM_Plex_Mono } from "next/font/google"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
@@ -161,13 +160,6 @@ const navItems: NavItem[] = [
   },
 ]
 
-const panelMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: "500",
-  display: "swap",
-  variable: "--font-gc-mono",
-})
-
 /* the gap between the tab strip and the panel, and how close the panel may
    come to the window's edges */
 const PANEL_GAP = 16
@@ -265,7 +257,7 @@ export function HeaderNav() {
                     </Link>
                   </NavigationMenu.Trigger>
                   <NavigationMenu.Content className={styles.content}>
-                    <div className={`${styles.panel} ${panelMono.variable}`}>
+                    <div className={styles.panel}>
                       <div className={styles.panelCard}>
                         <p className={styles.panelKicker}>{item.kicker}</p>
                         <ul className={styles.panelLinks}>

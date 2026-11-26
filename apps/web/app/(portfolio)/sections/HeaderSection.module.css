@@ -361,7 +361,7 @@
   margin: 0;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--color-gc-surface-hover);
-  font-family: var(--font-gc-mono), ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 500;
   text-transform: uppercase;

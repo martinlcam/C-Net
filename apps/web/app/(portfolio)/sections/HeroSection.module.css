@@ -23,7 +23,7 @@
 }
 
 .sheet {
-  --hx-mono: ui-monospace, "DejaVu Sans Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --hx-mono: var(--font-mono);
   --hx-row-top: 96px;
   --hx-row-word: 380px;
   --hx-row-mid: 220px;

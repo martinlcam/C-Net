@@ -42,6 +42,9 @@
   --color-gc-heat-3: #a53fcb;
   --color-gc-heat-4: #682385;
 
+  /* the site's monospace (loaded in app/layout.tsx), behind every `font-mono` */
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
   /* the site's motion: quick out of the gate, settling softly, 300ms or less */
   --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
 }
