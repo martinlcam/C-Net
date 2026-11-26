@@ -28,7 +28,7 @@ const projects: Project[] = [
     title: "C-Net Dashboard",
     kind: "Homelab",
     description:
-      "A self-hosted homelab dashboard. Includes a personal cloud-storage Vault backed by the Proxmox host's ZFS tank — chunked resumable uploads, per-user quotas, and signed-URL delivery through Caddy — plus a Netflix-style media library wired into the *arr stack: Radarr/Sonarr handle requests and downloads while Jellyfin streams movies and TV back with resume support. Rounded out with real-time VM, container, and service monitoring.",
+      "A self-hosted homelab dashboard. Includes a personal cloud-storage Vault backed by the Proxmox host's ZFS tank, with chunked resumable uploads, per-user quotas, and signed-URL delivery through Caddy. There is also a Netflix-style media library wired into the *arr stack: Radarr/Sonarr handle requests and downloads while Jellyfin streams movies and TV back with resume support. Rounded out with real-time VM, container, and service monitoring.",
     technologies: [
       "Next.js 16",
       "React 19",
@@ -60,10 +60,10 @@ const projects: Project[] = [
     place: "lg:col-start-4",
   },
   {
-    title: "BD — Braindance",
+    title: "BD, Braindance",
     kind: "Neural telemetry",
     description:
-      "A real-time neural telemetry readout from a Muse 2 headband. A Python bridge (bleak) streams BLE EEG/IMU data into Redis pub/sub on a Proxmox VM; batched frames fan out over WebSocket to a live oscilloscope, band-power, and contact-quality HUD at ~30 Hz — the front end for ML models trained to infer intent and trigger actions.",
+      "A real-time neural telemetry readout from a Muse 2 headband. A Python bridge (bleak) streams BLE EEG/IMU data into Redis pub/sub on a Proxmox VM; batched frames fan out over WebSocket to a live oscilloscope, band-power, and contact-quality HUD at ~30 Hz. It is the front end for ML models trained to infer intent and trigger actions.",
     technologies: ["Python", "bleak", "Redis", "WebSocket", "Proxmox", "Next.js 16"],
     href: "/bd",
     open: "Watch it live",

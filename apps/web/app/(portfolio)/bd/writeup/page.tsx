@@ -30,12 +30,12 @@ export default function BdWriteupPage() {
             website, and fuck I tried to get AI to write this but its genuinley horrible.
           </p>
           <p className="line-through">
-            I’d wanted to do this for a while — a little corner of my portfolio that’s just… me,
+            I’d wanted to do this for a while - a little corner of my portfolio that’s just… me,
             live. Not a project screenshot, not a case study. The actual electrical activity coming
             off my head, right now, painted onto a screen. I call it BD, short for Braindance (yeah,
             it’s a Cyberpunk reference). The long-term dream is bigger: train a model on these
             signals and let my brain trigger things on my computer. Brain in, control out. But you
-            have to crawl before you run, and step one was just this — get the data flowing.
+            have to crawl before you run, and step one was just this - get the data flowing.
           </p>
 
           <p>deadass who writes like this</p>
