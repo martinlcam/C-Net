@@ -62,19 +62,28 @@ type SheetTitleProps = {
   /** The small caption in the middle of the strip. */
   note?: string
   index: string
+  /** The heading level: `h1` when the strip titles the whole page. */
+  as?: "h1" | "h2"
   /** Something to stand on the strip's bottom line in place of a note. */
   children?: ReactNode
 }
 
 /** The sheet's top strip: one box across all four columns. */
-export function SheetTitle({ id, title, note, index, children }: SheetTitleProps) {
+export function SheetTitle({
+  id,
+  title,
+  note,
+  index,
+  as: Heading = "h2",
+  children,
+}: SheetTitleProps) {
   return (
     <div
       className={`${cell} flex items-end justify-between px-6 py-4 lg:col-start-2 lg:col-span-4 lg:row-start-1`}
     >
-      <h2 id={`${id}-title`} className="text-5xl font-bold leading-none tracking-tight">
+      <Heading id={`${id}-title`} className="text-5xl font-bold leading-none tracking-tight">
         {title}
-      </h2>
+      </Heading>
       {note && (
         <p className={`${caption} absolute bottom-3 left-[calc(50%+12px)] hidden lg:block`}>
           {note}

@@ -16,6 +16,7 @@ export function BdSpecimenSection({ status }: Props) {
   return (
     <section className="border-b border-bd-rule px-6 sm:px-10 md:px-12 lg:px-20 py-10 md:py-14">
       <Reveal>
+        <h2 className="sr-only">The headset: Muse 2 device details</h2>
         <div className="grid grid-cols-12 gap-6">
           {/* Specimen plate. */}
           <div className="col-span-12 md:col-span-7">
