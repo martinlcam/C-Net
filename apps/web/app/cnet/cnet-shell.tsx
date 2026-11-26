@@ -1,6 +1,8 @@
 "use client"
 
-import { Menu, X } from "lucide-react"
+import { AnimatePresence, motion } from "framer-motion"
+import { ArrowLeft, Menu, X } from "lucide-react"
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import { SignOutButton } from "@/components/SignOutButton"
 import { MediaDownloadsWatcher } from "@/components/transfers/media-downloads-watcher"
@@ -33,7 +35,19 @@ export function CnetShell({ role, children }: { role?: string; children: React.R
       <div className="mt-auto">
         <QuotaBar />
       </div>
-      <div className="border-neutral-30 border-t pt-4">
+      <QuotaBar />
+      <div className="flex flex-col gap-0.5 px-3 pb-4">
+        <Link
+          href="/"
+          onClick={closeMenu}
+          className="group/back flex h-10 w-full items-center gap-3 rounded-lg px-3 text-gc-faint text-sm outline-none transition-colors duration-150 ease-snap hover:bg-gc-surface-hover hover:text-gc-ink focus-visible:bg-gc-surface-hover focus-visible:text-gc-ink"
+        >
+          <ArrowLeft
+            className="size-4 transition-transform duration-150 ease-snap group-hover/back:-translate-x-0.5"
+            aria-hidden="true"
+          />
+          Back to martin.cam
+        </Link>
         <SignOutButton />
       </div>
     </>

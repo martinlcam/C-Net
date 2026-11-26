@@ -354,7 +354,7 @@ export default function DeploymentWriteupPage() {
             in <code>apps/api</code> will talk to the PVE API (with a least-privilege API token) and
             surface VM/LXC state, start/stop/reboot controls, and storage status under{" "}
             <code>/svc/proxmox/*</code>. The dashboard page already calls <code>/proxmox/vms</code>
-            {";"}
+            {"; "}
             it's just not wired up yet.
           </p>
           <p>
