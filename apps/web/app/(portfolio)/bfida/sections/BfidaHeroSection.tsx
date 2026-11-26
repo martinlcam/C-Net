@@ -1,4 +1,4 @@
-import { PegVisual } from "../../components/ProjectVisuals"
+import Image from "next/image"
 import { caption, cell, Reveal, Sheet, SheetRails } from "../../components/Sheet"
 
 /* the algorithms BFIDA* descends from, oldest first */
@@ -20,7 +20,7 @@ const links = [
 
 /*
  * The page's opening sheet, cut into boxes by shared lines: the name across
- * three columns with a narrow column of facts beside it, then a small moving
+ * three columns with a narrow column of facts beside it, then a photo of a
  * board next to the story, which ends in the ways further into the page.
  */
 export function BfidaHeroSection() {
@@ -62,14 +62,16 @@ export function BfidaHeroSection() {
         </dl>
       </div>
 
-      {/* a small board, one peg jumping */}
-      <div
-        className={`${cell} flex items-center justify-center p-6 lg:col-start-2 lg:row-start-2`}
-        aria-hidden="true"
-      >
-        <div className="h-44 w-full">
-          <PegVisual />
-        </div>
+      {/* a real board: marbles on marble */}
+      <div className={`${cell} flex items-center justify-center p-6 lg:col-start-2 lg:row-start-2`}>
+        <Image
+          src="/images/bfida-board.webp"
+          alt="A round black marble peg solitaire board set with polished stone marbles, the centre hole empty"
+          width={894}
+          height={634}
+          sizes="(min-width: 1024px) 22vw, 90vw"
+          className="h-auto w-full max-w-sm"
+        />
       </div>
 
       {/* the story */}

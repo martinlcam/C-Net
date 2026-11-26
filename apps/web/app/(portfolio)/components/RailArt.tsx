@@ -40,14 +40,14 @@ const cuts: Record<Corner, string> = {
 const ARTS: Record<RailArtName, { left: Piece[]; right: Piece[] }> = {
   pillar: {
     left: [{ at: "top-24 -right-px size-11", fill: "green", mark: true }],
-    right: [{ at: "top-8 -left-px h-[52%] w-11", fill: "violet" }],
+    right: [{ at: "top-8 -left-px h-[52%] w-11", fill: "violet", cut: "tr" }],
   },
   notch: {
     left: [{ at: "left-0 -right-px -bottom-px h-44", fill: "blue", cut: "tr" }],
     right: [{ at: "top-24 -left-px size-11", fill: "green" }],
   },
   ledger: {
-    left: [{ at: "top-24 -right-px h-7 w-11", fill: "violet" }],
+    left: [{ at: "top-24 -right-px size-11", fill: "violet" }],
     right: [{ at: "-left-px right-0 top-24 h-16", fill: "green", cut: "bl" }],
   },
   signal: {
