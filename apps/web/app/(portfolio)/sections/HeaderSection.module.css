@@ -13,17 +13,6 @@
  * is one fixed-palette illustration, not a themed surface, so it looks the
  * same on the white pages and on /bd.
  */
-/* wordmark face; the files live in public/fonts, Audiowide (next/font) is the fallback */
-@font-face {
-  font-family: "Flying Landing";
-  src:
-    url("/fonts/FlyingLanding.otf") format("opentype"),
-    url("/fonts/FlyingLanding.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 .header {
   /* the news bar's green also fills its tip in the art */
   --gc-bar: var(--color-gc-green);
@@ -69,18 +58,18 @@
   text-decoration: none;
   color: var(--color-gc-ink);
   line-height: 1;
-  font-family: "Flying Landing", var(--font-gc-logo-fallback), sans-serif;
+  font-family: var(--font-mono);
 }
 
-/* the mark is set wide (stretched ~1.35x); the same-color stroke adds weight to the light face */
+/* the mark is the site's caption face, in capitals and set wide, so it belongs
+   to the page instead of sitting on it */
 .wordmark {
   display: block;
-  font-size: 58px;
-  letter-spacing: 0.02em;
-  line-height: 0.8;
-  -webkit-text-stroke: 1px currentColor;
-  transform: scaleX(1.35);
-  transform-origin: center;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 /* the band's slant equals its height, so the cut is 45°; the outer box shows
@@ -573,7 +562,7 @@
   }
 
   .wordmark {
-    font-size: 44px;
+    font-size: 28px;
   }
 
   .bandInner {
@@ -616,7 +605,7 @@
   }
 
   .wordmark {
-    font-size: 26px;
+    font-size: 19px;
   }
 
   .searchLabel {

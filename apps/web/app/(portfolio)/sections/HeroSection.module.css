@@ -346,10 +346,11 @@
 
 /* ---------- wordmark box ---------- */
 
+/* the name stands on the box's bottom line, like a masthead */
 .word {
   display: flex;
-  align-items: center;
-  padding: 0 4%;
+  align-items: flex-end;
+  padding: 0 4% clamp(20px, 2.6vw, 40px);
 }
 
 .name {

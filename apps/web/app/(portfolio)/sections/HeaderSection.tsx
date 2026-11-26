@@ -1,6 +1,5 @@
 "use client"
 
-import localFont from "next/font/local"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
@@ -9,16 +8,6 @@ import { useDevicePixel } from "@/lib/use-device-pixel"
 import { TechTicker } from "../components/TechTicker"
 import { HeaderNav } from "./HeaderNav"
 import styles from "./HeaderSection.module.css"
-
-// Fallback wordmark face, used until the Flying Landing files are present in public/fonts.
-const logoFallbackFont = localFont({
-  src: "../../../node_modules/@fontsource/audiowide/files/audiowide-latin-400-normal.woff2",
-  weight: "400",
-  display: "swap",
-  // only used if the wordmark font fails to load
-  preload: false,
-  variable: "--font-gc-logo-fallback",
-})
 
 const SITE_HOST = "martin.cam"
 
@@ -133,11 +122,11 @@ export function HeaderSection() {
   const location = pathname === "/" ? host : `${host}${pathname}`
 
   return (
-    <header ref={root} className={`${styles.header} ${logoFallbackFont.variable}`}>
+    <header ref={root} className={styles.header}>
       <div className={styles.top}>
         <Link href="/" className={styles.logo} aria-label="C-Net home">
           <span className={styles.wordmark} aria-hidden="true">
-            C-Net
+            C—Net
           </span>
         </Link>
 
