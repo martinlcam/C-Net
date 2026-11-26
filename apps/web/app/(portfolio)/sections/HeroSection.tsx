@@ -118,7 +118,8 @@ export function HeroSection() {
           <p className={styles.bio}>
             I split my time between engineering and clients, leading meetings with partners like
             HPE, Synnex Metrodata Indonesia, and ICT. In the code, I work in TypeScript, React,
-            Next.js, and Tailwind, with Express, Drizzle, PostgreSQL, and Docker behind them.
+            TanStack, and Tailwind, with Bun, Elysia, Drizzle, PostgreSQL, Redis, and Kubernetes
+            behind them.
           </p>
         </div>
         <div className={`${styles.box} ${styles.mid}`} aria-hidden="true">
