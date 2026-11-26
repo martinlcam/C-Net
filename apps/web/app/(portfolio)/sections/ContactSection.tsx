@@ -62,6 +62,8 @@ function Count({ used, max }: { used: number; max: number }) {
  * with a button that copies it, and the social links); the right two hold the
  * form, whose button reports sending, sent and failed in place.
  */
+const RAIL_CUT = "polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%)"
+
 export function ContactSection() {
   /** Avoid hydration mismatches: password managers inject data-* attrs into forms after paint. */
   const [formMounted, setFormMounted] = useState(false)
@@ -127,7 +129,14 @@ export function ContactSection() {
         className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 lg:row-span-2`}
         aria-hidden="true"
       >
-        <span className="absolute inset-x-0 bottom-0 h-32 border-t border-gc-ink bg-gc-green" />
+        {/* a tall slab with its outer top corner cut at 45°; the ink shape a hairline larger
+            behind it stands in for the border a clipped corner cannot draw */}
+        <span
+          className="absolute -left-px bottom-24 h-44 w-11 bg-gc-ink"
+          style={{ clipPath: RAIL_CUT }}
+        >
+          <span className="absolute inset-px bg-gc-green" style={{ clipPath: RAIL_CUT }} />
+        </span>
       </div>
 
       <SheetTitle id="contact" title="Contact" note="Email / Form" index="04" />

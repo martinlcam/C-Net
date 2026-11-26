@@ -1,5 +1,6 @@
 "use client"
 
+import { motion, useReducedMotion } from "framer-motion"
 import Link from "next/link"
 import { NetworkTopology } from "@/components/ui/network-topology"
 import {
@@ -8,7 +9,8 @@ import {
   TOPOLOGY_NODES,
   TOPOLOGY_VIEWBOX,
 } from "../_data/topology"
-import { caption, cell, Sheet, SheetTitle } from "../components/Sheet"
+import { caption, cell, Reveal, Sheet, SheetTitle } from "../components/Sheet"
+import { SNAP } from "../components/sheet-styles"
 
 const SKILLS = [
   {
@@ -19,6 +21,14 @@ const SKILLS = [
       "Tailwind CSS",
       "Radix UI",
       "TanStack Query & Zustand",
+      "TanStack Router & Start",
+      "Vite",
+      "Astro",
+      "React Native & Expo",
+      "Three.js & Phaser",
+      "Mapbox & Leaflet",
+      "Recharts",
+      "shadcn/ui",
     ],
   },
   {
@@ -29,6 +39,16 @@ const SKILLS = [
       "Redis & BullMQ",
       "REST APIs (tsoa, OpenAPI)",
       "WebSockets & Python",
+      "Elysia",
+      "AI SDK & MCP",
+      "Yjs (realtime sync)",
+      "S3 object storage",
+      "Rust & Go",
+      "Hono",
+      "Supabase & Firebase",
+      "discord.js",
+      "Claude API",
+      "Keras & MediaPipe",
     ],
   },
   {
@@ -39,6 +59,10 @@ const SKILLS = [
       "Caddy & Cloudflare Tunnel",
       "systemd & Linux admin",
       "GitHub Actions CI/CD",
+      "Kubernetes",
+      "Docker Compose",
+      "Cloudflare Workers",
+      "Vercel",
     ],
   },
   {
@@ -49,9 +73,45 @@ const SKILLS = [
       "Biome & SonarQube",
       "Storybook & Vitest",
       "Docker (local dev)",
+      "oxlint & oxfmt",
+      "Knip & ast-grep",
+      "Sentry",
     ],
   },
 ]
+
+type Skill = (typeof SKILLS)[number]
+
+/* a soft card: the chips come in one after another the first time it is seen */
+function SkillCard({ skill, index }: { skill: Skill; index: number }) {
+  const reduce = useReducedMotion()
+  return (
+    <motion.div
+      className="h-full rounded-lg bg-gc-surface px-5 py-5 transition-colors duration-150 ease-snap hover:bg-gc-surface-hover"
+      initial={reduce ? false : "hidden"}
+      whileInView="shown"
+      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
+      transition={{ staggerChildren: 0.04, delayChildren: index * 0.05 }}
+    >
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="font-semibold text-lg">{skill.title}</h3>
+        <span className={caption}>{String(index + 1).padStart(2, "0")}</span>
+      </div>
+      <ul className="flex flex-wrap gap-1.5">
+        {skill.items.map((item) => (
+          <motion.li
+            key={item}
+            className="rounded-full bg-gc-page px-3 py-1 text-gc-ink-soft text-sm"
+            variants={{ hidden: { opacity: 0, y: 6 }, shown: { opacity: 1, y: 0 } }}
+            transition={{ duration: 0.3, ease: SNAP }}
+          >
+            {item}
+          </motion.li>
+        ))}
+      </ul>
+    </motion.div>
+  )
+}
 
 /*
  * The bio and the four skill boxes fill the sheet's left two columns, the
@@ -60,8 +120,8 @@ const SKILLS = [
 export function AboutSection() {
   return (
     <Sheet id="about" rows="lg:grid-rows-[96px_auto_auto_auto]">
-      {/* rails: a blue box hangs off the top of the left one, a violet block
-          closes the bottom of the right one */}
+      {/* rails: a blue box hangs off the top of the left one, a violet bar
+          stands on the inner line of the right one */}
       <div
         className={`${cell} hidden lg:block lg:col-start-1 lg:row-start-1 lg:row-span-4`}
         aria-hidden="true"
@@ -72,49 +132,43 @@ export function AboutSection() {
         className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 lg:row-span-4`}
         aria-hidden="true"
       >
-        <span className="absolute inset-x-0 bottom-0 h-40 border-t border-gc-ink bg-gc-violet" />
+        <span className="absolute -left-px bottom-28 h-60 w-11 border border-gc-ink bg-gc-violet" />
       </div>
 
       <SheetTitle id="about" title="About" note="Bio / Skills / Topology" index="02" />
 
       {/* personal bio */}
       <div className={`${cell} px-6 py-8 lg:col-start-2 lg:col-span-2 lg:row-start-2`}>
-        <h3 className={`${caption} mb-5`}>Personal bio</h3>
-        <p className="mb-3 max-w-[62ch] text-base leading-relaxed text-gc-ink-soft">
-          I studied Cognitive Science (COGS), and I'm interested in how the brain gives rise to
-          cognition and consciousness. I think brain-computer interfaces are the future of how we'll
-          work with computers.
-        </p>
-        <p className="max-w-[62ch] text-base leading-relaxed text-gc-ink-soft">
-          I've taken a small first step toward that in{" "}
-          <Link href="/bd" className="text-gc-ink underline underline-offset-2">
-            my own project
-          </Link>
-          , which streams my EEG live to this site. The goal is to control my computer with a brain
-          harness.
-        </p>
-        <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-gc-ink-soft">
-          Away from work I'm usually gaming or playing music. I love playing violin and saxophone.
-        </p>
+        <Reveal>
+          <h3 className={`${caption} mb-5`}>Personal bio</h3>
+          <p className="mb-3 max-w-[62ch] text-base leading-relaxed text-gc-ink-soft">
+            I studied Cognitive Science (COGS), and I'm interested in how the brain gives rise to
+            cognition and consciousness. I think brain-computer interfaces are the future of how
+            we'll work with computers.
+          </p>
+          <p className="max-w-[62ch] text-base leading-relaxed text-gc-ink-soft">
+            I've taken a small first step toward that in{" "}
+            <Link href="/bd" className="text-gc-ink underline underline-offset-2">
+              my own project
+            </Link>
+            , which streams my EEG live to this site. The goal is to control my computer with a
+            brain harness.
+          </p>
+          <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-gc-ink-soft">
+            Away from work I'm usually gaming or playing music. I love playing violin and saxophone.
+          </p>
+        </Reveal>
       </div>
 
-      {/* skills: four boxes, two to a column */}
+      {/* skills: four boxes, two to a column, each holding a soft card */}
       {SKILLS.map((skill, index) => (
         <div
           key={skill.title}
-          className={`${cell} px-6 py-6 ${index % 2 === 0 ? "lg:col-start-2" : "lg:col-start-3"} ${
+          className={`${cell} p-3 ${index % 2 === 0 ? "lg:col-start-2" : "lg:col-start-3"} ${
             index < 2 ? "lg:row-start-3" : "lg:row-start-4"
           }`}
         >
-          <div className="mb-4 flex items-baseline justify-between">
-            <h3 className="text-lg font-semibold">{skill.title}</h3>
-            <span className={caption}>{String(index + 1).padStart(2, "0")}</span>
-          </div>
-          <ul className="space-y-1.5 text-sm text-gc-ink-soft">
-            {skill.items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+          <SkillCard skill={skill} index={index} />
         </div>
       ))}
 

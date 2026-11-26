@@ -90,7 +90,7 @@ export function ProjectsSection() {
         className={`${cell} hidden lg:block lg:col-start-1 lg:row-start-1 lg:row-span-2`}
         aria-hidden="true"
       >
-        <span className="absolute top-24 -right-px size-11 border border-gc-ink bg-gc-green" />
+        <span className="absolute top-24 -right-px h-32 w-11 border border-gc-ink bg-gc-blue" />
       </div>
       <div
         className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 lg:row-span-2`}
