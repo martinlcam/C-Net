@@ -62,9 +62,9 @@ export function PegBoard({
       >
         <defs>
           <radialGradient id={gradientId} cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stopColor="#e6d4ff" />
-            <stop offset="40%" stopColor="#a17adc" />
-            <stop offset="100%" stopColor="#3f2380" />
+            <stop offset="0%" stopColor="var(--color-gc-violet)" />
+            <stop offset="40%" stopColor="var(--color-gc-heat-2)" />
+            <stop offset="100%" stopColor="var(--color-gc-heat-4)" />
           </radialGradient>
           <filter id={`shadow-${board.kind}`} x="-50%" y="-50%" width="200%" height="200%">
             <feDropShadow dx="0" dy="2" stdDeviation="1.5" floodOpacity="0.45" />
@@ -123,9 +123,9 @@ export function PegBoard({
                     cx={cx}
                     cy={cy}
                     r={RADIUS + 8}
-                    fill="#bea9e9"
+                    fill="var(--color-gc-heat-2)"
                     fillOpacity={0.18}
-                    stroke="#bea9e9"
+                    stroke="var(--color-gc-heat-2)"
                     strokeWidth={1.5}
                     opacity={0.95}
                     className="animate-pulse"
@@ -137,7 +137,7 @@ export function PegBoard({
                   cy={cy}
                   r={HOLE_RADIUS}
                   fill="none"
-                  stroke="#1a1a1a"
+                  stroke="var(--color-gc-ink)"
                   strokeWidth={1.25}
                   opacity={cell === "hole" ? 1 : 0.35}
                 />
@@ -154,7 +154,7 @@ export function PegBoard({
                         cy={cy}
                         r={RADIUS + 3}
                         fill="none"
-                        stroke="#bea9e9"
+                        stroke="var(--color-gc-heat-2)"
                         strokeWidth={2.25}
                       />
                     )}
@@ -164,7 +164,7 @@ export function PegBoard({
                         cy={cy}
                         r={RADIUS + 2}
                         fill="none"
-                        stroke="#bea9e9"
+                        stroke="var(--color-gc-heat-2)"
                         strokeWidth={1.25}
                         opacity={0.7}
                       />

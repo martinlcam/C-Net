@@ -41,40 +41,40 @@ function EpisodeRow({
       whileTap={{ scale: 0.99 }}
       onClick={onPlay}
       aria-current={current}
-      className={`group flex w-full gap-3 rounded-md p-2 text-left transition ${
-        current ? "bg-white/10 ring-1 ring-primary-purple-40/70" : "hover:bg-white/10"
+      className={`group flex w-full gap-3 rounded-lg p-2 text-left transition duration-150 ease-snap ${
+        current ? "bg-gc-paper/10 ring-1 ring-gc-blue/70" : "hover:bg-gc-paper/10"
       }`}
     >
-      <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded bg-neutral-800">
+      <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded bg-gc-ink-soft">
         {ep.posterUrl ? <PosterImage src={ep.posterUrl} alt={ep.title} tone="dark" /> : null}
         <span
-          className={`absolute inset-0 flex items-center justify-center bg-black/40 transition ${
+          className={`absolute inset-0 flex items-center justify-center bg-gc-ink/40 transition duration-150 ease-snap ${
             current ? "opacity-100" : "opacity-0 group-hover:opacity-100"
           }`}
         >
-          <Play className="h-6 w-6 fill-white text-white" />
+          <Play className="h-6 w-6 fill-gc-paper text-gc-paper" />
         </span>
         {pct > 0 && pct < 100 ? (
-          <div className="absolute right-0 bottom-0 left-0 h-1 bg-black/60">
-            <div className="h-full bg-primary-purple-40" style={{ width: `${pct}%` }} />
+          <div className="absolute right-0 bottom-0 left-0 h-1 bg-gc-ink/60">
+            <div className="h-full bg-gc-heat-2" style={{ width: `${pct}%` }} />
           </div>
         ) : null}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate font-medium text-sm text-white">
+          <p className="truncate font-medium text-sm text-gc-paper">
             {ep.episodeNumber != null ? `${ep.episodeNumber}. ` : ""}
             {ep.title}
             {ep.played ? <Check className="ml-1 inline h-3 w-3 text-green-500" /> : null}
           </p>
           {ep.runtimeMinutes ? (
-            <span className="shrink-0 text-white/50 text-xs">{ep.runtimeMinutes}m</span>
+            <span className="shrink-0 text-gc-paper/50 text-xs">{ep.runtimeMinutes}m</span>
           ) : null}
         </div>
         {current ? (
-          <p className="mt-0.5 font-medium text-primary-purple-40 text-xs">Now playing</p>
+          <p className="mt-0.5 font-medium text-gc-heat-2 text-xs">Now playing</p>
         ) : ep.overview ? (
-          <p className="mt-0.5 line-clamp-2 text-white/50 text-xs leading-snug">{ep.overview}</p>
+          <p className="mt-0.5 line-clamp-2 text-gc-paper/50 text-xs leading-snug">{ep.overview}</p>
         ) : null}
       </div>
     </motion.button>
@@ -132,7 +132,7 @@ export function EpisodePanel({
       exit="exit"
       data-player-menu
       className={cn(
-        "pointer-events-auto absolute z-20 flex flex-col bg-neutral-950/95 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur-sm",
+        "pointer-events-auto absolute z-20 flex flex-col bg-gc-ink/95 text-gc-paper shadow-2xl ring-1 ring-gc-paper/10 backdrop-blur-sm",
         // Phones: a bottom sheet that leaves the picture visible above it.
         mobile
           ? "inset-x-0 bottom-0 max-h-[70dvh] rounded-t-2xl pb-[env(safe-area-inset-bottom)]"
@@ -140,12 +140,12 @@ export function EpisodePanel({
       )}
     >
       {mobile ? (
-        <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/25" />
+        <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-gc-paper/25" />
       ) : null}
-      <div className="flex items-center justify-between gap-3 border-white/10 border-b p-3">
+      <div className="flex items-center justify-between gap-3 border-gc-paper/10 border-b p-3">
         <div className="min-w-0">
           <p className="font-semibold text-sm">Episodes</p>
-          {seriesName ? <p className="truncate text-white/50 text-xs">{seriesName}</p> : null}
+          {seriesName ? <p className="truncate text-gc-paper/50 text-xs">{seriesName}</p> : null}
         </div>
         <div className="flex items-center gap-2">
           {(seasons.data ?? []).length > 1 ? (
@@ -160,7 +160,7 @@ export function EpisodePanel({
             type="button"
             onClick={onClose}
             aria-label="Close episodes"
-            className="rounded-full p-1 transition-colors hover:bg-white/15"
+            className="rounded-full p-1 transition-colors duration-150 ease-snap hover:bg-gc-paper/15"
           >
             <X className="h-5 w-5" />
           </button>
@@ -186,7 +186,7 @@ export function EpisodePanel({
               initial="hidden"
               animate="show"
               exit="exit"
-              className="py-6 text-center text-sm text-white/50"
+              className="py-6 text-center text-sm text-gc-paper/50"
             >
               No episodes available.
             </motion.p>

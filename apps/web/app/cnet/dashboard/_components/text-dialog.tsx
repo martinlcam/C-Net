@@ -45,7 +45,7 @@ export function TextDialog({
               onClose()
             }
           }}
-          className="w-full rounded-md border border-neutral-30 px-3 py-2 text-sm outline-none focus:border-neutral-80"
+          className="w-full rounded-lg border border-gc-surface-hover px-3 py-2 text-sm outline-none focus:border-gc-ink-soft"
         />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

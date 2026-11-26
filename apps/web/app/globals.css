@@ -14,7 +14,43 @@
   --color-bd-muted: rgba(250, 246, 241, 0.35);
 }
 
-/* Satoshi Font. The ?v=2 busts a Cloudflare edge cache entry that held HTML for these URLs
+/* Portfolio palette (masthead, hero, contributions graph). `static` keeps
+   every variable in the build: the CSS modules read them with var(), which
+   Tailwind does not count as a use */
+@theme static {
+  --color-gc-ink: #161616;
+  --color-gc-ink-soft: #3a3a3a;
+  --color-gc-muted: #6b6b6b;
+  --color-gc-paper: #ffffff;
+  --color-gc-paper-dim: #e9e9e9;
+  /* what every public page sits on: the masthead, the sheets' boxes, the
+     footer, and the sign-in and error pages */
+  --color-gc-page: #ffffff;
+  /* the tab previews' cards, their hover and icon chips, and their quiet text */
+  --color-gc-surface: #f1f1f1;
+  --color-gc-surface-hover: #ebebeb;
+  --color-gc-faint: #6b6b6b;
+  --color-gc-green: #02ff71;
+  --color-gc-blue: #70daed;
+  --color-gc-violet: #e79fff;
+  --color-gc-bevel-dark: #7a7a7a;
+  --color-gc-bevel-light: #d6d6d6;
+  /* contribution levels: an empty day, then the violet in four steps */
+  --color-gc-heat-0: #ebebeb;
+  --color-gc-heat-1: #dc93f6;
+  --color-gc-heat-2: #c96aec;
+  --color-gc-heat-3: #a53fcb;
+  --color-gc-heat-4: #682385;
+
+  /* the site's monospace (loaded in app/layout.tsx), behind every `font-mono` */
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* the site's motion: quick out of the gate, settling softly, 300ms or less */
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Satoshi Font: the one variable file covers every weight, so a page fetches a single
+   font instead of one per weight (the root layout preloads it). The ?v=2 busts a Cloudflare edge cache entry that held HTML for these URLs
    on invite.martin.cam (the host rewrite once swallowed them). */
 @font-face {
   font-family: "Satoshi";
@@ -22,36 +58,6 @@
     url("/fonts/Satoshi-Variable.woff2?v=2") format("woff2"),
     url("/fonts/Satoshi-Variable.woff?v=2") format("woff");
   font-weight: 100 900;
-  font-display: swap;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: "Satoshi";
-  src:
-    url("/fonts/Satoshi-Regular.woff2?v=2") format("woff2"),
-    url("/fonts/Satoshi-Regular.woff?v=2") format("woff");
-  font-weight: 400;
-  font-display: swap;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: "Satoshi";
-  src:
-    url("/fonts/Satoshi-Medium.woff2?v=2") format("woff2"),
-    url("/fonts/Satoshi-Medium.woff?v=2") format("woff");
-  font-weight: 500;
-  font-display: swap;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: "Satoshi";
-  src:
-    url("/fonts/Satoshi-Bold.woff2?v=2") format("woff2"),
-    url("/fonts/Satoshi-Bold.woff?v=2") format("woff");
-  font-weight: 700;
   font-display: swap;
   font-style: normal;
 }
@@ -99,19 +105,9 @@
     background: #a3a3a3;
   }
 
-  /* Smooth section scroll offset for fixed header */
+  /* Smooth section scroll offset so anchored sections clear the viewport edge */
   section[id] {
-    scroll-margin-top: 80px;
-  }
-
-  /* Front-facing (portfolio) pages hide the window scrollbar entirely.
-     PortfolioChrome adds this class to <html> (the viewport scroll container);
-     content still scrolls, just no visible track. */
-  html.portfolio-no-scrollbar {
-    scrollbar-width: none; /* Firefox */
-  }
-  html.portfolio-no-scrollbar::-webkit-scrollbar {
-    display: none; /* WebKit / Chromium */
+    scroll-margin-top: 16px;
   }
 }
 

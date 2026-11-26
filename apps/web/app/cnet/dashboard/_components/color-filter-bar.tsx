@@ -24,15 +24,15 @@ export function ColorFilterBar({
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      <span className="mr-1 text-neutral-60 text-xs uppercase tracking-wide">Filter</span>
+      <span className="mr-1 text-gc-faint text-xs uppercase tracking-wide">Filter</span>
       <button
         type="button"
         onClick={() => onSelect(null)}
         className={cn(
-          "rounded-full border px-3 py-1 text-neutral-80 text-xs transition-colors",
+          "rounded-full border px-3 py-1 text-gc-ink-soft text-xs transition-colors duration-150 ease-snap",
           selected === null
-            ? "border-neutral-80 bg-neutral-10 font-medium text-neutral-100"
-            : "border-neutral-30 bg-white hover:border-neutral-50"
+            ? "border-gc-ink-soft bg-gc-surface font-medium text-gc-ink"
+            : "border-gc-surface-hover bg-gc-paper hover:border-gc-faint"
         )}
         aria-pressed={selected === null}
       >
@@ -49,10 +49,10 @@ export function ColorFilterBar({
             onClick={() => onSelect(active ? null : color.key)}
             title={`${color.label}${count > 0 ? ` (${count})` : ""}`}
             className={cn(
-              "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+              "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors duration-150 ease-snap disabled:cursor-not-allowed disabled:opacity-40",
               active
-                ? "border-neutral-80 bg-neutral-10 font-medium text-neutral-100"
-                : "border-neutral-30 bg-white hover:border-neutral-50"
+                ? "border-gc-ink-soft bg-gc-surface font-medium text-gc-ink"
+                : "border-gc-surface-hover bg-gc-paper hover:border-gc-faint"
             )}
             aria-pressed={active}
             aria-label={`${color.label}, ${count} files`}
@@ -60,12 +60,12 @@ export function ColorFilterBar({
             <span
               className={cn(
                 "h-3.5 w-3.5 rounded-full",
-                active && "ring-2 ring-neutral-90 ring-offset-1"
+                active && "ring-2 ring-gc-ink ring-offset-1"
               )}
               style={{ backgroundColor: color.hex }}
             />
-            <span className="text-neutral-80">{color.label}</span>
-            {count > 0 ? <span className="text-neutral-60">({count})</span> : null}
+            <span className="text-gc-ink-soft">{color.label}</span>
+            {count > 0 ? <span className="text-gc-faint">({count})</span> : null}
           </button>
         )
       })}

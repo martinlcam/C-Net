@@ -53,11 +53,11 @@ export function PlayerMenu({
             exit="exit"
             style={{ transformOrigin: "bottom right" }}
             className={cn(
-              "flex bg-neutral-900/95 text-sm shadow-xl ring-1 ring-white/15",
+              "flex bg-gc-ink/95 text-sm shadow-xl ring-1 ring-white/15",
               mobile
                 ? "fixed inset-x-0 bottom-0 z-30 max-h-[70dvh] flex-col gap-4 overflow-y-auto rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
                 : cn(
-                    "absolute right-0 bottom-10 gap-2 rounded-md p-3",
+                    "absolute right-0 bottom-10 gap-2 rounded-lg p-3",
                     panelClassName ?? "w-[30rem] max-w-[calc(100vw-1.5rem)]"
                   )
             )}

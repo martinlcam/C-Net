@@ -44,7 +44,7 @@ export function DialogShell({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
-      className={cn("fixed inset-0 z-50 flex justify-center bg-black/70", backdropClassName)}
+      className={cn("fixed inset-0 z-50 flex justify-center bg-gc-ink/70", backdropClassName)}
     >
       <motion.div
         ref={panel}

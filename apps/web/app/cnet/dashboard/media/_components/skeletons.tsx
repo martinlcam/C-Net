@@ -5,10 +5,10 @@ type Tone = "light" | "dark"
 // Stable keys for placeholder slots — they never reorder, so index-derived ids are fine.
 const SLOTS = Array.from({ length: 16 }, (_, i) => `slot-${i}`)
 
-const block = (tone: Tone) => (tone === "dark" ? "bg-white/10" : "bg-neutral-20")
+const block = (tone: Tone) => (tone === "dark" ? "bg-gc-paper/10" : "bg-gc-surface-hover")
 
 export function Skeleton({ className, tone = "light" }: { className?: string; tone?: Tone }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-md", block(tone), className)} />
+  return <div aria-hidden className={cn("animate-pulse rounded-lg", block(tone), className)} />
 }
 
 /** Mirrors MovieCard / SeriesCard (`wide` mirrors the 16:9 EpisodeCard). */
@@ -80,7 +80,7 @@ export function ResultListSkeleton({ count = 5 }: { count?: number }) {
   return (
     <div aria-busy="true">
       {SLOTS.slice(0, count).map((id) => (
-        <div key={id} className="flex gap-3 border-neutral-10 border-b py-2">
+        <div key={id} className="flex gap-3 border-gc-surface border-b py-2">
           <Skeleton className="h-24 w-16 rounded" />
           <div className="min-w-0 flex-1 py-1">
             <Skeleton className="h-3.5 w-1/2" />

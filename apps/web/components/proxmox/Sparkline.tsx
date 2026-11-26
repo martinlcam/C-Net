@@ -8,7 +8,7 @@ export function Sparkline({
   secondary,
   width = 96,
   height = 20,
-  className = "stroke-primary-purple-60",
+  className = "stroke-gc-ink",
   secondaryClassName = "stroke-primary-purple-30",
   label,
 }: {
@@ -62,7 +62,7 @@ export function Sparkline({
           x2={width - 1}
           y1={height - 1}
           y2={height - 1}
-          className="stroke-neutral-30"
+          className="stroke-gc-surface-hover"
           strokeWidth={1}
         />
       )}

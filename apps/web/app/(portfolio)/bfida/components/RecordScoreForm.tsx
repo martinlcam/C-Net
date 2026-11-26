@@ -1,6 +1,7 @@
 "use client"
 
 import { type FormEvent, useState } from "react"
+import { Spinner } from "@/components/Spinner"
 import { Button } from "@/stories/button/button"
 import type { BoardKind } from "../lib/boards"
 import {
@@ -51,17 +52,20 @@ export function RecordScoreForm({
 
   if (status === "done") {
     return (
-      <div className="border border-[#bea9e9] bg-[#bea9e9]/20 p-4">
-        <p className="text-sm font-semibold text-black">Added to the leaderboard.</p>
-        <p className="text-xs text-gray-700 mt-1">{pegLabel} — nice.</p>
+      <div className="rounded-lg bg-gc-green/25 p-4">
+        <p className="text-sm font-semibold text-gc-ink">Added to the leaderboard.</p>
+        <p className="text-xs text-gc-ink-soft mt-1">{pegLabel} - nice.</p>
       </div>
     )
   }
 
   return (
-    <form onSubmit={handleSubmit} className="border border-black p-5 bg-white rounded-[8px]">
-      <p className="text-xs uppercase tracking-wider text-gray-500 mb-3">
-        Record your score — {pegLabel}
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-lg border border-gc-surface-hover bg-gc-surface/60 p-5"
+    >
+      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-gc-muted mb-3">
+        Record your score - {pegLabel}
       </p>
       <div className="flex flex-col gap-3">
         <input
@@ -72,7 +76,7 @@ export function RecordScoreForm({
           autoComplete="off"
           inputMode="text"
           maxLength={20}
-          className="border border-black rounded-[8px] px-3 py-2 text-sm text-black bg-white focus:outline-none focus:ring-2 focus:ring-[#bea9e9]"
+          className="rounded-lg border border-gc-surface-hover bg-gc-paper px-3 py-2 text-sm text-gc-ink outline-none transition-[border-color,box-shadow] duration-150 ease-snap focus:border-gc-ink focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
         />
         <input
           value={initial}
@@ -82,17 +86,23 @@ export function RecordScoreForm({
           autoComplete="off"
           inputMode="text"
           maxLength={1}
-          className="border border-black rounded-[8px] px-3 py-2 text-sm text-black bg-white uppercase focus:outline-none focus:ring-2 focus:ring-[#bea9e9] w-20"
+          className="w-20 rounded-lg border border-gc-surface-hover bg-gc-paper px-3 py-2 text-sm uppercase text-gc-ink outline-none transition-[border-color,box-shadow] duration-150 ease-snap focus:border-gc-ink focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
         />
         <Button
           type="submit"
           disabled={!valid || status === "saving"}
-          className="w-full bg-black text-white hover:bg-gray-800 rounded-[8px] py-3 text-base font-medium h-auto disabled:opacity-40"
+          className="h-auto w-full rounded-lg bg-gc-ink py-3 text-base font-medium text-gc-paper transition-colors duration-150 ease-snap hover:bg-gc-ink-soft disabled:opacity-40"
         >
-          {status === "saving" ? "Saving…" : "Record score"}
+          {status === "saving" ? (
+            <span className="flex items-center justify-center gap-2.5">
+              <Spinner name="saving" /> Saving
+            </span>
+          ) : (
+            "Record score"
+          )}
         </Button>
       </div>
-      {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
+      {error && <p className="text-xs text-accent-red-70 mt-2">{error}</p>}
     </form>
   )
 }

@@ -1,6 +1,12 @@
+import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { requireAuthorizedEmail } from "@/lib/authorization"
 import { CnetShell } from "./cnet-shell"
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+  robots: { index: false, follow: false },
+}
 
 export default async function CNetLayout({ children }: { children: React.ReactNode }) {
   let role: string | undefined

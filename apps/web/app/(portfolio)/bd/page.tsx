@@ -13,6 +13,7 @@ import { BdSpecimenSection } from "./sections/BdSpecimenSection"
 // Fonts are loaded once at module scope so Next.js can inline them. They are the fontsource
 // copies rather than next/font/google: the build fetched from Google Fonts and failed
 // whenever Google answered with its `/l/font?kit=` URLs, which Turbopack cannot parse.
+// They are not preloaded: Next hints them on every portfolio page, not only this one.
 const plexMono = localFont({
   src: [
     {
@@ -30,6 +31,7 @@ const plexMono = localFont({
   ],
   variable: "--font-bd-mono",
   display: "swap",
+  preload: false,
 })
 
 const spaceGrotesk = localFont({
@@ -37,6 +39,7 @@ const spaceGrotesk = localFont({
   weight: "300 700",
   variable: "--font-bd-display",
   display: "swap",
+  preload: false,
 })
 
 export default function BdPage() {
@@ -58,7 +61,6 @@ export default function BdPage() {
       <BdVectorField />
       <div className="relative z-[1]">
         <HeaderSection />
-        <div className="h-[65px]" aria-hidden="true" />
         <BdHeroSection status={status} connection={connection} source={source} />
         <BdSignalsSection buffer={buffer} status={status} />
         <BdSpecimenSection status={status} />

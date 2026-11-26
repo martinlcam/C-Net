@@ -1,0 +1,637 @@
+/*
+ * Early-2000s "gamecubicle" masthead. Every edge is a 45° cut, and the two
+ * cuts in the top block are deliberately staggered: the band's slant lands
+ * 53px right of where the tab strip's slant starts, leaving a short black
+ * ledge under the band. The section row is a news bar that overlaps a wider
+ * photo parallelogram, tied together by white line art.
+ *
+ * The palette is the hero sheet's: white paper, black hairlines and text,
+ * and two of its accents. The search band is violet and the news bar green,
+ * with the tab strip in black between them (the current page's tab is just
+ * underlined); the photo keeps its own blue.
+ * All colors live here (the line art's too, by class) because the masthead
+ * is one fixed-palette illustration, not a themed surface, so it looks the
+ * same on the white pages and on /bd.
+ */
+.header {
+  /* the news bar's green also fills its tip in the art */
+  --gc-bar: var(--color-gc-green);
+  --gc-line: var(--color-gc-ink);
+  /* the search box's inset bevel, inner ring; the outer is its border */
+  --gc-bevel:
+    inset 1px 1px 0 var(--color-gc-bevel-dark), inset -1px -1px 0 var(--color-gc-bevel-light);
+
+  /* one device pixel, set by the component from devicePixelRatio: every
+     hairline is this thick so none smears over two pixels at a fractional zoom */
+  --gc-dp: 1px;
+
+  --gc-band-h: 76px;
+  --gc-strip-h: 28px;
+  --gc-band-left: 492px;
+  --gc-strip-left: calc(var(--gc-band-left) - 53px);
+  --gc-art-scale: 1;
+
+  color: var(--color-gc-ink);
+  font-family: Verdana, "DejaVu Sans", "Bitstream Vera Sans", Geneva, Tahoma, sans-serif;
+  border-top: var(--gc-dp) solid var(--gc-line);
+  background: var(--color-gc-page);
+}
+
+/* ---------- top block: logo column, slanted violet band, black tab strip ---------- */
+
+.top {
+  position: relative;
+  height: calc(var(--gc-band-h) + var(--gc-strip-h));
+  background: var(--color-gc-page);
+}
+
+/* centered in the paper box left of the band, biased a little away from the slant */
+.logo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--gc-band-left) - 20px);
+  height: calc(var(--gc-band-h) + var(--gc-strip-h));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: var(--color-gc-ink);
+  line-height: 1;
+  font-family: var(--font-mono);
+}
+
+/* the mark is the site's caption face, in capitals and set wide, so it belongs
+   to the page instead of sitting on it */
+.wordmark {
+  display: block;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* the band's slant equals its height, so the cut is 45°; the outer box shows
+   through as the hairline along the cut */
+.band {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--gc-band-left);
+  height: var(--gc-band-h);
+  background: var(--gc-line);
+  clip-path: polygon(var(--gc-band-h) 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.bandInner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  padding-right: 34px;
+  background: var(--color-gc-violet);
+  clip-path: polygon(calc(var(--gc-band-h) + 1.5px) 0, 100% 0, 100% 100%, 1.5px 100%);
+}
+
+.searchForm {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.searchLabel {
+  font-size: 17px;
+  color: var(--color-gc-ink);
+}
+
+.searchInput {
+  width: 184px;
+  height: 34px;
+  padding: 0 6px;
+  /* the old inset bevel in the palette, two rings so all four edges show:
+     black then gray down the top and left, light gray then white up the
+     bottom and right, so the box reads as sunk into the band */
+  border: 1px solid;
+  border-color: var(--color-gc-ink) var(--color-gc-paper) var(--color-gc-paper) var(--color-gc-ink);
+  box-shadow: var(--gc-bevel);
+  background: var(--color-gc-paper);
+  color: var(--color-gc-ink);
+  font: inherit;
+  font-size: 15px;
+  border-radius: 0;
+  outline: none;
+}
+
+.searchInput:focus-visible {
+  box-shadow:
+    var(--gc-bevel),
+    0 0 0 2px var(--color-gc-green);
+}
+
+.bracket {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  text-decoration: none;
+  color: var(--color-gc-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bracket:hover,
+.bracket:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+
+.nav {
+  position: absolute;
+  top: var(--gc-band-h);
+  right: 0;
+  left: var(--gc-strip-left);
+  height: var(--gc-strip-h);
+  background: var(--color-gc-ink);
+  clip-path: polygon(var(--gc-strip-h) 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* Radix wraps the list in a box of its own */
+.nav > div {
+  height: 100%;
+}
+
+.tabs {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  margin: 0;
+  padding: 0 0 0 var(--gc-strip-h);
+  list-style: none;
+}
+
+.tab {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+}
+
+/* the dotted divider is centred in the strip, 4px in from each edge */
+.tab::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 4px;
+  bottom: 4px;
+  width: var(--gc-dp);
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--color-gc-paper) 0,
+    var(--color-gc-paper) var(--gc-dp),
+    transparent var(--gc-dp),
+    transparent calc(2 * var(--gc-dp))
+  );
+}
+
+.tabLink {
+  display: flex;
+  align-items: center;
+  padding: 0 34px;
+  color: var(--color-gc-paper);
+  font-size: 17px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tab:first-child .tabLink {
+  padding-left: 18px;
+}
+
+/* the current page's tab, and any tab under the pointer, is only marked by a
+   hairline under its word */
+.tabLink:hover,
+.tabLink:focus-visible,
+.tabLink[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: var(--gc-dp);
+  text-underline-offset: 3px;
+  outline: none;
+}
+
+/* ---------- tab previews: one shared panel under the strip ---------- */
+
+/* the menu's root has no box of its own; it only carries where the open tab
+   sits (set by the component) down to the panel */
+.menu {
+  display: contents;
+  --nav-ms: 300ms;
+  --nav-ease: var(--ease-snap);
+  --nav-gutter: 12px;
+}
+
+/* sized by Radix to the open preview and centred under its tab, kept inside
+   the window's gutters; moving between tabs slides and resizes it */
+.viewport {
+  /* Radix sets the open preview's size on the panel itself */
+  --nav-panel-w: var(--radix-navigation-menu-viewport-width);
+
+  position: absolute;
+  z-index: 40;
+  top: var(--nav-top, 100%);
+  left: clamp(
+    var(--nav-gutter),
+    calc(var(--nav-center, 50%) - var(--nav-panel-w) / 2),
+    calc(100% - var(--nav-gutter) - var(--nav-panel-w))
+  );
+  width: var(--nav-panel-w);
+  height: var(--radix-navigation-menu-viewport-height);
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-gc-paper);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.1),
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 24px 48px -12px rgb(0 0 0 / 0.5);
+  transform-origin: top center;
+  transition-property: left, width, height;
+  transition-duration: var(--nav-ms);
+  transition-timing-function: var(--nav-ease);
+}
+
+.viewport[data-state="open"] {
+  animation: navViewportIn var(--nav-ms) var(--nav-ease);
+}
+
+.viewport[data-state="closed"] {
+  animation: navViewportOut var(--nav-ms) var(--nav-ease) forwards;
+}
+
+.content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+}
+
+/* previews slide 24px in the direction of travel */
+.content[data-motion="from-start"] {
+  animation: navInStart var(--nav-ms) var(--nav-ease);
+}
+.content[data-motion="from-end"] {
+  animation: navInEnd var(--nav-ms) var(--nav-ease);
+}
+.content[data-motion="to-start"] {
+  animation: navOutStart var(--nav-ms) var(--nav-ease) forwards;
+}
+.content[data-motion="to-end"] {
+  animation: navOutEnd var(--nav-ms) var(--nav-ease) forwards;
+}
+
+@keyframes navInStart {
+  from {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+@keyframes navInEnd {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes navOutStart {
+  to {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+@keyframes navOutEnd {
+  to {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes navViewportIn {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@keyframes navViewportOut {
+  to {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  font-family: var(--font-satoshi), system-ui, sans-serif;
+  color: var(--color-gc-ink);
+}
+
+.panelCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 300px;
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--color-gc-surface);
+}
+
+.panelKicker {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-gc-surface-hover);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: var(--color-gc-faint);
+}
+
+.panelLinks {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panelLink {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 8px;
+  color: var(--color-gc-ink);
+  font-size: 16px;
+  text-decoration: none;
+  outline: none;
+  transition: background-color 150ms var(--nav-ease);
+}
+
+.panelLink:hover,
+.panelLink:focus-visible {
+  background: var(--color-gc-surface-hover);
+}
+
+.panelIcon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background: var(--color-gc-surface-hover);
+  color: var(--color-gc-faint);
+}
+
+.panelIcon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.panelCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 21px;
+  white-space: nowrap;
+}
+
+.panelNote {
+  font-size: 14px;
+  color: var(--color-gc-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewport,
+  .panelLink {
+    transition: none;
+  }
+
+  .viewport[data-state],
+  .content[data-motion] {
+    animation: none;
+  }
+}
+
+/* ---------- section row: photo, news bar with the current url, line art, tech ticker ---------- */
+
+.section {
+  position: relative;
+  height: 106px;
+  background: var(--color-gc-page);
+}
+
+/* the news bar's top hairline continues left across the art to the page edge */
+.section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--gc-dp);
+  background: var(--gc-line);
+  z-index: 1;
+}
+
+/* the photo, the bar's slanted tip and the black lines share one 400x106
+   drawing; the photo's own colours stay in the drawing, it is an image */
+.art {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(400px * var(--gc-art-scale));
+  height: 106px;
+}
+
+.artTip {
+  fill: var(--gc-bar);
+}
+
+/* flat lines are snapped to device pixels, like the html hairlines; the
+   slanted ones stay anti-aliased so they do not stair-step */
+.artLine,
+.artSlant {
+  stroke: var(--gc-line);
+  stroke-width: var(--gc-dp);
+  fill: none;
+}
+
+.artLine {
+  shape-rendering: crispEdges;
+}
+
+.artSlant {
+  vector-effect: non-scaling-stroke;
+}
+
+/* the loop under the news bar is white: its slant along the bar's tip, its
+   two flat lines through the photo, and the underline continuing it */
+.artLoop {
+  stroke: var(--color-gc-paper);
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: calc(241px * var(--gc-art-scale));
+  height: 45px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  border-top: var(--gc-dp) solid var(--gc-line);
+  background: var(--gc-bar);
+}
+
+.barText {
+  color: var(--color-gc-ink);
+  font-size: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* continues the loop's white line from the art all the way across, under the
+   news bar */
+.underline {
+  position: absolute;
+  top: 45px;
+  right: 0;
+  left: calc(195px * var(--gc-art-scale));
+  height: var(--gc-dp);
+  background: var(--color-gc-paper);
+}
+
+.rule {
+  position: absolute;
+  top: 75px;
+  right: 0;
+  left: calc(299px * var(--gc-art-scale));
+  height: var(--gc-dp);
+  background: var(--gc-line);
+}
+
+/* the tech ticker is shrunk into the white strip between the underline and
+   the rule; it starts right of the photo's slanted edge (x≈326 at y=47) */
+.ticker {
+  position: absolute;
+  top: 47px;
+  right: 0;
+  left: calc(352px * var(--gc-art-scale));
+  height: 28px;
+  color: var(--color-gc-ink);
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 1279px) {
+  .header {
+    --gc-band-left: 400px;
+  }
+
+  .tabLink {
+    padding: 0 22px;
+    font-size: 15px;
+  }
+}
+
+/* the tab strip becomes its own full-width row under the band */
+@media (max-width: 1023px) {
+  .header {
+    --gc-band-left: 300px;
+  }
+
+  .top {
+    height: auto;
+    padding-top: var(--gc-band-h);
+  }
+
+  .logo {
+    height: var(--gc-band-h);
+  }
+
+  .wordmark {
+    font-size: 28px;
+  }
+
+  .bandInner {
+    padding-right: 20px;
+  }
+
+  .nav {
+    position: static;
+    height: auto;
+    min-height: var(--gc-strip-h);
+    border-top: 2px solid var(--color-gc-paper);
+    clip-path: none;
+  }
+
+  .tabs {
+    flex-wrap: wrap;
+    padding: 0;
+  }
+
+  .tab {
+    flex: 1 1 auto;
+    height: var(--gc-strip-h);
+  }
+
+  .tabLink {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .tab:first-child .tabLink {
+    padding-left: 22px;
+  }
+}
+
+@media (max-width: 639px) {
+  .header {
+    --gc-band-left: 190px;
+    --gc-band-h: 64px;
+    --gc-art-scale: 0.62;
+  }
+
+  .wordmark {
+    font-size: 19px;
+  }
+
+  .searchLabel {
+    display: none;
+  }
+
+  .searchInput {
+    width: 120px;
+    height: 28px;
+  }
+
+  .bandInner {
+    gap: 12px;
+    padding-right: 12px;
+  }
+
+  .tabLink {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .tab:first-child .tabLink {
+    padding-left: 12px;
+  }
+
+  .barText {
+    font-size: 14px;
+  }
+}

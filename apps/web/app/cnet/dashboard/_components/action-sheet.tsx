@@ -48,7 +48,7 @@ export function ActionSheet({
   if (typeof document === "undefined") return null
 
   const row =
-    "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-base text-neutral-100 active:bg-neutral-10"
+    "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-base text-gc-ink active:bg-gc-surface"
 
   return createPortal(
     <AnimatePresence>
@@ -62,7 +62,7 @@ export function ActionSheet({
             animate="show"
             exit="exit"
             onClick={onClose}
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-gc-ink/40"
           />
           <motion.div
             role="menu"
@@ -70,14 +70,17 @@ export function ActionSheet({
             initial="hidden"
             animate="show"
             exit="exit"
-            className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-white p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-2xl"
+            className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-gc-paper p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-2xl"
           >
-            <div aria-hidden className="mx-auto mt-1 mb-2 h-1 w-10 rounded-full bg-neutral-30" />
-            <p className="truncate px-3 pb-2 font-medium text-neutral-70 text-sm">{title}</p>
+            <div
+              aria-hidden
+              className="mx-auto mt-1 mb-2 h-1 w-10 rounded-full bg-gc-surface-hover"
+            />
+            <p className="truncate px-3 pb-2 font-medium text-gc-ink-soft text-sm">{title}</p>
             {actions.map((a) => {
               const inner = (
                 <>
-                  {a.icon ? <span className="shrink-0 text-neutral-70">{a.icon}</span> : null}
+                  {a.icon ? <span className="shrink-0 text-gc-ink-soft">{a.icon}</span> : null}
                   <span className={cn("min-w-0 truncate", a.destructive && "text-accent-red-70")}>
                     {a.label}
                   </span>

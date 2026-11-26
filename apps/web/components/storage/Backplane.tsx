@@ -23,7 +23,7 @@ export function Backplane({ bays, pools, live, selectedBay, onSelect }: Backplan
   const ordered = [...bays].sort((a, b) => a.bayIndex - b.bayIndex)
 
   return (
-    <div className="flex items-stretch gap-2 rounded-xl border border-neutral-80 bg-neutral-100 p-3 shadow-inner">
+    <div className="flex items-stretch gap-2 rounded-lg border border-gc-ink-soft bg-gc-ink p-3 shadow-inner">
       <RackEar />
 
       <div className="flex-1">
@@ -46,11 +46,11 @@ export function Backplane({ bays, pools, live, selectedBay, onSelect }: Backplan
           })}
         </div>
 
-        <div className="mt-2 flex items-center justify-between px-1 text-[9px] uppercase tracking-wider text-neutral-60">
+        <div className="mt-2 flex items-center justify-between px-1 text-[9px] uppercase tracking-wider text-gc-faint">
           <span>bays 1–8 · LSI HBA · tank_main (raidz3)</span>
           <span className="flex items-center gap-1">
             <span
-              className={`h-1.5 w-1.5 rounded-full ${live?.connected ? "bg-accent-green-50" : "bg-neutral-60"}`}
+              className={`h-1.5 w-1.5 rounded-full ${live?.connected ? "bg-accent-green-50" : "bg-gc-faint"}`}
             />
             {live?.connected ? "live" : "polling"}
           </span>
