@@ -25,7 +25,7 @@ export default function ErrorPage({ error, reset }: Props) {
       }
       secondary={{ label: "Back to martin.cam", href: "/" }}
     >
-      My server is having a hard time, please reload.
+      My server is having a hard time, please reload!
     </StatusPage>
   )
 }
