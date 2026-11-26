@@ -66,7 +66,7 @@ export function HeroSection() {
             style={{ "--turns": turns } as CSSProperties}
             onClick={() => {
               setTurns((t) => t + 1)
-              requestFact()
+              void requestFact()
             }}
             aria-label="Run a random fact across the ticker"
             title="Random fact"
