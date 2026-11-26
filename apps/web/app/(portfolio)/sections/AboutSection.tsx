@@ -187,8 +187,9 @@ export function AboutSection() {
             Self-hosted
           </span>
         </div>
-        <div className="flex flex-1 items-center px-6 py-6">
+        <div className="flex flex-1 items-center overflow-hidden px-6 py-6">
           <NetworkTopology
+            bleed
             nodes={TOPOLOGY_NODES}
             edges={TOPOLOGY_EDGES}
             groups={TOPOLOGY_GROUPS}
