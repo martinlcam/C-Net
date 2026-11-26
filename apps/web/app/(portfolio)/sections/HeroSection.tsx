@@ -111,15 +111,14 @@ export function HeroSection() {
             >
               <Text color="cyan">Futurity</Text>
             </a>
-            , an international AI startup, based in <Text color="indigo">Vancouver, Canada</Text>. I
-            lead the engineering team and work directly with enterprise clients to deploy on-premise
-            AI systems, integrations, and custom plugins that support real operational workflows.
+            , the AI workflow platform, based in <Text color="indigo">Vancouver, Canada</Text>. I
+            work with enterprise clients to deploy on-premise AI workflows and build connectors for
+            the legacy systems they already run.
           </p>
           <p className={styles.bio}>
-            My role is interdisciplinary. Alongside engineering, I’m client-facing and lead meetings
-            with partners like HPE, Synnex Metrodata Indonesia, and ICT. In the code, I work in
-            TypeScript, React, Next.js, and Tailwind, with Express, Drizzle, PostgreSQL, and Docker
-            behind them.
+            I split my time between engineering and clients, leading meetings with partners like
+            HPE, Synnex Metrodata Indonesia, and ICT. In the code, I work in TypeScript, React,
+            Next.js, and Tailwind, with Express, Drizzle, PostgreSQL, and Docker behind them.
           </p>
         </div>
         <div className={`${styles.box} ${styles.mid}`} aria-hidden="true">
@@ -139,9 +138,7 @@ export function HeroSection() {
           </div>
         </div>
         <div className={`${styles.box} ${styles.rail3}`} aria-hidden="true" />
-        <div className={`${styles.box} ${styles.cap}`}>
-          <p className={`${styles.caption} ${styles.ctaCaption}`}>Projects / Contact / Work</p>
-        </div>
+        <div className={`${styles.box} ${styles.cap}`} aria-hidden="true" />
 
         {/* bottom row: four boxes */}
         <div className={`${styles.box} ${styles.b1}`}>

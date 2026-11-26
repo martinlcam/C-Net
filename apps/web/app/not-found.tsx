@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <StatusPage
       code="404"
-      title="Nothing lives here"
+      title="Page not found"
       primary={{ label: "Back to martin.cam", href: "/" }}
       secondary={{ label: "Open the dashboard", href: "/cnet/dashboard" }}
     >
