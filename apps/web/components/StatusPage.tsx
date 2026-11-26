@@ -17,10 +17,10 @@ type Props = {
 }
 
 export const statusPrimary =
-  "flex h-14 w-full items-center justify-center rounded-2xl bg-gc-ink text-lg font-medium text-gc-paper outline-none transition-[background-color,box-shadow] duration-150 ease-snap hover:bg-gc-ink-soft focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
+  "flex h-14 w-full items-center justify-center rounded-lg bg-gc-ink text-lg font-medium text-gc-paper outline-none transition-[background-color,box-shadow] duration-150 ease-snap hover:bg-gc-ink-soft focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
 
 const statusSecondary =
-  "flex h-14 w-full items-center justify-center rounded-2xl border border-gc-surface-hover bg-gc-paper/70 text-lg text-gc-ink shadow-[0_1px_2px_rgb(0_0_0/0.05)] outline-none transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-ink focus-visible:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
+  "flex h-14 w-full items-center justify-center rounded-lg border border-gc-surface-hover bg-gc-paper/70 text-lg text-gc-ink shadow-[0_1px_2px_rgb(0_0_0/0.05)] outline-none transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-ink focus-visible:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
 
 /*
  * The one layout for pages where something went wrong (a failed sign-in, a

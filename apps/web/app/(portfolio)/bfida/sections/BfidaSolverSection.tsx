@@ -98,8 +98,8 @@ export function BfidaSolverSection() {
 
   return (
     <Sheet id="solver" rows="lg:grid-rows-[96px_auto]">
-      <SheetRails span="lg:row-span-2" box="violet" block="blue" />
-      <SheetTitle id="solver" title="Watch the algorithm" note="Step by step" index="03" />
+      <SheetRails span="lg:row-span-2" art="signal" />
+      <SheetTitle id="solver" title="Watch the algorithm" />
       <div className={`${cell} px-6 py-8 lg:col-start-2 lg:col-span-4 lg:row-start-2`}>
         <Reveal>
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-4">
@@ -119,8 +119,7 @@ export function BfidaSolverSection() {
             {kind === "english"
               ? " (Bergholt 1912, 31 jumps)."
               : " (35 jumps; the 37-hole European board has no center-to-center single-peg solution, so we demo a solvable variant)."}{" "}
-            Full BFIDA* on these boards won't run in a browser - this is the algorithm's shape, not
-            its literal compute.
+            Full BFIDA* on these boards won't run in a browser.
           </p>
 
           <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-start">
@@ -128,7 +127,7 @@ export function BfidaSolverSection() {
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   onClick={handlePlayPause}
-                  className="h-auto min-w-20 rounded-full bg-gc-ink px-5 py-2 text-sm font-medium text-gc-paper transition-colors duration-150 ease-snap hover:bg-gc-ink-soft"
+                  className="h-auto min-w-20 rounded-lg bg-gc-ink px-5 py-2 text-sm font-medium text-gc-paper transition-colors duration-150 ease-snap hover:bg-gc-ink-soft"
                 >
                   <Swap id={playing ? "pause" : isFinalStep ? "replay" : "play"}>
                     {playing ? "Pause" : isFinalStep ? "Replay" : "Play"}
@@ -137,21 +136,21 @@ export function BfidaSolverSection() {
                 <Button
                   onClick={() => handleStep(-1)}
                   variant="outline"
-                  className="h-auto rounded-full border-gc-surface-hover px-4 py-2 text-sm font-medium text-gc-ink transition-[border-color,background-color] duration-150 ease-snap hover:border-gc-ink hover:bg-gc-paper"
+                  className="h-auto rounded-lg border-gc-surface-hover px-4 py-2 text-sm font-medium text-gc-ink transition-[border-color,background-color] duration-150 ease-snap hover:border-gc-ink hover:bg-gc-paper"
                 >
                   ‹ Step
                 </Button>
                 <Button
                   onClick={() => handleStep(1)}
                   variant="outline"
-                  className="h-auto rounded-full border-gc-surface-hover px-4 py-2 text-sm font-medium text-gc-ink transition-[border-color,background-color] duration-150 ease-snap hover:border-gc-ink hover:bg-gc-paper"
+                  className="h-auto rounded-lg border-gc-surface-hover px-4 py-2 text-sm font-medium text-gc-ink transition-[border-color,background-color] duration-150 ease-snap hover:border-gc-ink hover:bg-gc-paper"
                 >
                   Step ›
                 </Button>
                 <Button
                   onClick={handleReset}
                   variant="outline"
-                  className="h-auto rounded-full border-gc-surface-hover px-4 py-2 text-sm font-medium text-gc-ink transition-[border-color,background-color] duration-150 ease-snap hover:border-gc-ink hover:bg-gc-paper"
+                  className="h-auto rounded-lg border-gc-surface-hover px-4 py-2 text-sm font-medium text-gc-ink transition-[border-color,background-color] duration-150 ease-snap hover:border-gc-ink hover:bg-gc-paper"
                 >
                   Reset
                 </Button>
@@ -171,7 +170,7 @@ export function BfidaSolverSection() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-gc-surface-hover bg-gc-surface/60 p-4 sm:p-6 md:p-8">
+              <div className="rounded-lg border border-gc-surface-hover bg-gc-surface/60 p-4 sm:p-6 md:p-8">
                 <PegBoard
                   board={board}
                   mode="replay"
@@ -190,7 +189,7 @@ export function BfidaSolverSection() {
                 </span>
               </div>
 
-              <div className="rounded-xl border border-gc-surface-hover bg-gc-surface/60 p-4">
+              <div className="rounded-lg border border-gc-surface-hover bg-gc-surface/60 p-4">
                 <p className={`${caption} mb-2`}>Considered jumps</p>
                 <div className="flex flex-wrap gap-2">
                   {(currentStep.alternatives ?? []).map((alt, i) => {

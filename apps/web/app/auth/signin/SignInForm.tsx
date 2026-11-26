@@ -18,7 +18,7 @@ type Props = {
 type Point = { x: number; y: number }
 
 const field =
-  "h-14 w-full rounded-2xl border border-gc-surface-hover bg-gc-paper/70 px-5 text-lg text-gc-ink shadow-[0_1px_2px_rgb(0_0_0/0.05)] outline-none transition-[border-color,box-shadow] duration-150 ease-snap placeholder:text-gc-faint focus:border-gc-ink focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
+  "h-14 w-full rounded-lg border border-gc-surface-hover bg-gc-paper/70 px-5 text-lg text-gc-ink shadow-[0_1px_2px_rgb(0_0_0/0.05)] outline-none transition-[border-color,box-shadow] duration-150 ease-snap placeholder:text-gc-faint focus:border-gc-ink focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
 
 /* roughly where the caret sits in a field, so the blob can watch you type */
 function caretOf(input: HTMLInputElement): Point {
@@ -106,7 +106,7 @@ export function SignInForm({ callbackUrl, turnedAway }: Props) {
           </PasswordToggleField.Root>
         </Form.Field>
 
-        <Form.Submit className="mt-1 h-14 w-full rounded-2xl bg-gc-ink text-lg font-medium text-gc-paper outline-none transition-[background-color,box-shadow] duration-150 ease-snap hover:bg-gc-ink-soft focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]">
+        <Form.Submit className="mt-1 h-14 w-full rounded-lg bg-gc-ink text-lg font-medium text-gc-paper outline-none transition-[background-color,box-shadow] duration-150 ease-snap hover:bg-gc-ink-soft focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]">
           Sign in
         </Form.Submit>
 
@@ -127,7 +127,7 @@ export function SignInForm({ callbackUrl, turnedAway }: Props) {
           setLeaving(true)
           signIn("google", { callbackUrl }).catch(() => setLeaving(false))
         }}
-        className="mt-2 flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-gc-surface-hover bg-gc-paper/70 text-lg text-gc-ink shadow-[0_1px_2px_rgb(0_0_0/0.05)] outline-none transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-ink focus-visible:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
+        className="mt-2 flex h-14 w-full items-center justify-center gap-3 rounded-lg border border-gc-surface-hover bg-gc-paper/70 text-lg text-gc-ink shadow-[0_1px_2px_rgb(0_0_0/0.05)] outline-none transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-ink focus-visible:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
       >
         <svg className="size-5" viewBox="0 0 24 24" aria-hidden="true">
           <path

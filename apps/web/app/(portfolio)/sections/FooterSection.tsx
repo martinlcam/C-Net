@@ -8,7 +8,7 @@ const links = [
 ]
 
 const link =
-  "rounded-full px-3 py-1.5 text-sm text-gc-faint outline-none transition-colors duration-150 ease-snap hover:bg-gc-surface hover:text-gc-ink focus-visible:bg-gc-surface focus-visible:text-gc-ink"
+  "rounded-lg px-3 py-1.5 text-sm text-gc-faint outline-none transition-colors duration-150 ease-snap hover:bg-gc-surface hover:text-gc-ink focus-visible:bg-gc-surface focus-visible:text-gc-ink"
 
 /* padded in by the sheet's 6% rail, so it lines up with the columns above */
 export function FooterSection() {

@@ -20,7 +20,7 @@ function Package({ pkg }: { pkg: Attribution }) {
   const reduce = useReducedMotion()
 
   return (
-    <li className="rounded-xl border border-gc-surface-hover bg-gc-paper p-5 transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-bevel-light hover:shadow-[0_1px_3px_rgb(0_0_0/0.06)]">
+    <li className="rounded-lg border border-gc-surface-hover bg-gc-paper p-5 transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-bevel-light hover:shadow-[0_1px_3px_rgb(0_0_0/0.06)]">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="font-mono text-sm font-medium text-gc-ink">
           {pkg.repository ? (
@@ -52,7 +52,7 @@ function Package({ pkg }: { pkg: Attribution }) {
             type="button"
             onClick={() => setOpen((value) => !value)}
             aria-expanded={open}
-            className="mt-3 flex items-center gap-1 rounded-full text-xs text-gc-faint outline-none transition-colors duration-150 ease-snap hover:text-gc-ink focus-visible:text-gc-ink"
+            className="mt-3 flex items-center gap-1 rounded-lg text-xs text-gc-faint outline-none transition-colors duration-150 ease-snap hover:text-gc-ink focus-visible:text-gc-ink"
           >
             License
             <ChevronDown
@@ -103,7 +103,7 @@ export function AttributionsList({ attributions }: { attributions: Attribution[]
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Filter by name or license"
-            className="h-12 w-full rounded-2xl border border-gc-surface-hover bg-gc-surface/60 pr-4 pl-11 text-base text-gc-ink outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-snap placeholder:text-gc-faint focus:border-gc-ink focus:bg-gc-paper focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
+            className="h-12 w-full rounded-lg border border-gc-surface-hover bg-gc-surface/60 pr-4 pl-11 text-base text-gc-ink outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-snap placeholder:text-gc-faint focus:border-gc-ink focus:bg-gc-paper focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
           />
         </label>
         <output className="text-sm tabular-nums text-gc-faint">

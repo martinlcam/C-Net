@@ -74,7 +74,7 @@ const projects: Project[] = [
 ]
 
 const pill =
-  "group/pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-medium outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
+  "group/pill inline-flex h-10 items-center gap-1.5 rounded-lg px-4 text-sm font-medium outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
 const arrow =
   "size-4 transition-transform duration-150 ease-snap group-hover/pill:translate-x-0.5 group-hover/pill:-translate-y-0.5"
 
@@ -116,7 +116,7 @@ export function ProjectsSection() {
             <div
               role="img"
               aria-label={project.picture}
-              className="mb-6 h-44 overflow-hidden rounded-xl bg-gc-surface transition-transform duration-150 ease-snap group-hover:-translate-y-1"
+              className="mb-6 h-44 overflow-hidden rounded-lg bg-gc-surface transition-transform duration-150 ease-snap group-hover:-translate-y-1"
             >
               {project.visual}
             </div>

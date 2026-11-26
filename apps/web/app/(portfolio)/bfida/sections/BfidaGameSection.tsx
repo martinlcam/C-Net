@@ -95,8 +95,8 @@ export function BfidaGameSection({ onScoreRecorded }: BfidaGameSectionProps) {
 
   return (
     <Sheet id="play" rows="lg:grid-rows-[96px_auto]">
-      <SheetRails span="lg:row-span-2" box="green" block="violet" />
-      <SheetTitle id="play" title="Play it" note="Click a marble, then a hole" index="01" />
+      <SheetRails span="lg:row-span-2" art="notch" />
+      <SheetTitle id="play" title="Play it" />
       <div className={`${cell} px-6 py-8 lg:col-start-2 lg:col-span-4 lg:row-start-2`}>
         <Reveal>
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8">
@@ -111,7 +111,7 @@ export function BfidaGameSection({ onScoreRecorded }: BfidaGameSectionProps) {
 
           <div className="grid md:grid-cols-[1fr_minmax(220px,280px)] gap-8 md:gap-12 items-start">
             <div className="flex flex-col gap-4">
-              <div className="rounded-xl border border-gc-surface-hover bg-gc-surface/60 p-4 sm:p-6 md:p-8">
+              <div className="rounded-lg border border-gc-surface-hover bg-gc-surface/60 p-4 sm:p-6 md:p-8">
                 <PegBoard
                   board={board}
                   mode="play"
@@ -133,14 +133,14 @@ export function BfidaGameSection({ onScoreRecorded }: BfidaGameSectionProps) {
             </div>
 
             <div className="flex flex-col gap-4">
-              <div className="rounded-xl border border-gc-surface-hover bg-gc-surface/60 p-5">
+              <div className="rounded-lg border border-gc-surface-hover bg-gc-surface/60 p-5">
                 <p className={`${caption} mb-2`}>Pegs remaining</p>
                 <p className="text-5xl font-bold font-mono leading-none mb-1">
                   <Swap id={String(pegs)}>{pegs}</Swap>
                 </p>
                 <p className="text-xs text-gc-faint">started with {startingPegs}</p>
               </div>
-              <div className="rounded-xl border border-gc-surface-hover bg-gc-surface/60 p-5">
+              <div className="rounded-lg border border-gc-surface-hover bg-gc-surface/60 p-5">
                 <p className={`${caption} mb-2`}>Time</p>
                 <p className="text-3xl font-bold font-mono leading-none tabular-nums">
                   {formatTime(elapsedMs)}
@@ -150,13 +150,13 @@ export function BfidaGameSection({ onScoreRecorded }: BfidaGameSectionProps) {
               <Button
                 onClick={handleReset}
                 variant="outline"
-                className="h-auto w-full rounded-2xl border-gc-surface-hover py-3 text-base font-medium text-gc-ink transition-[border-color] duration-150 ease-snap hover:border-gc-ink hover:bg-gc-paper"
+                className="h-auto w-full rounded-lg border-gc-surface-hover py-3 text-base font-medium text-gc-ink transition-[border-color] duration-150 ease-snap hover:border-gc-ink hover:bg-gc-paper"
               >
                 Reset board
               </Button>
 
               {won && (
-                <div className="rounded-xl bg-gc-green/25 p-4">
+                <div className="rounded-lg bg-gc-green/25 p-4">
                   <p className="text-sm font-semibold text-gc-ink">1 peg remaining - optimal!</p>
                   <p className="text-xs text-gc-ink-soft mt-1">
                     You matched the minimum. Try the other board.
@@ -165,7 +165,7 @@ export function BfidaGameSection({ onScoreRecorded }: BfidaGameSectionProps) {
               )}
 
               {stuck && !won && (
-                <div className="rounded-xl bg-gc-surface p-4">
+                <div className="rounded-lg bg-gc-surface p-4">
                   <p className="text-sm font-semibold text-gc-ink">
                     No more moves - {pegs} pegs left.
                   </p>

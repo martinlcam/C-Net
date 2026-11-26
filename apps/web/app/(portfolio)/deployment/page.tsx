@@ -22,8 +22,7 @@ export default function DeploymentWriteupPage() {
         back={{ href: "/", label: "Back" }}
         byline="Martin / June 2026"
         title="How C-Net actually runs: Proxmox, Bun, and a Cloudflare tunnel"
-        box="blue"
-        block="green"
+        art="draft"
       >
         <Prose>
           <p>
@@ -409,7 +408,7 @@ export default function DeploymentWriteupPage() {
         <div className="mt-16 border-t border-gc-surface-hover pt-8">
           <Link
             href="/"
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-gc-ink px-4 text-sm font-medium text-gc-paper outline-none transition-[background-color,box-shadow] duration-150 ease-snap hover:bg-gc-ink-soft focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-gc-ink px-4 text-sm font-medium text-gc-paper outline-none transition-[background-color,box-shadow] duration-150 ease-snap hover:bg-gc-ink-soft focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
           >
             ← Home
           </Link>
@@ -439,7 +438,7 @@ function H2({ children }: { children: React.ReactNode }) {
 
 function CodeBlock({ code, label }: { code: string; label?: string }) {
   return (
-    <div className="my-6 overflow-hidden rounded-xl border border-gc-surface-hover bg-[#1e1e1e] font-mono text-sm">
+    <div className="my-6 overflow-hidden rounded-lg border border-gc-surface-hover bg-[#1e1e1e] font-mono text-sm">
       {label ? (
         <div className="px-4 pt-3 pb-1 text-[10px] uppercase tracking-[0.18em] text-gray-500">
           {label}

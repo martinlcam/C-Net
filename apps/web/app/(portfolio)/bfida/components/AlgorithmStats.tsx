@@ -9,7 +9,7 @@ type AlgorithmStatsProps = {
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="flex flex-col gap-1 p-3 rounded-xl border border-gc-surface-hover bg-gc-surface/60">
+    <div className="flex flex-col gap-1 p-3 rounded-lg border border-gc-surface-hover bg-gc-surface/60">
       <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-gc-muted">
         {label}
       </span>
