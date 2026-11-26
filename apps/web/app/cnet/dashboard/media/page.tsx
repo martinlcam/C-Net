@@ -57,7 +57,7 @@ function EmptyNote({ children }: { children: ReactNode }) {
       variants={viewVariants}
       initial="hidden"
       animate="show"
-      className="text-neutral-60 text-sm"
+      className="text-gc-faint text-sm"
     >
       {children}
     </motion.p>
@@ -177,7 +177,7 @@ function TvView({
           animate="show"
           className="space-y-2"
         >
-          <h2 className="font-semibold text-lg text-neutral-90">Continue Watching</h2>
+          <h2 className="font-semibold text-lg text-gc-ink">Continue Watching</h2>
           <div className="flex gap-3 overflow-x-auto pt-1 pb-2">
             {continuing.map((ep, i) => (
               <EpisodeCard key={ep.id} episode={ep} index={i} onPlay={onPlayEpisode} />
@@ -241,7 +241,7 @@ export default function MediaPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h1 className="font-bold text-2xl text-neutral-90">Media</h1>
+            <h1 className="font-bold text-2xl text-gc-ink">Media</h1>
             <div className="flex gap-1">
               {TABS.map((t) => (
                 <button
@@ -249,17 +249,17 @@ export default function MediaPage() {
                   type="button"
                   onClick={() => setTab(t.id)}
                   aria-pressed={tab === t.id}
-                  className={`relative rounded-md px-3 py-1 font-medium text-sm transition-colors ${
+                  className={`relative rounded-lg px-3 py-1 font-medium text-sm transition-colors duration-150 ease-snap ${
                     tab === t.id
-                      ? "text-white"
-                      : "bg-neutral-10 text-neutral-70 hover:bg-neutral-30"
+                      ? "text-gc-paper"
+                      : "bg-gc-surface text-gc-ink-soft hover:bg-gc-surface-hover"
                   }`}
                 >
                   {tab === t.id ? (
                     <motion.span
                       layoutId="media-tab-pill"
                       transition={spring}
-                      className="absolute inset-0 rounded-md bg-neutral-90"
+                      className="absolute inset-0 rounded-lg bg-gc-ink"
                     />
                   ) : null}
                   <span className="relative z-10">{t.label}</span>
@@ -269,13 +269,13 @@ export default function MediaPage() {
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">
-              <Search className="-translate-y-1/2 absolute top-1/2 left-2 h-4 w-4 text-neutral-60" />
+              <Search className="-translate-y-1/2 absolute top-1/2 left-2 h-4 w-4 text-gc-faint" />
               <input
                 id={searchId}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`Search ${tab === "movies" ? "movies" : "shows"}…`}
-                className="w-48 rounded-md border border-neutral-30 bg-white py-2 pr-2 pl-8 text-sm outline-none transition-colors focus:border-neutral-60 sm:w-64"
+                className="w-48 rounded-lg border border-gc-surface-hover bg-gc-paper py-2 pr-2 pl-8 text-sm outline-none transition-colors duration-150 ease-snap focus:border-gc-faint sm:w-64"
               />
             </div>
             <Button onClick={() => setRequesting(true)} className="gap-1">

@@ -49,23 +49,23 @@ export function FolderPickerDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap text-neutral-70 text-sm">
+        <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap text-gc-ink-soft text-sm">
           {crumbs.map((b, i) => (
             <span key={b.directoryId ?? "root"} className="flex shrink-0 items-center gap-1">
               {i > 0 && <ChevronRight className="h-3 w-3" />}
               <button
                 type="button"
                 onClick={() => setDirId(b.directoryId)}
-                className="py-1 hover:text-neutral-100 hover:underline"
+                className="py-1 hover:text-gc-ink hover:underline"
               >
                 {b.label}
               </button>
             </span>
           ))}
         </div>
-        <div className="max-h-72 overflow-y-auto rounded-md border border-neutral-30">
+        <div className="max-h-72 overflow-y-auto rounded-lg border border-gc-surface-hover">
           {listing.isPending ? (
-            <div className="flex items-center justify-center py-8 text-neutral-60">
+            <div className="flex items-center justify-center py-8 text-gc-faint">
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
           ) : listing.data && listing.data.directories.length > 0 ? (
@@ -74,15 +74,15 @@ export function FolderPickerDialog({
                 key={d.id}
                 type="button"
                 onClick={() => setDirId(d.id)}
-                className="flex w-full items-center gap-2 border-neutral-10 border-b px-3 py-2 text-left text-sm last:border-b-0 hover:bg-neutral-10"
+                className="flex w-full items-center gap-2 border-gc-surface border-b px-3 py-2 text-left text-sm last:border-b-0 hover:bg-gc-surface"
               >
-                <Folder className="h-4 w-4 shrink-0 text-neutral-70" />
+                <Folder className="h-4 w-4 shrink-0 text-gc-ink-soft" />
                 <span className="min-w-0 flex-1 truncate">{d.name}</span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-neutral-50" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-gc-faint" />
               </button>
             ))
           ) : (
-            <p className="px-3 py-6 text-center text-neutral-60 text-sm">No folders in here</p>
+            <p className="px-3 py-6 text-center text-gc-faint text-sm">No folders in here</p>
           )}
         </div>
         <DialogFooter>

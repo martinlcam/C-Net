@@ -407,7 +407,7 @@ export function PanoramaToolbar({
   className?: string
 }) {
   const button =
-    "flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition-colors hover:bg-black/75"
+    "flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition-colors duration-150 ease-snap hover:bg-black/75"
   return (
     <div className={`flex items-center gap-2 ${className ?? ""}`}>
       {gyroSupported ? (

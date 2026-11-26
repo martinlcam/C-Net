@@ -68,10 +68,10 @@ function SelectBox({
         e.stopPropagation()
         onToggle(file, e)
       }}
-      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-[opacity,background-color,border-color] ${
+      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition-[opacity,background-color,border-color] ${
         selected
-          ? "border-neutral-90 bg-neutral-90 text-white opacity-100"
-          : "border-neutral-50 bg-white/90 text-transparent opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          ? "border-gc-ink bg-gc-ink text-gc-paper opacity-100"
+          : "border-gc-faint bg-gc-paper/90 text-transparent opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
       } ${className ?? ""}`}
     >
       <Check className="h-4 w-4" strokeWidth={3} />
@@ -102,9 +102,9 @@ const FolderGridCard = memo(function FolderGridCard({
     <div
       data-drop-dir={dir.id}
       onContextMenu={(e) => onContext({ kind: "folder", dir }, e)}
-      className="flex items-center gap-3 rounded-xl border border-neutral-30 bg-white px-4 py-3 hover:border-neutral-50 hover:shadow-sm data-[drop-active]:border-neutral-90 data-[drop-active]:bg-neutral-10 data-[drop-active]:shadow-[0_0_0_2px_rgb(23_23_23)]"
+      className="flex items-center gap-3 rounded-lg border border-gc-surface-hover bg-gc-paper px-4 py-3 hover:border-gc-faint hover:shadow-sm data-[drop-active]:border-gc-ink data-[drop-active]:bg-gc-surface data-[drop-active]:shadow-[0_0_0_2px_rgb(23_23_23)]"
     >
-      <Folder className="h-6 w-6 shrink-0 text-neutral-70" />
+      <Folder className="h-6 w-6 shrink-0 text-gc-ink-soft" />
       {renaming ? (
         <InlineNameEdit
           initial={dir.name}
@@ -118,7 +118,7 @@ const FolderGridCard = memo(function FolderGridCard({
         <button
           type="button"
           onClick={() => actions.onOpen(dir)}
-          className="min-w-0 flex-1 truncate text-left font-medium text-neutral-100 text-sm"
+          className="min-w-0 flex-1 truncate text-left font-medium text-gc-ink text-sm"
         >
           {dir.name}
         </button>
@@ -146,9 +146,9 @@ const FolderListRow = memo(function FolderListRow({
     <div
       data-drop-dir={dir.id}
       onContextMenu={(e) => onContext({ kind: "folder", dir }, e)}
-      className="flex items-center gap-3 px-4 py-2.5 hover:bg-neutral-10 data-[drop-active]:bg-neutral-30"
+      className="flex items-center gap-3 px-4 py-2.5 hover:bg-gc-surface data-[drop-active]:bg-gc-surface-hover"
     >
-      <Folder className="h-5 w-5 shrink-0 text-neutral-70" />
+      <Folder className="h-5 w-5 shrink-0 text-gc-ink-soft" />
       {renaming ? (
         <InlineNameEdit
           initial={dir.name}
@@ -163,7 +163,7 @@ const FolderListRow = memo(function FolderListRow({
         <button
           type="button"
           onClick={() => actions.onOpen(dir)}
-          className="min-w-0 flex-1 truncate text-left font-medium text-neutral-100 text-sm"
+          className="min-w-0 flex-1 truncate text-left font-medium text-gc-ink text-sm"
         >
           {dir.name}
         </button>
@@ -195,10 +195,10 @@ const FileGridCard = memo(function FileGridCard({
       data-file-id={file.id}
       data-selected={selected || undefined}
       onContextMenu={(e) => events.onContext({ kind: "file", file }, e)}
-      className={`group relative overflow-hidden rounded-xl border bg-white transition-[border-color,box-shadow] ${CARD_VIS} ${
+      className={`group relative overflow-hidden rounded-lg border bg-gc-paper transition-[border-color,box-shadow] ${CARD_VIS} ${
         selected
-          ? "border-neutral-90 shadow-[0_0_0_2px_rgb(23_23_23)]"
-          : "border-neutral-30 hover:border-neutral-50 hover:shadow-sm"
+          ? "border-gc-ink shadow-[0_0_0_2px_rgb(23_23_23)]"
+          : "border-gc-surface-hover hover:border-gc-faint hover:shadow-sm"
       }`}
     >
       {stripe ? <div className="h-1 w-full" style={{ backgroundColor: stripe }} /> : null}
@@ -217,7 +217,7 @@ const FileGridCard = memo(function FileGridCard({
           <button
             type="button"
             onClick={(e) => events.onPrimary(file, e)}
-            className="min-w-0 flex-1 truncate text-left font-medium text-neutral-100 text-xs hover:underline sm:text-sm"
+            className="min-w-0 flex-1 truncate text-left font-medium text-gc-ink text-xs hover:underline sm:text-sm"
             title={file.filename}
           >
             {file.filename}
@@ -229,12 +229,12 @@ const FileGridCard = memo(function FileGridCard({
       <button
         type="button"
         onClick={(e) => events.onPrimary(file, e)}
-        className="block aspect-square w-full cursor-pointer border-neutral-20 border-t bg-neutral-10 sm:aspect-[4/3]"
+        className="block aspect-square w-full cursor-pointer border-gc-surface-hover border-t bg-gc-surface sm:aspect-[4/3]"
         title={`Preview ${file.filename}`}
       >
         <FileThumb file={file} />
       </button>
-      <div className="flex items-center gap-1.5 px-2 py-1.5 text-neutral-60 text-xs sm:px-3">
+      <div className="flex items-center gap-1.5 px-2 py-1.5 text-gc-faint text-xs sm:px-3">
         <StarMark file={file} />
         {formatBytes(file.size)}
       </div>
@@ -265,7 +265,7 @@ const FileListRow = memo(function FileListRow({
       data-selected={selected || undefined}
       onContextMenu={(e) => events.onContext({ kind: "file", file }, e)}
       className={`group flex items-center gap-3 px-3 py-2.5 ${ROW_VIS} ${
-        selected ? "bg-neutral-10" : "hover:bg-neutral-10"
+        selected ? "bg-gc-surface" : "hover:bg-gc-surface"
       }`}
       style={stripe ? { boxShadow: `inset 3px 0 0 0 ${stripe}` } : undefined}
     >
@@ -273,7 +273,7 @@ const FileListRow = memo(function FileListRow({
       <button
         type="button"
         onClick={(e) => events.onPrimary(file, e)}
-        className="h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-md border border-neutral-20 bg-neutral-10 sm:h-10 sm:w-10"
+        className="h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-gc-surface-hover bg-gc-surface sm:h-10 sm:w-10"
         title={`Preview ${file.filename}`}
       >
         <FileThumb file={file} />
@@ -294,12 +294,12 @@ const FileListRow = memo(function FileListRow({
             <button
               type="button"
               onClick={(e) => events.onPrimary(file, e)}
-              className="block max-w-full truncate text-left font-medium text-neutral-100 text-sm hover:underline"
+              className="block max-w-full truncate text-left font-medium text-gc-ink text-sm hover:underline"
               title={file.filename}
             >
               {file.filename}
             </button>
-            <div className="flex items-center gap-1.5 text-neutral-60 text-xs">
+            <div className="flex items-center gap-1.5 text-gc-faint text-xs">
               <StarMark file={file} />
               {formatBytes(file.size)}
             </div>
@@ -437,7 +437,7 @@ export function FileGrid(props: Props) {
 
   if (directories.length === 0 && files.length === 0) {
     return (
-      <div className="py-16 text-center text-neutral-60">{props.empty ?? "Nothing here yet"}</div>
+      <div className="py-16 text-center text-gc-faint">{props.empty ?? "Nothing here yet"}</div>
     )
   }
 
@@ -759,7 +759,7 @@ function Listing({
       {ghost ? (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-50 max-w-xs truncate rounded-lg bg-neutral-90 px-3 py-1.5 text-sm text-white shadow-xl"
+          className="pointer-events-none fixed z-50 max-w-xs truncate rounded-lg bg-gc-ink px-3 py-1.5 text-sm text-gc-paper shadow-xl"
           style={{ left: ghost.x + 14, top: ghost.y + 14 }}
         >
           {ghost.label}
@@ -768,7 +768,7 @@ function Listing({
       {band ? (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-30 rounded-sm border border-neutral-90/70 bg-neutral-90/10"
+          className="pointer-events-none fixed z-30 rounded-sm border border-gc-ink/70 bg-gc-ink/10"
           style={{
             left: band.left,
             top: band.top,
@@ -779,11 +779,11 @@ function Listing({
       ) : null}
       {directories.length > 0 && folderActions ? (
         <div>
-          <p className="mb-2 font-semibold text-neutral-60 text-xs uppercase tracking-wide">
+          <p className="mb-2 font-semibold text-gc-faint text-xs uppercase tracking-wide">
             Folders
           </p>
           {isList ? (
-            <div className="overflow-hidden rounded-xl border border-neutral-30 bg-white divide-y divide-neutral-30">
+            <div className="overflow-hidden rounded-lg border border-gc-surface-hover bg-gc-paper divide-y divide-gc-surface-hover">
               {directories.map((d) => (
                 <FolderListRow
                   key={d.id}
@@ -814,12 +814,12 @@ function Listing({
       {files.length > 0 ? (
         <div>
           {directories.length > 0 && folderActions ? (
-            <p className="mb-2 font-semibold text-neutral-60 text-xs uppercase tracking-wide">
+            <p className="mb-2 font-semibold text-gc-faint text-xs uppercase tracking-wide">
               Files
             </p>
           ) : null}
           {isList ? (
-            <div className="overflow-hidden rounded-xl border border-neutral-30 bg-white divide-y divide-neutral-30">
+            <div className="overflow-hidden rounded-lg border border-gc-surface-hover bg-gc-paper divide-y divide-gc-surface-hover">
               {files.map((f) => (
                 <FileListRow
                   key={f.id}

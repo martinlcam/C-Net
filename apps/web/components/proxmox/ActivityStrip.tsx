@@ -20,12 +20,12 @@ function Mark({ state, still }: { state: ActivityItem["state"]; still: boolean }
         {!still ? (
           <motion.span
             aria-hidden
-            className="absolute inset-0 rounded-full bg-primary-purple-60"
+            className="absolute inset-0 rounded-full bg-gc-ink"
             animate={{ scale: [1, 2.2, 1], opacity: [0.5, 0, 0.5] }}
             transition={{ duration: 1.4, repeat: Number.POSITIVE_INFINITY, ease: "easeOut" }}
           />
         ) : null}
-        <span aria-hidden className="relative h-2 w-2 rounded-full bg-primary-purple-60" />
+        <span aria-hidden className="relative h-2 w-2 rounded-full bg-gc-ink" />
       </span>
     )
   }
@@ -35,7 +35,7 @@ function Mark({ state, still }: { state: ActivityItem["state"]; still: boolean }
   return (
     <span
       aria-hidden
-      className={`h-2 w-2 rounded-full ${state === "ok" ? "bg-accent-green-60" : "bg-neutral-40"}`}
+      className={`h-2 w-2 rounded-full ${state === "ok" ? "bg-accent-green-60" : "bg-gc-bevel-light"}`}
     />
   )
 }
@@ -45,7 +45,7 @@ export function ActivityStrip({ items, now }: { items: ActivityItem[]; now: numb
   const still = useReducedMotion()
   if (items.length === 0) return null
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-1.5 px-6 pb-3 text-neutral-70 text-sm">
+    <ul className="flex flex-wrap gap-x-5 gap-y-1.5 px-6 pb-3 text-gc-ink-soft text-sm">
       <AnimatePresence initial={false}>
         {items.map((item) => (
           <motion.li
@@ -57,10 +57,10 @@ export function ActivityStrip({ items, now }: { items: ActivityItem[]; now: numb
             className="flex items-center gap-2 tabular-nums"
           >
             <Mark state={item.state} still={Boolean(still)} />
-            <span className={item.state === "failed" ? "text-accent-red-70" : "text-neutral-100"}>
+            <span className={item.state === "failed" ? "text-accent-red-70" : "text-gc-ink"}>
               {item.text}
             </span>
-            <span className="text-neutral-50">
+            <span className="text-gc-faint">
               {item.state === "running" ? "now" : ago(item.ts, now)}
             </span>
           </motion.li>

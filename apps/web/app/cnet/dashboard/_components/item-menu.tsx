@@ -113,7 +113,7 @@ export function ItemMenuButton({ target }: { target: MenuTarget }) {
         open(target, { x: r.left, y: r.bottom })
       }}
     >
-      <MoreVertical className="h-4 w-4 text-neutral-60" />
+      <MoreVertical className="h-4 w-4 text-gc-faint" />
     </Button>
   )
 }
@@ -350,7 +350,7 @@ function DesktopMenu({
           className="w-52"
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
-          <DropdownMenuLabel className="truncate font-normal text-neutral-60 text-xs">
+          <DropdownMenuLabel className="truncate font-normal text-gc-faint text-xs">
             {menu.title}
           </DropdownMenuLabel>
           {menu.entries.map((e) => {
@@ -359,7 +359,7 @@ function DesktopMenu({
               const current = colorOf(e.files)
               return (
                 <div key="colors" className="flex items-center gap-1.5 px-2 py-1.5">
-                  <Palette className="h-4 w-4 text-neutral-70" />
+                  <Palette className="h-4 w-4 text-gc-ink-soft" />
                   {VAULT_COLORS.map((c) => (
                     <button
                       key={c.key}
@@ -370,7 +370,7 @@ function DesktopMenu({
                         setColor(e.files, current === c.key ? null : c.key)
                         onClose()
                       }}
-                      className={`h-4 w-4 rounded-full ${current === c.key ? "ring-2 ring-neutral-90 ring-offset-1" : ""}`}
+                      className={`h-4 w-4 rounded-full ${current === c.key ? "ring-2 ring-gc-ink ring-offset-1" : ""}`}
                       style={{ backgroundColor: c.hex }}
                     />
                   ))}
@@ -435,7 +435,7 @@ function MobileMenu({
     >
       {colorFiles ? (
         <div className="flex items-center gap-3 px-3 pt-2 pb-1">
-          <Palette className="h-5 w-5 text-neutral-70" />
+          <Palette className="h-5 w-5 text-gc-ink-soft" />
           <div className="flex items-center gap-3">
             {VAULT_COLORS.map((c) => {
               const current = colorOf(colorFiles)
@@ -451,7 +451,7 @@ function MobileMenu({
                     if (colorFiles.length === 1) handlers.fileActions.onColor(colorFiles[0], color)
                     else void handlers.fileActions.onBulk(colorFiles, { kind: "color", color })
                   }}
-                  className={`h-7 w-7 rounded-full ${current === c.key ? "ring-2 ring-neutral-90 ring-offset-1" : ""}`}
+                  className={`h-7 w-7 rounded-full ${current === c.key ? "ring-2 ring-gc-ink ring-offset-1" : ""}`}
                   style={{ backgroundColor: c.hex }}
                 />
               )

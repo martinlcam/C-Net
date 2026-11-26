@@ -42,42 +42,42 @@ function EpisodeRow({
     <motion.div
       variants={cardVariants}
       custom={index}
-      className="group flex items-center gap-1 border-neutral-10 border-b transition-colors hover:bg-neutral-10"
+      className="group flex items-center gap-1 border-gc-surface border-b transition-colors duration-150 ease-snap hover:bg-gc-surface"
     >
       <button
         type="button"
         onClick={() => onPlay(ep)}
-        className="flex min-w-0 flex-1 gap-3 p-2 text-left transition-transform active:scale-[0.99]"
+        className="flex min-w-0 flex-1 gap-3 p-2 text-left transition-transform duration-150 ease-snap active:scale-[0.99]"
       >
-        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded bg-neutral-10 sm:w-32">
+        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded bg-gc-surface sm:w-32">
           {ep.posterUrl ? <PosterImage src={ep.posterUrl} alt={ep.title} /> : null}
-          <span className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100">
-            <Play className="h-7 w-7 text-white" />
+          <span className="absolute inset-0 flex items-center justify-center bg-gc-ink/30 opacity-0 transition duration-150 ease-snap group-hover:opacity-100">
+            <Play className="h-7 w-7 text-gc-paper" />
           </span>
           {pct > 0 && pct < 100 ? (
-            <div className="absolute right-0 bottom-0 left-0 h-1 bg-black/50">
+            <div className="absolute right-0 bottom-0 left-0 h-1 bg-gc-ink/50">
               <div className="h-full bg-red-600" style={{ width: `${pct}%` }} />
             </div>
           ) : null}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <p className="truncate font-medium text-neutral-90 text-sm">
+            <p className="truncate font-medium text-gc-ink text-sm">
               {ep.episodeNumber != null ? `${ep.episodeNumber}. ` : ""}
               {ep.title}
               {ep.played ? <Check className="ml-1 inline h-3 w-3 text-green-600" /> : null}
             </p>
             {ep.runtimeMinutes ? (
-              <span className="shrink-0 text-neutral-60 text-xs">{ep.runtimeMinutes}m</span>
+              <span className="shrink-0 text-gc-faint text-xs">{ep.runtimeMinutes}m</span>
             ) : null}
           </div>
-          <p className="mt-0.5 line-clamp-2 text-neutral-60 text-xs">{ep.overview}</p>
+          <p className="mt-0.5 line-clamp-2 text-gc-faint text-xs">{ep.overview}</p>
         </div>
       </button>
       <DownloadButton
         itemIds={[ep.id]}
         label={`Download ${ep.title}`}
-        className="mr-1 shrink-0 rounded-full p-2 text-neutral-60 hover:bg-neutral-20 hover:text-neutral-90"
+        className="mr-1 shrink-0 rounded-full p-2 text-gc-faint hover:bg-gc-surface-hover hover:text-gc-ink"
       />
     </motion.div>
   )
@@ -129,50 +129,50 @@ export function SeriesModal({
       onClose={onClose}
       escapeEnabled={escapeEnabled}
       backdropClassName="items-center p-3 sm:p-8"
-      className="relative flex h-full max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl sm:h-auto sm:max-h-[88vh] sm:flex-row"
+      className="relative flex h-full max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-lg bg-gc-paper shadow-2xl sm:h-auto sm:max-h-[88vh] sm:flex-row"
     >
       {/* Left: artwork + description. Stacked on a phone it collapses to a compact
           header with its own close button, so the episode list gets the height. */}
-      <div className="shrink-0 bg-neutral-90 text-white sm:max-h-[88vh] sm:w-80 sm:overflow-y-auto">
+      <div className="shrink-0 bg-gc-ink text-gc-paper sm:max-h-[88vh] sm:w-80 sm:overflow-y-auto">
         <div className="flex gap-3 p-3 sm:hidden">
-          <div className="relative aspect-[2/3] w-16 shrink-0 overflow-hidden rounded bg-neutral-80">
+          <div className="relative aspect-[2/3] w-16 shrink-0 overflow-hidden rounded bg-gc-ink-soft">
             {art ? <PosterImage src={art} alt={series.title} tone="dark" /> : null}
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-semibold">{series.title}</h2>
             {meta.length > 0 ? (
-              <p className="mt-0.5 text-white/60 text-xs">{meta.join(" · ")}</p>
+              <p className="mt-0.5 text-gc-paper/60 text-xs">{meta.join(" · ")}</p>
             ) : null}
-            {airingText ? <p className="mt-0.5 text-white/80 text-xs">{airingText}</p> : null}
+            {airingText ? <p className="mt-0.5 text-gc-paper/80 text-xs">{airingText}</p> : null}
             {series.overview ? (
-              <p className="mt-1 line-clamp-2 text-white/70 text-xs">{series.overview}</p>
+              <p className="mt-1 line-clamp-2 text-gc-paper/70 text-xs">{series.overview}</p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="self-start rounded-full bg-white/10 p-1.5 text-white transition-colors hover:bg-white/20"
+            className="self-start rounded-full bg-gc-paper/10 p-1.5 text-gc-paper transition-colors duration-150 ease-snap hover:bg-gc-paper/20"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="hidden sm:block">
-          <div className="relative aspect-[2/3] w-full bg-neutral-80">
+          <div className="relative aspect-[2/3] w-full bg-gc-ink-soft">
             {art ? <PosterImage src={art} alt={series.title} tone="dark" /> : null}
           </div>
           <div className="p-4">
             <h2 className="font-semibold text-lg">{series.title}</h2>
             {meta.length > 0 ? (
-              <p className="mt-1 text-white/60 text-xs">{meta.join(" · ")}</p>
+              <p className="mt-1 text-gc-paper/60 text-xs">{meta.join(" · ")}</p>
             ) : null}
-            {airingText ? <p className="mt-1 text-white/80 text-xs">{airingText}</p> : null}
+            {airingText ? <p className="mt-1 text-gc-paper/80 text-xs">{airingText}</p> : null}
             {(series.genres?.length ?? 0) > 0 ? (
-              <p className="mt-2 text-white/70 text-xs">{series.genres.join(", ")}</p>
+              <p className="mt-2 text-gc-paper/70 text-xs">{series.genres.join(", ")}</p>
             ) : null}
             {series.overview ? (
-              <p className="mt-3 text-sm text-white/80 leading-relaxed">{series.overview}</p>
+              <p className="mt-3 text-sm text-gc-paper/80 leading-relaxed">{series.overview}</p>
             ) : null}
           </div>
         </div>
@@ -181,13 +181,13 @@ export function SeriesModal({
       {/* Right: season selector + scrollable episode list */}
       <div className="flex min-h-0 flex-1 flex-col p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h3 className="font-semibold text-neutral-90">Episodes</h3>
+          <h3 className="font-semibold text-gc-ink">Episodes</h3>
           <div className="flex items-center gap-2">
             {epList.length > 0 ? (
               <DownloadButton
                 itemIds={epList.map((e) => e.id)}
                 label={`Download all ${epList.length} episodes of this season`}
-                className="rounded-md border border-neutral-30 px-2.5 py-1.5 font-medium text-neutral-70 text-xs hover:bg-neutral-10 hover:text-neutral-90"
+                className="rounded-lg border border-gc-surface-hover px-2.5 py-1.5 font-medium text-gc-ink-soft text-xs hover:bg-gc-surface hover:text-gc-ink"
               >
                 <span className="hidden sm:inline">Download season</span>
               </DownloadButton>
@@ -199,7 +199,7 @@ export function SeriesModal({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="hidden rounded-full bg-neutral-20 p-1.5 text-neutral-70 transition-colors hover:bg-neutral-30 hover:text-neutral-90 sm:inline-flex"
+              className="hidden rounded-full bg-gc-surface-hover p-1.5 text-gc-ink-soft transition-colors duration-150 ease-snap hover:bg-gc-surface-hover hover:text-gc-ink sm:inline-flex"
             >
               <X className="h-5 w-5" />
             </button>
@@ -225,7 +225,7 @@ export function SeriesModal({
                 initial="hidden"
                 animate="show"
                 exit="exit"
-                className="py-4 text-center text-neutral-60 text-sm"
+                className="py-4 text-center text-gc-faint text-sm"
               >
                 No episodes available yet.
               </motion.p>

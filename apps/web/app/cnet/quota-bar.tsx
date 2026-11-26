@@ -1,6 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
+import { caption } from "./dashboard/_components/dash-page"
 import { formatBytes } from "./dashboard/_components/format"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
@@ -23,21 +24,21 @@ export function QuotaBar() {
   if (isLoading || isError || !data || data.quotaBytes === null) return null
 
   const pct = Math.min(100, Math.round((data.usageBytes / data.quotaBytes) * 100))
-  const barColor = pct >= 90 ? "bg-red-500" : pct >= 75 ? "bg-amber-500" : "bg-blue-500"
+  const barColor = pct >= 90 ? "bg-accent-red-60" : pct >= 75 ? "bg-gc-violet" : "bg-gc-blue"
 
   return (
-    <div className="mb-4 space-y-2 rounded-lg border border-neutral-30 bg-neutral-10 p-3">
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="font-medium text-neutral-90">{pct}% used</span>
-        <span className="text-neutral-60">{formatBytes(data.quotaBytes)}</span>
+    <div className="mb-4 rounded-lg bg-gc-paper px-4 py-3.5">
+      <div className="flex items-baseline justify-between">
+        <span className={caption}>Vault</span>
+        <span className="font-mono text-gc-ink text-xs tabular-nums">{pct}%</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-neutral-30">
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gc-surface-hover">
         <div
-          className={`h-full rounded-full transition-all ${barColor}`}
+          className={`h-full rounded-full transition-[width] duration-300 ease-snap ${barColor}`}
           style={{ width: `${pct}%` }}
         />
       </div>
-      <p className="text-neutral-60 text-xs">
+      <p className="mt-2 text-gc-faint text-xs">
         {formatBytes(data.usageBytes)} of {formatBytes(data.quotaBytes)}
       </p>
     </div>

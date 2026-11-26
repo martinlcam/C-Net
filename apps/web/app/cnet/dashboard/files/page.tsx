@@ -235,15 +235,15 @@ export default function FilesPage() {
       onDrop={onDrop}
     >
       {dropping ? (
-        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-xl border-2 border-neutral-90 border-dashed bg-[#faf6f1]/80 backdrop-blur-[2px]">
-          <div className="flex items-center gap-3 rounded-xl bg-neutral-90 px-5 py-3 text-white shadow-xl">
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-lg border-2 border-gc-ink border-dashed bg-gc-page/80 backdrop-blur-[2px]">
+          <div className="flex items-center gap-3 rounded-lg bg-gc-ink px-5 py-3 text-gc-paper shadow-xl">
             <Upload className="h-5 w-5" />
             <span className="font-medium text-sm">Drop to upload into “{hereLabel}”</span>
           </div>
         </div>
       ) : null}
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="font-bold text-2xl text-neutral-100 md:text-3xl">Files</h1>
+        <h1 className="font-bold text-2xl text-gc-ink md:text-3xl">Files</h1>
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1 sm:flex-none" onClick={newFolder}>
             <FolderPlus className="mr-2 h-4 w-4" />
@@ -295,13 +295,13 @@ export default function FilesPage() {
 
       <div className="relative mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
-          <Search className="-translate-y-1/2 absolute top-1/2 left-3 h-4 w-4 text-neutral-70" />
+          <Search className="-translate-y-1/2 absolute top-1/2 left-3 h-4 w-4 text-gc-ink-soft" />
           <input
             id={searchId}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search files..."
-            className="w-full rounded-md border border-neutral-30 bg-white py-2 pr-3 pl-9 text-sm outline-none focus:border-neutral-80"
+            className="w-full rounded-lg border border-gc-surface-hover bg-gc-paper py-2 pr-3 pl-9 text-sm outline-none focus:border-gc-ink-soft"
           />
         </div>
         <ViewModeToggle value={viewMode} onChange={setViewMode} />
@@ -309,7 +309,7 @@ export default function FilesPage() {
 
       {!searching && data ? (
         // A deep path scrolls sideways on a phone instead of wrapping into a block.
-        <div className="mb-4 flex items-center gap-1 overflow-x-auto whitespace-nowrap py-1 text-neutral-70 text-sm">
+        <div className="mb-4 flex items-center gap-1 overflow-x-auto whitespace-nowrap py-1 text-gc-ink-soft text-sm">
           {data.breadcrumbs.map((b, i) => (
             <span key={b.directoryId ?? "root"} className="flex shrink-0 items-center gap-1">
               {i > 0 && <ChevronRight className="h-3 w-3" />}
@@ -317,7 +317,7 @@ export default function FilesPage() {
                 type="button"
                 data-drop-dir={b.directoryId ?? "root"}
                 onClick={() => setDirId(b.directoryId)}
-                className="rounded px-1 py-1 hover:text-neutral-100 hover:underline data-[drop-active]:bg-neutral-90 data-[drop-active]:text-white"
+                className="rounded px-1 py-1 hover:text-gc-ink hover:underline data-[drop-active]:bg-gc-ink data-[drop-active]:text-gc-paper"
               >
                 {b.label}
               </button>
@@ -331,7 +331,7 @@ export default function FilesPage() {
           {error instanceof Error ? error.message : "Something went wrong"}
         </div>
       ) : loading ? (
-        <div className="py-16 text-center text-neutral-60">Loading…</div>
+        <div className="py-16 text-center text-gc-faint">Loading…</div>
       ) : (
         <FileGrid
           directories={directories}

@@ -43,16 +43,16 @@ export function Bay({ bay, status, live, selected, onSelect }: BayProps) {
       onClick={() => onSelect?.(bay)}
       aria-label={`Bay ${bay.bayIndex}: ${bay.occupied ? (bay.serial ?? "occupied") : "empty"} — ${status.label}`}
       className={[
-        "group relative flex h-24 flex-col justify-between rounded-md border p-2 text-left transition",
+        "group relative flex h-24 flex-col justify-between rounded-lg border p-2 text-left transition duration-150 ease-snap",
         tone.caddie,
         standby ? "opacity-60" : "",
         interactive ? "cursor-pointer hover:brightness-125" : "cursor-default",
-        selected ? "outline outline-2 outline-primary-purple-40" : "",
+        selected ? "outline outline-2 outline-gc-blue" : "",
       ].join(" ")}
     >
       {/* top row: bay number + activity (blink) + status LED */}
       <div className="flex items-center justify-between">
-        <span className="font-bd-mono text-[10px] text-neutral-50">#{bay.bayIndex}</span>
+        <span className="font-bd-mono text-[10px] text-gc-faint">#{bay.bayIndex}</span>
         <span className="flex items-center gap-1">
           {live?.ioActive ? (
             <span
@@ -68,23 +68,23 @@ export function Bay({ bay, status, live, selected, onSelect }: BayProps) {
       <div className="leading-tight">
         {bay.occupied ? (
           <>
-            <div className="font-bd-mono text-xs text-neutral-20">{shortSerial(bay.serial)}</div>
+            <div className="font-bd-mono text-xs text-gc-paper-dim">{shortSerial(bay.serial)}</div>
             <div className={`text-[10px] ${tone.text}`}>{standby ? "standby" : status.label}</div>
           </>
         ) : (
-          <div className="text-[10px] text-neutral-60">empty</div>
+          <div className="text-[10px] text-gc-faint">empty</div>
         )}
       </div>
 
       {/* bottom row: pool tag + size */}
-      <div className="flex items-center justify-between text-[9px] text-neutral-50">
+      <div className="flex items-center justify-between text-[9px] text-gc-faint">
         <span>{bay.pool ? (POOL_LABEL[bay.pool] ?? bay.pool) : bay.occupied ? "—" : ""}</span>
         <span>{sizeLabel(bay.sizeBytes)}</span>
       </div>
 
       {!bay.ledCapable && bay.occupied ? (
         <span
-          className="absolute right-1 top-5 text-[8px] text-neutral-60"
+          className="absolute right-1 top-5 text-[8px] text-gc-faint"
           title="No locate LED on this controller (AHCI)"
         >
           no-led

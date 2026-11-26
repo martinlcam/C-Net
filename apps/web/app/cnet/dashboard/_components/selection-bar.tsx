@@ -40,7 +40,7 @@ export function SelectionBar({
   }, [n])
 
   const item =
-    "flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm text-white transition-colors hover:bg-white/15 disabled:opacity-50"
+    "flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-gc-paper transition-colors duration-150 ease-snap hover:bg-gc-paper/15 disabled:opacity-50"
 
   return (
     <AnimatePresence>
@@ -51,14 +51,14 @@ export function SelectionBar({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 24, opacity: 0, transition: { duration: 0.15 } }}
           transition={spring}
-          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex flex-wrap items-center justify-center gap-1 rounded-xl bg-neutral-90 px-2 py-1.5 shadow-2xl ring-1 ring-black/20 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:bottom-6"
+          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex flex-wrap items-center justify-center gap-1 rounded-lg bg-gc-ink px-2 py-1.5 shadow-2xl ring-1 ring-gc-ink/20 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:bottom-6"
           role="toolbar"
           aria-label="Selected files"
         >
-          <span className="px-2 font-medium text-sm text-white tabular-nums">{n} selected</span>
+          <span className="px-2 font-medium text-sm text-gc-paper tabular-nums">{n} selected</span>
           {confirmDelete ? (
             <>
-              <span className="px-1 text-sm text-white/80">
+              <span className="px-1 text-sm text-gc-paper/80">
                 Delete {n} file{n === 1 ? "" : "s"}?
               </span>
               <button
@@ -107,7 +107,7 @@ export function SelectionBar({
                   Color
                 </button>
                 {colors ? (
-                  <div className="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-neutral-90 p-2 shadow-xl ring-1 ring-black/20">
+                  <div className="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-gc-ink p-2 shadow-xl ring-1 ring-gc-ink/20">
                     {VAULT_COLORS.map((c) => (
                       <button
                         key={c.key}
@@ -118,7 +118,7 @@ export function SelectionBar({
                           setColors(false)
                           onBulk({ kind: "color", color: c.key })
                         }}
-                        className="h-6 w-6 rounded-full ring-offset-2 ring-offset-neutral-90 hover:ring-2 hover:ring-white"
+                        className="h-6 w-6 rounded-full ring-offset-2 ring-offset-neutral-90 hover:ring-2 hover:ring-gc-paper"
                         style={{ backgroundColor: c.hex }}
                       />
                     ))}
@@ -128,7 +128,7 @@ export function SelectionBar({
                         setColors(false)
                         onBulk({ kind: "color", color: null })
                       }}
-                      className="h-6 rounded-full px-2 text-white/80 text-xs hover:bg-white/15"
+                      className="h-6 rounded-full px-2 text-gc-paper/80 text-xs hover:bg-gc-paper/15"
                     >
                       None
                     </button>

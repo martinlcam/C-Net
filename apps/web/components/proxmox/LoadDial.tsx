@@ -47,33 +47,33 @@ export function LoadDial({ watts, nominal }: { watts: number | null; nominal: nu
     >
       <path
         d={arc(-120, 120)}
-        className="fill-none stroke-neutral-30"
+        className="fill-none stroke-gc-surface-hover"
         strokeWidth={4}
         strokeLinecap="round"
       />
       {fraction > 0 ? (
         <path
           d={arc(-120, -120 + fraction * 240)}
-          className="fill-none stroke-primary-purple-60"
+          className="fill-none stroke-gc-ink"
           strokeWidth={4}
           strokeLinecap="round"
         />
       ) : null}
       {[-120, 0, 120].map((t) => {
         const [x, y] = point(t, R + 5)
-        return <circle key={t} cx={x} cy={y} r={1} className="fill-neutral-40" />
+        return <circle key={t} cx={x} cy={y} r={1} className="fill-gc-bevel-light" />
       })}
       <motion.line
         x1={CX}
         y1={CY}
         x2={CX}
         y2={CY - R + 1}
-        className="stroke-neutral-100"
+        className="stroke-gc-ink"
         strokeWidth={2.5}
         strokeLinecap="round"
         transform={rotate}
       />
-      <circle cx={CX} cy={CY} r={2.5} className="fill-neutral-100" />
+      <circle cx={CX} cy={CY} r={2.5} className="fill-gc-ink" />
     </svg>
   )
 }

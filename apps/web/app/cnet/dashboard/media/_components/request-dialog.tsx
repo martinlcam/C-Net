@@ -32,7 +32,7 @@ type Row = {
 }
 
 const PHASE_STYLE: Record<RequestPhase, { badge: string; text: string }> = {
-  waiting: { badge: "bg-neutral-10 text-neutral-70", text: "Waiting" },
+  waiting: { badge: "bg-gc-surface text-gc-ink-soft", text: "Waiting" },
   searching: { badge: "bg-sky-50 text-sky-700", text: "Searching" },
   queued: { badge: "bg-sky-50 text-sky-700", text: "Queued" },
   downloading: { badge: "bg-green-50 text-green-700", text: "Downloading" },
@@ -63,18 +63,18 @@ function RequestStatusRow({ item }: { item: RequestStatus }) {
           {style.text}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium text-neutral-90 text-sm">{item.title}</p>
-          <p className="text-neutral-70 text-xs">
+          <p className="truncate font-medium text-gc-ink text-sm">{item.title}</p>
+          <p className="text-gc-ink-soft text-xs">
             {item.label}
             {item.etaSeconds !== null && item.phase === "downloading"
               ? ` · ${fmtEta(item.etaSeconds)}`
               : ""}
           </p>
-          {item.detail ? <p className="text-neutral-60 text-xs">{item.detail}</p> : null}
+          {item.detail ? <p className="text-gc-faint text-xs">{item.detail}</p> : null}
         </div>
       </div>
       {moving && item.progress !== null ? (
-        <div className="mt-1.5 h-1 overflow-hidden rounded bg-neutral-10">
+        <div className="mt-1.5 h-1 overflow-hidden rounded bg-gc-surface">
           <motion.div
             className={`h-full ${item.phase === "stalled" ? "bg-yellow-500" : "bg-green-600"}`}
             initial={false}
@@ -98,26 +98,26 @@ function ResultRow({ row, index }: { row: Row; index: number }) {
     <motion.div
       variants={cardVariants}
       custom={index}
-      className="flex gap-3 border-neutral-10 border-b py-2"
+      className="flex gap-3 border-gc-surface border-b py-2"
     >
       {row.posterUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         // biome-ignore lint/performance/noImgElement: media posters are remote API URLs; next/image would need env-dependent remotePatterns
         <img src={row.posterUrl} alt={row.title} className="h-24 w-16 rounded object-cover" />
       ) : (
-        <div className="h-24 w-16 rounded bg-neutral-10" />
+        <div className="h-24 w-16 rounded bg-gc-surface" />
       )}
       <div className="min-w-0 flex-1">
-        <p className="font-medium text-neutral-90 text-sm">
-          {row.title} {row.year ? <span className="text-neutral-60">({row.year})</span> : null}
+        <p className="font-medium text-gc-ink text-sm">
+          {row.title} {row.year ? <span className="text-gc-faint">({row.year})</span> : null}
         </p>
-        <p className="line-clamp-2 text-neutral-60 text-xs">{row.overview}</p>
+        <p className="line-clamp-2 text-gc-faint text-xs">{row.overview}</p>
       </div>
       <div className="flex shrink-0 items-center">
         {row.already ? (
           <span className="text-green-600 text-xs">In library</span>
         ) : done ? (
-          <span className="text-neutral-60 text-xs">{done}</span>
+          <span className="text-gc-faint text-xs">{done}</span>
         ) : (
           <Button variant="ghost" disabled={mut.isPending} onClick={() => mut.mutate()}>
             {mut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Add"}
@@ -190,16 +190,16 @@ export function RequestDialog({
     <DialogShell
       label="Add to library"
       onClose={onClose}
-      backdropClassName="items-start bg-black/60 p-4 sm:p-10"
-      className="flex max-h-full w-full max-w-2xl flex-col rounded-lg bg-white p-4 shadow-xl"
+      backdropClassName="items-start bg-gc-ink/60 p-4 sm:p-10"
+      className="flex max-h-full w-full max-w-2xl flex-col rounded-lg bg-gc-paper p-4 shadow-xl"
     >
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-semibold text-lg text-neutral-90">Add to library</h2>
+        <h2 className="font-semibold text-lg text-gc-ink">Add to library</h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="rounded-full p-1 transition-colors hover:bg-neutral-10"
+          className="rounded-full p-1 transition-colors duration-150 ease-snap hover:bg-gc-surface"
         >
           <X className="h-5 w-5" />
         </button>
@@ -211,15 +211,17 @@ export function RequestDialog({
             key={m.id}
             type="button"
             onClick={() => setMode(m.id)}
-            className={`relative rounded-md px-3 py-1 text-sm transition-colors ${
-              mode === m.id ? "text-white" : "bg-neutral-10 text-neutral-70 hover:bg-neutral-30"
+            className={`relative rounded-lg px-3 py-1 text-sm transition-colors duration-150 ease-snap ${
+              mode === m.id
+                ? "text-gc-paper"
+                : "bg-gc-surface text-gc-ink-soft hover:bg-gc-surface-hover"
             }`}
           >
             {mode === m.id ? (
               <motion.span
                 layoutId="request-mode-pill"
                 transition={spring}
-                className="absolute inset-0 rounded-md bg-neutral-90"
+                className="absolute inset-0 rounded-lg bg-gc-ink"
               />
             ) : null}
             <span className="relative z-10">{m.label}</span>
@@ -235,14 +237,14 @@ export function RequestDialog({
         }}
       >
         <div className="relative flex-1">
-          <Search className="-translate-y-1/2 absolute top-1/2 left-2 h-4 w-4 text-neutral-60" />
+          <Search className="-translate-y-1/2 absolute top-1/2 left-2 h-4 w-4 text-gc-faint" />
           <input
             id={searchId}
             value={term}
             ref={searchRef}
             onChange={(e) => setTerm(e.target.value)}
             placeholder={`Search for a ${mode === "movies" ? "movie" : "TV show"} to add…`}
-            className="w-full rounded-md border border-neutral-30 bg-white py-2 pr-2 pl-8 text-sm outline-none focus:border-neutral-60"
+            className="w-full rounded-lg border border-gc-surface-hover bg-gc-paper py-2 pr-2 pl-8 text-sm outline-none focus:border-gc-faint"
           />
         </div>
         <Button type="submit">Search</Button>
@@ -279,7 +281,7 @@ export function RequestDialog({
               initial="hidden"
               animate="show"
               exit="exit"
-              className="py-4 text-center text-neutral-60 text-sm"
+              className="py-4 text-center text-gc-faint text-sm"
             >
               No matches.
             </motion.p>
@@ -291,7 +293,7 @@ export function RequestDialog({
             {queue.data.health.map((h) => (
               <p
                 key={h.message}
-                className={`rounded-md px-3 py-2 text-xs ${
+                className={`rounded-lg px-3 py-2 text-xs ${
                   h.level === "error"
                     ? "bg-accent-red-10 text-accent-red-70"
                     : "bg-yellow-50 text-yellow-800"
@@ -305,8 +307,8 @@ export function RequestDialog({
 
         {queue.data && queue.data.items.length > 0 ? (
           <div className="mt-4">
-            <p className="mb-1 font-semibold text-neutral-70 text-xs uppercase">Requests</p>
-            <ul className="divide-y divide-neutral-10">
+            <p className="mb-1 font-semibold text-gc-ink-soft text-xs uppercase">Requests</p>
+            <ul className="divide-y divide-gc-surface">
               {queue.data.items.map((q) => (
                 <RequestStatusRow key={`${q.phase}-${q.id}-${q.title}`} item={q} />
               ))}

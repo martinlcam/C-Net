@@ -19,13 +19,13 @@ const STATE_STYLES: Record<string, string> = {
 }
 
 const BTN =
-  "rounded border border-neutral-70 px-3 py-1.5 text-sm font-medium text-neutral-30 transition hover:border-primary-purple-40 disabled:opacity-40"
+  "rounded border border-gc-ink-soft px-3 py-1.5 text-sm font-medium text-gc-bevel-light transition duration-150 ease-snap hover:border-gc-heat-2 disabled:opacity-40"
 
 type PoolSmartRow = DiskSmart | { serial: string; error: string }
 
 export function PoolCard({ pool }: { pool: PoolStatus }) {
   const usedPct = pool.sizeBytes > 0 ? (pool.allocBytes / pool.sizeBytes) * 100 : 0
-  const stateClass = STATE_STYLES[pool.state] ?? "text-neutral-30 border-neutral-70 bg-neutral-100"
+  const stateClass = STATE_STYLES[pool.state] ?? "text-gc-bevel-light border-gc-ink-soft bg-gc-ink"
   const scan = pool.scan
 
   const [msg, setMsg] = useState<string | null>(null)
@@ -55,11 +55,11 @@ export function PoolCard({ pool }: { pool: PoolStatus }) {
   })
 
   return (
-    <div className="rounded-lg border border-neutral-80 bg-neutral-100 p-4">
+    <div className="rounded-lg border border-gc-ink-soft bg-gc-ink p-4">
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <h3 className="font-bd-mono text-xl text-neutral-10">{pool.name}</h3>
-          <span className="text-sm uppercase tracking-wide text-neutral-50">
+          <h3 className="font-bd-mono text-xl text-gc-paper">{pool.name}</h3>
+          <span className="text-sm uppercase tracking-wide text-gc-faint">
             {pool.raid} · {pool.vdevs.length} drives
           </span>
         </div>
@@ -68,7 +68,7 @@ export function PoolCard({ pool }: { pool: PoolStatus }) {
         </span>
       </div>
 
-      <div className="mb-1 flex justify-between text-sm text-neutral-40">
+      <div className="mb-1 flex justify-between text-sm text-gc-faint">
         <span>
           {tb(pool.allocBytes)} / {tb(pool.sizeBytes)}
         </span>
@@ -76,9 +76,9 @@ export function PoolCard({ pool }: { pool: PoolStatus }) {
           {usedPct.toFixed(1)}% · {pool.fragPercent}% frag
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-90">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-gc-ink">
         <div
-          className={usedPct > 90 ? "h-full bg-accent-red-60" : "h-full bg-primary-purple-40"}
+          className={usedPct > 90 ? "h-full bg-accent-red-60" : "h-full bg-gc-heat-2"}
           style={{ width: `${Math.min(usedPct, 100)}%` }}
         />
       </div>
@@ -91,7 +91,7 @@ export function PoolCard({ pool }: { pool: PoolStatus }) {
               <span className="text-secondary-blue-40">{scan.percent.toFixed(1)}%</span>
             ) : null}
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-90">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-gc-ink">
             <div
               className="h-full animate-pulse bg-secondary-blue-50"
               style={{ width: `${scan.percent ?? 100}%` }}
@@ -99,14 +99,14 @@ export function PoolCard({ pool }: { pool: PoolStatus }) {
           </div>
         </div>
       ) : (
-        <p className="mt-3 text-sm text-neutral-50">{scan.raw || "No recent scrub/resilver"}</p>
+        <p className="mt-3 text-sm text-gc-faint">{scan.raw || "No recent scrub/resilver"}</p>
       )}
 
       {pool.errors && pool.errors !== "No known data errors" ? (
         <p className="mt-2 text-sm text-accent-red-40">{pool.errors}</p>
       ) : null}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-80 pt-3">
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gc-ink-soft pt-3">
         <button
           type="button"
           disabled={scan.inProgress || scrubMut.isPending}
@@ -138,24 +138,24 @@ export function PoolCard({ pool }: { pool: PoolStatus }) {
           <button
             type="button"
             onClick={() => setConfirmSpin(false)}
-            className="text-sm text-neutral-50"
+            className="text-sm text-gc-faint"
           >
             cancel
           </button>
         ) : null}
       </div>
 
-      {msg ? <p className="mt-2 text-sm text-neutral-50">{msg}</p> : null}
+      {msg ? <p className="mt-2 text-sm text-gc-faint">{msg}</p> : null}
 
       {smartOpen ? (
         <div className="mt-3 overflow-x-auto">
           {smartQuery.isLoading ? (
-            <p className="text-sm text-neutral-50">Reading SMART…</p>
+            <p className="text-sm text-gc-faint">Reading SMART…</p>
           ) : smartQuery.error ? (
             <p className="text-sm text-accent-red-40">Failed to load SMART</p>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="text-neutral-50">
+              <thead className="text-gc-faint">
                 <tr>
                   <th className="py-1 pr-2 font-medium">Serial</th>
                   <th className="pr-2 font-medium">Health</th>
@@ -165,7 +165,7 @@ export function PoolCard({ pool }: { pool: PoolStatus }) {
                   <th className="font-medium">Realloc</th>
                 </tr>
               </thead>
-              <tbody className="font-bd-mono text-neutral-20">
+              <tbody className="font-bd-mono text-gc-paper-dim">
                 {(smartQuery.data ?? []).map((row) =>
                   "error" in row ? (
                     <tr key={row.serial}>
