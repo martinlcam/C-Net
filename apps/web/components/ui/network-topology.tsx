@@ -114,6 +114,29 @@ function roundedPath(pts: Point[]) {
   return `${d} L ${last.x} ${last.y}`
 }
 
+/* the sides two cards turn to each other: [leaving the first, entering the second] */
+function facingSides(dx: number, dy: number): [Side, Side] {
+  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? ["right", "left"] : ["left", "right"]
+  return dy > 0 ? ["bottom", "top"] : ["top", "bottom"]
+}
+
+/* one jog, halfway along the axis the trace leaves on; none if the ends line up */
+function jog(start: Point, end: Point, fromSide: Side): Point[] {
+  if (start.x === end.x || start.y === end.y) return []
+  if (fromSide === "left" || fromSide === "right") {
+    const midX = (start.x + end.x) / 2
+    return [
+      { x: midX, y: start.y },
+      { x: midX, y: end.y },
+    ]
+  }
+  const midY = (start.y + end.y) / 2
+  return [
+    { x: start.x, y: midY },
+    { x: end.x, y: midY },
+  ]
+}
+
 export function NetworkTopology({
   nodes,
   edges,
@@ -157,30 +180,16 @@ export function NetworkTopology({
       const to = layout.get(edge.to)
       if (!from || !to) return []
 
-      const dx = to.x - from.x
-      const dy = to.y - from.y
-      const horizontal = Math.abs(dx) >= Math.abs(dy)
-
-      const fromSide: Side =
-        edge.fromSide ?? (horizontal ? (dx > 0 ? "right" : "left") : dy > 0 ? "bottom" : "top")
-      const toSide: Side =
-        edge.toSide ?? (horizontal ? (dx > 0 ? "left" : "right") : dy > 0 ? "top" : "bottom")
-
+      const [facingOut, facingIn] = facingSides(to.x - from.x, to.y - from.y)
+      const fromSide = edge.fromSide ?? facingOut
       const start = anchor(edge.from, fromSide)
-      const end = anchor(edge.to, toSide)
+      const end = anchor(edge.to, edge.toSide ?? facingIn)
 
       const pts: Point[] = [start]
       if (edge.waypoints && edge.waypoints.length > 0) {
         pts.push(...edge.waypoints)
-      } else if (start.x !== end.x && start.y !== end.y) {
-        // one jog, halfway along the axis the trace leaves on
-        if (fromSide === "left" || fromSide === "right") {
-          const midX = (start.x + end.x) / 2
-          pts.push({ x: midX, y: start.y }, { x: midX, y: end.y })
-        } else {
-          const midY = (start.y + end.y) / 2
-          pts.push({ x: start.x, y: midY }, { x: end.x, y: midY })
-        }
+      } else {
+        pts.push(...jog(start, end, fromSide))
       }
       pts.push(end)
       return pts

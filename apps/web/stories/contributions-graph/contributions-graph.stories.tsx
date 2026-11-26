@@ -4,6 +4,18 @@ import { ContributionsGraph } from "../../app/(portfolio)/components/Contributio
 
 /* the graph fetches /api/github/contributions; the stories answer that
    request themselves with a made-up year so no server is needed */
+/* weekdays are busier than weekends */
+function fakeCount(weekday: number) {
+  const busy = weekday > 0 && weekday < 6 ? 0.55 : 0.2
+  return Math.random() < busy ? Math.floor(Math.random() ** 2 * 14) + 1 : 0
+}
+
+/* GitHub's five shades: none, then up to 2, 5, 9 and beyond */
+function levelFor(count: number) {
+  if (count === 0) return 0
+  return 1 + [3, 6, 10].filter((floor) => count >= floor).length
+}
+
 function fakeYear() {
   const days = []
   const start = new Date()
@@ -11,10 +23,8 @@ function fakeYear() {
   for (let i = 0; i <= 370; i++) {
     const d = new Date(start)
     d.setDate(start.getDate() + i)
-    const busy = d.getDay() > 0 && d.getDay() < 6 ? 0.55 : 0.2
-    const count = Math.random() < busy ? Math.floor(Math.random() ** 2 * 14) + 1 : 0
-    const level = count === 0 ? 0 : count < 3 ? 1 : count < 6 ? 2 : count < 10 ? 3 : 4
-    days.push({ date: d.toISOString().slice(0, 10), count, level })
+    const count = fakeCount(d.getDay())
+    days.push({ date: d.toISOString().slice(0, 10), count, level: levelFor(count) })
   }
   return { login: "storybook", total: days.reduce((sum, day) => sum + day.count, 0), days }
 }

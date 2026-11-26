@@ -119,13 +119,8 @@ export function AsciiBlob({ mood = "watching", lookAt = null, className }: Props
     let blinkLeft = 0
     let wasHiding = false
 
-    const draw = (now: number) => {
-      const dt = last === null ? 0 : Math.min(MAX_FRAME_S, Math.max(0, now - last) / 1000)
-      last = now
-      if (!still) time += dt
-      const sorry = moodRef.current === "sorry"
-
-      // the eyes turn all the way toward anything further off than LOOK_NEAR
+    // the eyes turn all the way toward anything further off than LOOK_NEAR
+    const turnEyes = (dt: number, sorry: boolean) => {
       const box = el.getBoundingClientRect()
       const target = lookAtRef.current ?? pointer
       const dx = target.x - (box.left + box.width / 2)
@@ -135,15 +130,18 @@ export function AsciiBlob({ mood = "watching", lookAt = null, className }: Props
       const ease = still ? 1 : 1 - Math.exp(-dt / LOOK_TAU)
       lookX += (dx * turn * LOOK_X - lookX) * ease
       lookY += (dy * turn * LOOK_Y - lookY) * ease
+    }
 
-      if (!still && !sorry) {
-        blinkIn -= dt
-        if (blinkIn <= 0) {
-          blinkLeft = BLINK_S
-          blinkIn = 3 + Math.random() * 3
-        }
-        blinkLeft = Math.max(0, blinkLeft - dt)
+    const blink = (dt: number) => {
+      blinkIn -= dt
+      if (blinkIn <= 0) {
+        blinkLeft = BLINK_S
+        blinkIn = 3 + Math.random() * 3
       }
+      blinkLeft = Math.max(0, blinkLeft - dt)
+    }
+
+    const moveLids = (dt: number) => {
       const hiding = moodRef.current === "shut"
       const lidTarget = hiding || blinkLeft > 0 ? 0 : 1
       // hiding, and opening up again afterwards, are slower than a blink
@@ -151,55 +149,67 @@ export function AsciiBlob({ mood = "watching", lookAt = null, className }: Props
       else if (lid > 0.98) wasHiding = false
       const lidTau = wasHiding ? LID_TAU : BLINK_TAU
       lid += (lidTarget - lid) * (still ? 1 : 1 - Math.exp(-dt / lidTau))
+    }
 
-      // the body's characters stay clear of a pocket around each eye
-      const shut = lid < 0.12
-      const pocketX = CELL_W * 2.3
+    // the character for one cell of the body, or nothing outside it and in the eye pockets
+    const bodyChar = (x: number, y: number, eyeY: number) => {
+      const reach = radius(Math.atan2(y - CENTRE_Y, x), time)
+      // depth runs from 0 at the outline (or the floor he sits on) to 1 at the middle
+      const depth = Math.min(1 - Math.hypot(x, y - CENTRE_Y) / reach, (FLOOR_Y - y) / reach + 0.12)
+      if (depth <= 0) return null
+
       // the pocket closes with the lids, so the body fills in over the eye
-      const pocketY = CELL_H * (0.6 + 1.3 * lid)
-      const eyeY = EYE_Y + lookY
+      const ex = (Math.abs(x) - EYE_X - lookX * Math.sign(x)) / (CELL_W * 2.3)
+      const ey = (y - eyeY) / (CELL_H * (0.6 + 1.3 * lid))
+      if (ex * ex + ey * ey < 1) return null
 
-      ctx.clearRect(0, 0, el.clientWidth, cellH * ROWS)
+      return RAMP[Math.min(RAMP.length - 1, Math.floor((depth / 0.45) * RAMP.length))]
+    }
+
+    const drawBody = (eyeY: number) => {
       ctx.fillStyle = body
       for (let row = 0; row < ROWS; row++) {
         const y = (row + 0.5 - ROWS / 2) * CELL_H
         if (y > FLOOR_Y) continue
         for (let col = 0; col < COLS; col++) {
-          const x = (col + 0.5 - COLS / 2) * CELL_W
-          const reach = radius(Math.atan2(y - CENTRE_Y, x), time)
-          // depth runs from 0 at the outline (or the floor he sits on) to 1 at the middle
-          const depth = Math.min(
-            1 - Math.hypot(x, y - CENTRE_Y) / reach,
-            (FLOOR_Y - y) / reach + 0.12
-          )
-          if (depth <= 0) continue
-
-          const ex = (Math.abs(x) - EYE_X - lookX * Math.sign(x)) / pocketX
-          const ey = (y - eyeY) / pocketY
-          if (ex * ex + ey * ey < 1) continue
-
-          const step = Math.min(RAMP.length - 1, Math.floor((depth / 0.45) * RAMP.length))
-          ctx.fillText(RAMP[step], (col + 0.5) * cellW, (row + 0.5) * cellH)
+          const char = bodyChar((col + 0.5 - COLS / 2) * CELL_W, y, eyeY)
+          if (char) ctx.fillText(char, (col + 0.5) * cellW, (row + 0.5) * cellH)
         }
       }
+    }
 
+    const drawEye = (cx: number, cy: number, sorry: boolean) => {
+      if (sorry) {
+        ctx.fillText("\\/", cx, cy - cellH / 2)
+        ctx.fillText("/\\", cx, cy + cellH / 2)
+        return
+      }
+      if (lid < 0.12) {
+        ctx.fillText("---", cx, cy)
+        return
+      }
+      for (let i = 0; i < EYE_ROWS.length; i++) {
+        // the lids close from top and bottom toward the middle row
+        const offset = (i - (EYE_ROWS.length - 1) / 2) * lid
+        ctx.fillText(EYE_ROWS[i], cx, cy + offset * cellH)
+      }
+    }
+
+    const draw = (now: number) => {
+      const dt = last === null ? 0 : Math.min(MAX_FRAME_S, Math.max(0, now - last) / 1000)
+      last = now
+      if (!still) time += dt
+      const sorry = moodRef.current === "sorry"
+
+      turnEyes(dt, sorry)
+      if (!still && !sorry) blink(dt)
+      moveLids(dt)
+
+      const eyeY = EYE_Y + lookY
+      ctx.clearRect(0, 0, el.clientWidth, cellH * ROWS)
+      drawBody(eyeY)
       ctx.fillStyle = ink
-      for (const side of [-1, 1]) {
-        const cx = px(side * EYE_X + lookX)
-        const cy = py(eyeY)
-        if (sorry) {
-          ctx.fillText("\\/", cx, cy - cellH / 2)
-          ctx.fillText("/\\", cx, cy + cellH / 2)
-        } else if (shut) {
-          ctx.fillText("---", cx, cy)
-        } else {
-          for (let i = 0; i < EYE_ROWS.length; i++) {
-            // the lids close from top and bottom toward the middle row
-            const offset = (i - (EYE_ROWS.length - 1) / 2) * lid
-            ctx.fillText(EYE_ROWS[i], cx, cy + offset * cellH)
-          }
-        }
-      }
+      for (const side of [-1, 1]) drawEye(px(side * EYE_X + lookX), py(eyeY), sorry)
 
       frame = requestAnimationFrame(draw)
     }
