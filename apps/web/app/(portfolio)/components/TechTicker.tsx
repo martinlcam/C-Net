@@ -63,6 +63,20 @@ type Props = {
  * enter, with the logos carrying on behind it. Icons inherit `currentColor`,
  * so the wrapper pins them to solid black wherever the ticker is mounted.
  */
+/* how many leading items have fully passed the strip's left edge, and their width;
+   they all leave in one render */
+function pastLeftEdge(trackEl: HTMLElement, offset: number) {
+  let gone = 0
+  let goneWidth = 0
+  for (const child of trackEl.children) {
+    const width = (child as HTMLElement).offsetWidth + GAP
+    if (goneWidth + width > offset) break
+    gone++
+    goneWidth += width
+  }
+  return { gone, goneWidth }
+}
+
 export function TechTicker({ logoHeight = 18, fadeOutColor = "var(--color-gc-page)" }: Props) {
   const strip = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
@@ -100,6 +114,23 @@ export function TechTicker({ logoHeight = 18, fadeOutColor = "var(--color-gc-pag
     let frame = 0
     let last: number | null = null
 
+    // what joins the right end: a waiting fact, or enough logos to fill the room.
+    // Facts asked for in a row still get a few logos between them
+    const nextItems = (room: number): Item[] => {
+      const fact = logosSinceFact.current >= LOGOS_BETWEEN_FACTS ? takeFact() : undefined
+      if (fact !== undefined) {
+        logosSinceFact.current = 0
+        setAnnounced(fact)
+        return [{ id: nextId.current++, fact }]
+      }
+      const added: Item[] = []
+      for (let i = 0; i < Math.ceil(room / (logoHeight + GAP)); i++) {
+        added.push({ id: nextId.current++, logo: nextLogo.current++ % techLogos.length })
+        logosSinceFact.current++
+      }
+      return added
+    }
+
     const step = (now: number) => {
       const dt = last === null ? 0 : Math.min(MAX_FRAME_S, Math.max(0, now - last) / 1000)
       last = now
@@ -110,34 +141,14 @@ export function TechTicker({ logoHeight = 18, fadeOutColor = "var(--color-gc-pag
       if (!settling.current) {
         const room = stripEl.clientWidth + AHEAD - (trackEl.offsetWidth - offset.current)
 
-        // everything already past the left edge goes in one render
-        let gone = 0
-        let goneWidth = 0
-        for (const child of trackEl.children) {
-          const width = (child as HTMLElement).offsetWidth + GAP
-          if (goneWidth + width > offset.current) break
-          gone++
-          goneWidth += width
-        }
+        const { gone, goneWidth } = pastLeftEdge(trackEl, offset.current)
 
         if (gone > 0) {
           trimmed.current = goneWidth
           settling.current = true
           setItems((list) => list.slice(gone))
         } else if (room > 0) {
-          // facts asked for in a row still get a few logos between them
-          const fact = logosSinceFact.current >= LOGOS_BETWEEN_FACTS ? takeFact() : undefined
-          const added: Item[] = []
-          if (fact !== undefined) {
-            added.push({ id: nextId.current++, fact })
-            logosSinceFact.current = 0
-            setAnnounced(fact)
-          } else {
-            for (let i = 0; i < Math.ceil(room / (logoHeight + GAP)); i++) {
-              added.push({ id: nextId.current++, logo: nextLogo.current++ % techLogos.length })
-              logosSinceFact.current++
-            }
-          }
+          const added = nextItems(room)
           settling.current = true
           setItems((list) => [...list, ...added])
         }
