@@ -1,7 +1,7 @@
 "use client"
 
 import { useMutation } from "@tanstack/react-query"
-import { Check, ExternalLink, Link2, Magnet } from "lucide-react"
+import { Check, ChevronDown, ExternalLink, Link2, Magnet } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Spinner } from "@/components/Spinner"
 import {
@@ -11,6 +11,13 @@ import {
   torrentMagnet,
 } from "@/lib/utilities-api"
 import { Button } from "@/stories/button/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/stories/dropdown-menu/dropdown-menu"
 import { caption } from "../../_components/dash-page"
 import { formatBytes } from "../../_components/format"
 import { CopyChip, field, Segmented, ToolCard } from "./tool-card"
@@ -86,25 +93,14 @@ export function TorrentSearch() {
           required
           className={`${field} min-w-0 flex-1 basis-full sm:basis-0`}
         />
-        <div className="w-40 flex-none">
-          <select
-            value={category}
-            onChange={(event) => {
-              const next = event.target.value as TorrentCategory
-              setCategory(next)
-              // Narrowing a search already on screen should not need a second press of Search.
-              if (search.variables) search.mutate({ query: search.variables.query, category: next })
-            }}
-            aria-label="Category"
-            className={field}
-          >
-            {CATEGORIES.map(({ id, label }) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <CategoryPicker
+          value={category}
+          onChange={(next) => {
+            setCategory(next)
+            // Narrowing a search already on screen should not need a second press of Search.
+            if (search.variables) search.mutate({ query: search.variables.query, category: next })
+          }}
+        />
         <Button type="submit" disabled={search.isPending}>
           {search.isPending ? <Spinner size={16} label="Searching" /> : "Search"}
         </Button>
@@ -141,6 +137,46 @@ export function TorrentSearch() {
         </>
       ) : null}
     </ToolCard>
+  )
+}
+
+type CategoryPickerProps = {
+  value: TorrentCategory
+  onChange: (category: TorrentCategory) => void
+}
+
+/** Which kind of release to search for, on the dashboard's own dropdown. */
+function CategoryPicker({ value, onChange }: Readonly<CategoryPickerProps>) {
+  const [open, setOpen] = useState(false)
+  const current = CATEGORIES.find((c) => c.id === value)
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Category: ${current?.label}`}
+          className="flex h-11 w-40 flex-none items-center justify-between gap-2 rounded-lg bg-gc-paper px-4 text-gc-ink text-sm outline-none transition-shadow duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
+        >
+          {current?.label}
+          <ChevronDown
+            className={`size-4 flex-none text-gc-faint transition-transform duration-150 ease-snap ${open ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-40">
+        <DropdownMenuRadioGroup
+          value={value}
+          onValueChange={(next) => onChange(next as TorrentCategory)}
+        >
+          {CATEGORIES.map(({ id, label }) => (
+            <DropdownMenuRadioItem key={id} value={id}>
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
