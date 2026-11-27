@@ -19,7 +19,8 @@ export function fmtTime(input: number): string {
   const m = Math.floor((s % 3600) / 60)
   const sec = Math.floor(s % 60)
   const mm = h > 0 ? String(m).padStart(2, "0") : String(m)
-  return `${h > 0 ? `${h}:` : ""}${mm}:${String(sec).padStart(2, "0")}`
+  const clock = `${mm}:${String(sec).padStart(2, "0")}`
+  return h > 0 ? `${h}:${clock}` : clock
 }
 
 // Rendered width of a scrub-preview thumbnail; Jellyfin's tiles are 320px wide, so this

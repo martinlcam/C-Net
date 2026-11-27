@@ -207,15 +207,15 @@ export function AboutSection() {
         >
           <li className="flex items-center gap-2">
             <span className="w-5 border-t border-dashed border-gc-heat-2" aria-hidden="true" />
-            Live request / pub-sub
+            <span>Live request / pub-sub</span>
           </li>
           <li className="flex items-center gap-2">
             <span className="w-5 border-t border-dashed border-gc-faint" aria-hidden="true" />
-            CI and deploy
+            <span>CI and deploy</span>
           </li>
           <li className="flex items-center gap-2">
             <span className="size-2.5 border border-gc-faint bg-gc-surface" aria-hidden="true" />
-            Infrastructure boundary
+            <span>Infrastructure boundary</span>
           </li>
         </ul>
       </div>

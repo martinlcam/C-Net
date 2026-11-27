@@ -108,7 +108,7 @@ export class VaultFilesController extends Controller {
     const file = await db.query.vaultFiles.findFirst({
       where: and(eq(vaultFiles.id, id), eq(vaultFiles.ownerUserId, actor.id)),
     })
-    if (!file || !file.deletedAt) {
+    if (!file?.deletedAt) {
       this.setStatus(404)
       throw new Error("Trashed file not found")
     }

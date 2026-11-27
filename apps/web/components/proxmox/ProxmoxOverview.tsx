@@ -306,7 +306,7 @@ function NodeStrip({
         {connected ? (
           <span className="flex items-center gap-1 text-gc-faint text-xs">
             <span className="h-1.5 w-1.5 rounded-full bg-accent-green-60" aria-hidden />
-            live
+            <span>live</span>
           </span>
         ) : null}
         <div className="ml-auto flex items-center gap-3">

@@ -39,7 +39,7 @@ function useSubtitleTracks(sources: SubtitleSource[]): {
     const urls: string[] = []
     setRemote([])
 
-    Promise.all(
+    void Promise.all(
       sources.map(async (source) => {
         try {
           const res = await fetch(source.url)
@@ -69,7 +69,7 @@ function useSubtitleTracks(sources: SubtitleSource[]): {
   }, [local])
 
   const addLocal = useCallback((file: File) => {
-    file.text().then((text) => {
+    void file.text().then((text) => {
       const blob = new Blob([srtToVtt(text)], { type: "text/vtt" })
       const label = file.name.replace(/\.(srt|vtt)$/i, "")
       setLocal((prev) => [
@@ -290,7 +290,7 @@ export function MediaPlayer({
           seekTo(media.duration || 0)
           break
         default:
-          if (/^[0-9]$/.test(e.key) && media.duration) {
+          if (/^\d$/.test(e.key) && media.duration) {
             seekTo((media.duration * Number(e.key)) / 10)
           } else {
             handled = false

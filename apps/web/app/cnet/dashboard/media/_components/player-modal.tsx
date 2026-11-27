@@ -47,9 +47,10 @@ const AUDIO_DEFAULT = -1
 
 function displayTitle(item: Playable): string {
   if (item.seasonNumber != null && item.episodeNumber != null) {
-    return `${item.seriesName ? `${item.seriesName} · ` : ""}S${item.seasonNumber}:E${item.episodeNumber} ${item.title}`
+    const series = item.seriesName ? `${item.seriesName} · ` : ""
+    return `${series}S${item.seasonNumber}:E${item.episodeNumber} ${item.title}`
   }
-  return `${item.title}${item.year ? ` (${item.year})` : ""}`
+  return item.year ? `${item.title} (${item.year})` : item.title
 }
 
 /**
@@ -267,15 +268,19 @@ export function PlayerModal({
   // through the proxy's .vtt sanitizer. One file with every cue — Jellyfin's 30s HLS
   // subtitle windows drop all cues after the OP for typeset anime ASS.
   const signed = streamUrl ?? item.hlsUrl
-  const subtitleUrl = (streamIndex: number) =>
-    `${mediaUrl(signed)}&path=${encodeURIComponent(`${item.id}/Subtitles/${streamIndex}/0/Stream.vtt`)}`
+  const subtitleUrl = (streamIndex: number) => {
+    const path = `${item.id}/Subtitles/${streamIndex}/0/Stream.vtt`
+    return `${mediaUrl(signed)}&path=${encodeURIComponent(path)}`
+  }
   const srcFor = (ai: number) =>
     mediaUrl(signed) + (ai !== AUDIO_DEFAULT ? `&audioStreamIndex=${ai}` : "")
   // Trickplay sheet `n`, through the same signed proxy (Jellyfin serves them under the
   // item's Videos/ path, so no extra route is needed).
   const sheetUrl = useCallback(
-    (sheet: number) =>
-      `${mediaUrl(signed)}&path=${encodeURIComponent(`Trickplay/${trickplay?.width ?? 0}/${sheet}.jpg`)}`,
+    (sheet: number) => {
+      const path = `Trickplay/${trickplay?.width ?? 0}/${sheet}.jpg`
+      return `${mediaUrl(signed)}&path=${encodeURIComponent(path)}`
+    },
     [signed, trickplay?.width]
   )
 

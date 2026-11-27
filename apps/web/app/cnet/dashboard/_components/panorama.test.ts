@@ -16,7 +16,7 @@ const X4_OFFSET =
   "2_2889.695_4004.480_2988.990_-0.222_0.166_90.054_2889.406_11996.670_3006.900_0.278_0.271_90.065_16000_6000_10958"
 
 function close(a: number[], b: number[], digits = 6) {
-  expect(a.length).toBe(b.length)
+  expect(a).toHaveLength(b.length)
   for (let i = 0; i < a.length; i++) expect(a[i]).toBeCloseTo(b[i], digits)
 }
 

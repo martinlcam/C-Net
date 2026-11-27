@@ -107,8 +107,6 @@ export class FilesystemAdapter implements StorageAdapter {
 
 let singleton: FilesystemAdapter | null = null
 export function getStorageAdapter(): FilesystemAdapter {
-  if (!singleton) {
-    singleton = new FilesystemAdapter(resolveTankMountPath())
-  }
+  singleton ??= new FilesystemAdapter(resolveTankMountPath())
   return singleton
 }

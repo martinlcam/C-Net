@@ -271,7 +271,7 @@ export const PanoramaView = forwardRef<PanoramaViewHandle, Props>(function Panor
         callbacks.current.onGyroChange?.(true)
         // A desktop browser has the API but never fires it; fall back quietly.
         setTimeout(() => {
-          if (gyro.current && gyro.current.matrix === null) stopGyro()
+          if (gyro.current?.matrix === null) stopGyro()
         }, 1500)
         requestDraw()
         return true

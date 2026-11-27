@@ -37,7 +37,7 @@ describe("FilesystemAdapter", () => {
       await Promise.all(parts.map((b, i) => adapter.writeChunk("u1", id, i * chunk, b)))
       await adapter.finalize("u1", id)
       const bytes = await readFile(adapter.resolvePath("u1", id))
-      expect(bytes.length).toBe(chunk * 6)
+      expect(bytes).toHaveLength(chunk * 6)
       for (let i = 0; i < 6; i++) {
         expect(bytes[i * chunk]).toBe(65 + i)
         expect(bytes[(i + 1) * chunk - 1]).toBe(65 + i)

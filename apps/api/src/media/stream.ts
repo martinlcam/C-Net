@@ -204,7 +204,7 @@ function sanitizeVtt(text: string): string {
   const merged: VttCue[] = []
   for (const c of cues) {
     const last = merged[merged.length - 1]
-    if (last && last.text === c.text && vttMs(c.start) <= vttMs(last.end) + 250) {
+    if (last?.text === c.text && vttMs(c.start) <= vttMs(last.end) + 250) {
       if (vttMs(c.start) < vttMs(last.start)) last.start = c.start
       if (vttMs(c.end) > vttMs(last.end)) last.end = c.end
       continue
@@ -264,7 +264,7 @@ export function registerMediaStream(app: Express): void {
       }
       if (upstream.body) await pump(upstream.body, res)
       else res.end()
-    } catch (_err) {
+    } catch {
       if (!res.headersSent && !ac.signal.aborted) res.status(502).end()
       else if (!res.writableEnded) res.end()
     }
@@ -322,7 +322,7 @@ export function registerMediaStream(app: Express): void {
         pos += written
       }
       if (!res.writableEnded) res.end()
-    } catch (_err) {
+    } catch {
       // Headers already promise a length, so a mid-file failure can only be signalled
       // by cutting the connection — the browser then shows the download as failed
       // (and resumable) instead of saving a silently truncated file.
@@ -394,7 +394,7 @@ export function registerMediaStream(app: Express): void {
         if (upstream.body) await pump(upstream.body, res)
         else res.end()
       }
-    } catch (_err) {
+    } catch {
       if (!res.headersSent && !ac.signal.aborted) res.status(502).end()
       else if (!res.writableEnded) res.end()
     }

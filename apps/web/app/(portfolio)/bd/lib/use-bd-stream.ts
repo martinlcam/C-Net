@@ -44,8 +44,8 @@ function makeBuffer(): BdRingBuffer {
 }
 
 function pushInto<T>(buf: BdRingBuffer["eeg"] | BdRingBuffer["ppg"], items: T[]) {
-  for (let i = 0; i < items.length; i++) {
-    buf.samples[buf.head] = items[i] as never
+  for (const item of items) {
+    buf.samples[buf.head] = item as never
     buf.head = (buf.head + 1) % buf.cap
     buf.pushed++
   }

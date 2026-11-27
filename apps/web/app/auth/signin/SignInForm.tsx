@@ -113,7 +113,7 @@ export function SignInForm({ callbackUrl, reason }: Readonly<Props>) {
 
       <div className="my-2 flex w-full items-center gap-3 text-xs text-gc-faint">
         <span className="h-px flex-1 bg-gc-surface-hover" />
-        or
+        <span>or</span>
         <span className="h-px flex-1 bg-gc-surface-hover" />
       </div>
 

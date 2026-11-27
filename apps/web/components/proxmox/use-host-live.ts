@@ -47,7 +47,7 @@ export function useHostLive(enabled: boolean): HostLive {
       if (prev) {
         const fresh = diffGuestEvents(prev, frame)
         if (fresh.length > 0)
-          eventsRef.current = [...fresh.reverse(), ...eventsRef.current].slice(0, EVENTS)
+          eventsRef.current = [...fresh.toReversed(), ...eventsRef.current].slice(0, EVENTS)
       }
       if (document.visibilityState === "hidden") return // keep the buffer, skip the render
       setState({ frames: next, latest: frame, events: eventsRef.current, connected: true })
@@ -95,7 +95,7 @@ export function useHostLive(enabled: boolean): HostLive {
       setState((s) => ({ ...s, frames: framesRef.current, latest, events: eventsRef.current }))
     }
     document.addEventListener("visibilitychange", onVisible)
-    loadHistory().then(connect)
+    void loadHistory().then(connect)
     return () => {
       cancelled = true
       clearTimeout(retry)

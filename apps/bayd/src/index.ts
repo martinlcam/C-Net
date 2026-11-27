@@ -74,7 +74,8 @@ subscriber.on("message", (_ch, raw) => {
     return
   }
   const reply = executeCommand(cmd)
-  console.log(`[bayd] cmd ${cmd.verb} ${reply.ok ? "ok" : `ERR: ${reply.error}`}`)
+  const outcome = reply.ok ? "ok" : `ERR: ${reply.error}`
+  console.log(`[bayd] cmd ${cmd.verb} ${outcome}`)
   publisher.publish(BAY_CMD_REPLY_CHANNEL, JSON.stringify(reply)).catch(() => {})
 })
 

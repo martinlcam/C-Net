@@ -477,7 +477,7 @@ export function FileGrid(props: Readonly<Props>) {
       <FolderPickerDialog
         open={moveFiles !== null}
         title={
-          moveFiles && moveFiles.length === 1
+          moveFiles?.length === 1
             ? `Move “${moveFiles[0].filename}”`
             : `Move ${moveFiles?.length ?? 0} files`
         }
@@ -562,7 +562,7 @@ function Listing({
   const trackDropTarget = useCallback(
     (clientX: number, clientY: number) => {
       const d = drag.current
-      if (!d || d.mode !== "item") return
+      if (d?.mode !== "item") return
       const under = document.elementFromPoint(clientX, clientY)
       let el = (under?.closest(DROP_TARGET) as HTMLElement | null) ?? null
       const dir = el?.dataset.dropDir
