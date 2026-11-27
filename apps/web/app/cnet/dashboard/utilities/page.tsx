@@ -2,16 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { motion, useReducedMotion } from "framer-motion"
-import {
-  AlertCircle,
-  CheckCircle2,
-  CirclePlay,
-  Download,
-  Loader2,
-  Music,
-  Video,
-} from "lucide-react"
+import { AlertCircle, CheckCircle2, CirclePlay, Download, Music, Video } from "lucide-react"
 import { useState } from "react"
+import { Spinner } from "@/components/Spinner"
 import {
   listYtJobs,
   submitYtConvert,
@@ -22,6 +15,12 @@ import {
 } from "@/lib/utilities-api"
 import { Button } from "@/stories/button/button"
 import { SNAP } from "../_components/dash-page"
+import { ColorConverter } from "./_components/color-converter"
+import { HashComparator } from "./_components/hash-comparator"
+import { ImageCompressor } from "./_components/image-compressor"
+import { JwtDecoder } from "./_components/jwt-decoder"
+import { PasswordGenerator } from "./_components/password-generator"
+import { QrGenerator } from "./_components/qr-generator"
 
 const FORMATS: { id: YtFormat; label: string; icon: typeof Music }[] = [
   { id: "mp3", label: "MP3", icon: Music },
@@ -145,7 +144,7 @@ function YtConverter() {
               disabled={!isValidUrl || convert.isPending}
               className="ml-auto"
             >
-              {convert.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Convert"}
+              {convert.isPending ? <Spinner size={16} /> : "Convert"}
             </Button>
           </div>
 
@@ -209,9 +208,9 @@ function JobRow({ job }: { job: YtJob }) {
 function StatusIcon({ status }: { status: YtJob["status"] }) {
   switch (status) {
     case "queued":
-      return <Loader2 className="h-4 w-4 shrink-0 text-gc-faint" />
+      return <Spinner size={16} className="text-gc-faint" />
     case "processing":
-      return <Loader2 className="h-4 w-4 shrink-0 animate-spin text-gc-blue" />
+      return <Spinner size={16} className="text-gc-blue" />
     case "completed":
       return <CheckCircle2 className="h-4 w-4 shrink-0 text-gc-green" />
     case "failed":
@@ -230,12 +229,24 @@ export default function UtilitiesPage() {
         <h1 className="font-semibold text-3xl leading-none tracking-tight">Utilities</h1>
       </header>
       <motion.div
-        className="flex-1"
+        className="flex-1 space-y-6"
         initial={reduce ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: SNAP }}
       >
         <YtConverter />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <QrGenerator />
+          <PasswordGenerator />
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <HashComparator />
+          <ImageCompressor />
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <JwtDecoder />
+          <ColorConverter />
+        </div>
       </motion.div>
     </div>
   )
