@@ -55,15 +55,6 @@ export function PoolCard({ pool }: Readonly<{ pool: PoolStatus }>) {
     },
     onError: (e) => setMsg(e instanceof Error ? e.message : "failed"),
   })
-  const smartQuery = useQuery({
-    queryKey: ["storage", "poolsmart", pool.name],
-    queryFn: (): Promise<PoolSmartRow[]> =>
-      fetch(`${API_BASE}/proxmox/storage/pools/${pool.name}/smart`, { credentials: "include" })
-        .then((r) => r.json())
-        .then((d) => d.data),
-    enabled: smartOpen,
-  })
-
   return (
     <section className="flex min-w-0 flex-col rounded-lg bg-gc-surface p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
@@ -174,64 +165,75 @@ export function PoolCard({ pool }: Readonly<{ pool: PoolStatus }>) {
 
       {msg ? <p className="mt-3 text-gc-faint text-sm">{msg}</p> : null}
 
-      {smartOpen ? (
-        <div className="mt-4 overflow-x-auto rounded-lg bg-gc-paper p-3">
-          {smartQuery.isLoading ? (
-            <p className="flex items-center gap-2 text-gc-faint text-sm">
-              <Spinner name="scanning" size={18} className="text-gc-ink" />
-              Reading SMART
-            </p>
-          ) : smartQuery.error ? (
-            <p className="text-accent-red-80 text-sm">Failed to load SMART</p>
-          ) : (
-            <table className="w-full text-left text-sm">
-              <thead className={caption}>
-                <tr>
-                  <th className="pr-3 pb-2 font-normal">Serial</th>
-                  <th className="pr-3 pb-2 font-normal">Health</th>
-                  <th className="pr-3 pb-2 font-normal">Temp</th>
-                  <th className="pr-3 pb-2 font-normal">Power-on</th>
-                  <th className="pr-3 pb-2 font-normal">Pending</th>
-                  <th className="pb-2 font-normal">Realloc</th>
-                </tr>
-              </thead>
-              <tbody className="font-mono text-gc-ink">
-                {(smartQuery.data ?? []).map((row) =>
-                  "error" in row ? (
-                    <tr key={row.serial}>
-                      <td className="py-1 pr-3">{row.serial}</td>
-                      <td className="text-accent-red-80" colSpan={5}>
-                        {row.error}
-                      </td>
-                    </tr>
-                  ) : (
-                    <tr key={row.serial}>
-                      <td className="py-1 pr-3">{row.serial}</td>
-                      <td
-                        className={`pr-3 ${
-                          row.health === "PASSED" ? "text-accent-green-80" : "text-accent-red-80"
-                        }`}
-                      >
-                        {row.health}
-                      </td>
-                      <td className="pr-3">{row.temperatureC ? `${row.temperatureC}°C` : "—"}</td>
-                      <td className="pr-3">{row.powerOnHours ? `${row.powerOnHours}h` : "—"}</td>
-                      <td
-                        className={`pr-3 ${(row.pendingSectors ?? 0) > 0 ? "text-amber-700" : ""}`}
-                      >
-                        {row.pendingSectors ?? 0}
-                      </td>
-                      <td className={(row.reallocatedSectors ?? 0) > 0 ? "text-amber-700" : ""}>
-                        {row.reallocatedSectors ?? 0}
-                      </td>
-                    </tr>
-                  )
-                )}
-              </tbody>
-            </table>
-          )}
-        </div>
-      ) : null}
+      {smartOpen ? <SmartTable pool={pool.name} /> : null}
     </section>
+  )
+}
+
+/** Every drive in the pool, one SMART row each. Fetched when the table is opened. */
+function SmartTable({ pool }: Readonly<{ pool: string }>) {
+  const smartQuery = useQuery({
+    queryKey: ["storage", "poolsmart", pool],
+    queryFn: (): Promise<PoolSmartRow[]> =>
+      fetch(`${API_BASE}/proxmox/storage/pools/${pool}/smart`, { credentials: "include" })
+        .then((r) => r.json())
+        .then((d) => d.data),
+  })
+
+  return (
+    <div className="mt-4 overflow-x-auto rounded-lg bg-gc-paper p-3">
+      {smartQuery.isLoading ? (
+        <p className="flex items-center gap-2 text-gc-faint text-sm">
+          <Spinner name="scanning" size={18} className="text-gc-ink" />
+          Reading SMART
+        </p>
+      ) : smartQuery.error ? (
+        <p className="text-accent-red-80 text-sm">Failed to load SMART</p>
+      ) : (
+        <table className="w-full text-left text-sm">
+          <thead className={caption}>
+            <tr>
+              <th className="pr-3 pb-2 font-normal">Serial</th>
+              <th className="pr-3 pb-2 font-normal">Health</th>
+              <th className="pr-3 pb-2 font-normal">Temp</th>
+              <th className="pr-3 pb-2 font-normal">Power-on</th>
+              <th className="pr-3 pb-2 font-normal">Pending</th>
+              <th className="pb-2 font-normal">Realloc</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono text-gc-ink">
+            {(smartQuery.data ?? []).map((row) =>
+              "error" in row ? (
+                <tr key={row.serial}>
+                  <td className="py-1 pr-3">{row.serial}</td>
+                  <td className="text-accent-red-80" colSpan={5}>
+                    {row.error}
+                  </td>
+                </tr>
+              ) : (
+                <tr key={row.serial}>
+                  <td className="py-1 pr-3">{row.serial}</td>
+                  <td
+                    className={`pr-3 ${
+                      row.health === "PASSED" ? "text-accent-green-80" : "text-accent-red-80"
+                    }`}
+                  >
+                    {row.health}
+                  </td>
+                  <td className="pr-3">{row.temperatureC ? `${row.temperatureC}°C` : "—"}</td>
+                  <td className="pr-3">{row.powerOnHours ? `${row.powerOnHours}h` : "—"}</td>
+                  <td className={`pr-3 ${(row.pendingSectors ?? 0) > 0 ? "text-amber-700" : ""}`}>
+                    {row.pendingSectors ?? 0}
+                  </td>
+                  <td className={(row.reallocatedSectors ?? 0) > 0 ? "text-amber-700" : ""}>
+                    {row.reallocatedSectors ?? 0}
+                  </td>
+                </tr>
+              )
+            )}
+          </tbody>
+        </table>
+      )}
+    </div>
   )
 }
