@@ -12,7 +12,7 @@ interface MetricsErrorResponse {
 }
 
 @Route("metrics")
-@Security("jwt")
+@Security("jwt", ["superuser"])
 export class MetricsController extends Controller {
   /* GET /metrics/current */
   @Get("current")
