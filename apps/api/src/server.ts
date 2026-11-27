@@ -4,6 +4,7 @@ import express from "express"
 import { RegisterRoutes } from "./generated/routes"
 import { registerMediaStream } from "./media/stream"
 import { errorHandler } from "./middleware/error.middleware"
+import { registerYtDownload } from "./utilities/download"
 import { registerVaultDownload } from "./vault/download"
 import { registerVaultZip } from "./vault/zip"
 
@@ -82,6 +83,7 @@ export function createApp(): express.Express {
   registerVaultDownload(app)
   registerVaultZip(app)
   registerMediaStream(app)
+  registerYtDownload(app)
 
   RegisterRoutes(app)
 
