@@ -6,7 +6,7 @@ type BfidaScoreboardSectionProps = {
   refreshKey: number
 }
 
-export function BfidaScoreboardSection({ refreshKey }: BfidaScoreboardSectionProps) {
+export function BfidaScoreboardSection({ refreshKey }: Readonly<BfidaScoreboardSectionProps>) {
   return (
     <Sheet id="leaderboard" rows="lg:grid-rows-[96px_auto]">
       <SheetRails span="lg:row-span-2" art="ledger" />

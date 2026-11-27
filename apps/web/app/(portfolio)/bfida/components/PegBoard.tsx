@@ -38,7 +38,7 @@ export function PegBoard({
   emphasizeFrom,
   emphasizeTo,
   className,
-}: PegBoardProps) {
+}: Readonly<PegBoardProps>) {
   const [hovered, setHovered] = useState<Position | null>(null)
 
   const legalDestinations = useMemo<Position[]>(() => {

@@ -13,7 +13,7 @@ function RayBurst({
   anglesDeg,
 
   length,
-}: {
+}: Readonly<{
   className: string
 
   originX: number
@@ -23,7 +23,7 @@ function RayBurst({
   anglesDeg: number[]
 
   length: number
-}) {
+}>) {
   return (
     // biome-ignore lint/a11y/noSvgWithoutTitle: decorative background vector field, aria-hidden
     <svg className={className} viewBox="0 0 400 400" fill="none" aria-hidden>

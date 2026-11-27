@@ -45,7 +45,7 @@ function NavLink({
   )
 }
 
-function SectionHeading({ label, collapsed }: { label: string; collapsed?: boolean }) {
+function SectionHeading({ label, collapsed }: Readonly<{ label: string; collapsed?: boolean }>) {
   return (
     <div className="my-4 border-gc-surface-hover border-t pt-4">
       {collapsed ? null : (
@@ -61,11 +61,11 @@ export function CnetNav({
   role,
   collapsed,
   onNavigate,
-}: {
+}: Readonly<{
   role?: string
   collapsed?: boolean
   onNavigate?: () => void
-}) {
+}>) {
   const pathname = usePathname()
   const isSuper = role === "super"
 

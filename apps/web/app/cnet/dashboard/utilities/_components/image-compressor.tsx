@@ -68,7 +68,7 @@ export function ImageCompressor() {
     >
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-gc-ink text-sm">
         <label className="flex items-center gap-2">
-          Quality
+          <span>Quality</span>
           <input
             type="range"
             min={10}
@@ -80,7 +80,7 @@ export function ImageCompressor() {
           <span className="w-8 font-mono text-gc-faint text-xs">{quality}%</span>
         </label>
         <label className="flex items-center gap-2">
-          Max width
+          <span>Max width</span>
           <input
             type="number"
             min={100}

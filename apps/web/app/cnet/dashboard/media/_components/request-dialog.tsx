@@ -51,7 +51,7 @@ function fmtEta(seconds: number): string {
 }
 
 /** One requested title: a phase badge, what is happening, why, and progress when it moves. */
-function RequestStatusRow({ item }: { item: RequestStatus }) {
+function RequestStatusRow({ item }: Readonly<{ item: RequestStatus }>) {
   const style = PHASE_STYLE[item.phase]
   const moving = item.phase === "downloading" || item.phase === "stalled"
   return (
@@ -87,7 +87,7 @@ function RequestStatusRow({ item }: { item: RequestStatus }) {
   )
 }
 
-function ResultRow({ row, index }: { row: Row; index: number }) {
+function ResultRow({ row, index }: Readonly<{ row: Row; index: number }>) {
   const [done, setDone] = useState<string | null>(null)
   const mut = useMutation({
     mutationFn: row.add,
@@ -131,10 +131,10 @@ function ResultRow({ row, index }: { row: Row; index: number }) {
 export function RequestDialog({
   initialMode,
   onClose,
-}: {
+}: Readonly<{
   initialMode: Mode
   onClose: () => void
-}) {
+}>) {
   const [mode, setMode] = useState<Mode>(initialMode)
   const [term, setTerm] = useState("")
   const [submitted, setSubmitted] = useState("")

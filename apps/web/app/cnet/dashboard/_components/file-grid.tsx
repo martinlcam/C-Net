@@ -52,12 +52,12 @@ function SelectBox({
   selected,
   onToggle,
   className,
-}: {
+}: Readonly<{
   file: VaultFile
   selected: boolean
   onToggle: (file: VaultFile, e?: React.MouseEvent) => void
   className?: string
-}) {
+}>) {
   return (
     <button
       type="button"
@@ -79,7 +79,7 @@ function SelectBox({
   )
 }
 
-function StarMark({ file }: { file: VaultFile }) {
+function StarMark({ file }: Readonly<{ file: VaultFile }>) {
   if (!file.starred) return null
   return <Star aria-label="Starred" className="h-3 w-3 fill-yellow-400 text-yellow-400" />
 }
@@ -325,7 +325,7 @@ type Props = {
   viewMode?: FileViewMode
 }
 
-export function FileGrid(props: Props) {
+export function FileGrid(props: Readonly<Props>) {
   const {
     directories = [],
     files,
@@ -477,7 +477,7 @@ export function FileGrid(props: Props) {
       <FolderPickerDialog
         open={moveFiles !== null}
         title={
-          moveFiles && moveFiles.length === 1
+          moveFiles?.length === 1
             ? `Move “${moveFiles[0].filename}”`
             : `Move ${moveFiles?.length ?? 0} files`
         }
@@ -562,7 +562,7 @@ function Listing({
   const trackDropTarget = useCallback(
     (clientX: number, clientY: number) => {
       const d = drag.current
-      if (!d || d.mode !== "item") return
+      if (d?.mode !== "item") return
       const under = document.elementFromPoint(clientX, clientY)
       let el = (under?.closest(DROP_TARGET) as HTMLElement | null) ?? null
       const dir = el?.dataset.dropDir

@@ -7,7 +7,7 @@ import { type TransferItem, useTransferStore } from "@/lib/stores/transfers"
 
 const AUTO_HIDE_MS = 30_000
 
-function StatusIcon({ item }: { item: TransferItem }) {
+function StatusIcon({ item }: Readonly<{ item: TransferItem }>) {
   if (item.status === "completed") return <Check className="h-4 w-4 text-green-600" />
   if (item.status === "error") return <X className="h-4 w-4 text-red-600" />
   return <Loader2 className="h-4 w-4 animate-spin text-gc-faint" />

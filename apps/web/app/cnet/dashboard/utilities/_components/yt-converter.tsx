@@ -108,7 +108,7 @@ export function YtConverter() {
   )
 }
 
-function JobRow({ job }: { job: YtJob }) {
+function JobRow({ job }: Readonly<{ job: YtJob }>) {
   return (
     <div className="flex items-center gap-3 px-4 py-3">
       {job.status === "processing" && (

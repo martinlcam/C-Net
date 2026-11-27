@@ -12,7 +12,7 @@ const GAP_MS = 700
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-function PhaseIcon({ phase, className }: { phase: Phase; className?: string }) {
+function PhaseIcon({ phase, className }: Readonly<{ phase: Phase; className?: string }>) {
   if (phase === "starting") return <Loader2 className={cn("animate-spin", className)} />
   if (phase === "started") return <Check className={className} />
   if (phase === "failed") return <TriangleAlert className={className} />
@@ -29,12 +29,12 @@ export function DownloadButton({
   label,
   className,
   children,
-}: {
+}: Readonly<{
   itemIds: string[]
   label: string
   className?: string
   children?: React.ReactNode
-}) {
+}>) {
   const [phase, setPhase] = useState<Phase>("idle")
 
   const start = async (e: React.MouseEvent) => {

@@ -61,7 +61,7 @@ function measureNotch(panel: HTMLElement, arrow: SVGSVGElement): NotchFlank {
   }
 }
 
-function NotchFlankLines({ flank }: { flank: NotchFlank | null }) {
+function NotchFlankLines({ flank }: Readonly<{ flank: NotchFlank | null }>) {
   if (!flank) return null
   const line = "absolute bg-gc-surface-hover"
 
@@ -114,10 +114,10 @@ function panelEdgeClasses(side: NotchFlank["side"]) {
 function DropdownMenuChrome({
   children,
   className,
-}: {
+}: Readonly<{
   children: React.ReactNode
   className?: string
-}) {
+}>) {
   const panelRef = React.useRef<HTMLDivElement>(null)
   const arrowRef = React.useRef<SVGSVGElement>(null)
   const [flank, setFlank] = React.useState<NotchFlank | null>(null)

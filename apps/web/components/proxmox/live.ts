@@ -107,7 +107,7 @@ export function diffGuestEvents(prev: LiveFrame, next: LiveFrame): GuestEvent[] 
 
 /** Append a frame to a chronological buffer, dropping the oldest beyond `max`. */
 export function appendFrame(buffer: LiveFrame[], frame: LiveFrame, max: number): LiveFrame[] {
-  const newest = buffer[buffer.length - 1]
+  const newest = buffer.at(-1)
   if (newest && frame.ts <= newest.ts) return buffer
   const next = [...buffer, frame]
   return next.length > max ? next.slice(next.length - max) : next

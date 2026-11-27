@@ -59,7 +59,7 @@ export function airingLine(airing: Airing | null | undefined, now: number): stri
   if (!airing) return null
   const on = airing.network ? ` on ${airing.network}` : ""
   if (airing.status === "ended")
-    return `Ended${airing.network ? `, aired on ${airing.network}` : ""}`
+    return airing.network ? `Ended, aired on ${airing.network}` : "Ended"
   if (airing.status === "upcoming") {
     return airing.nextAiring ? `Starts ${longDate(airing.nextAiring)}${on}` : `Not started yet${on}`
   }

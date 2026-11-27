@@ -16,7 +16,7 @@ type SlotProps = {
   onHash: (hash: string | null) => void
 }
 
-function Slot({ label, onHash }: SlotProps) {
+function Slot({ label, onHash }: Readonly<SlotProps>) {
   const [file, setFile] = useState<{ name: string; hash?: string; failed?: boolean } | null>(null)
   const latest = useRef(0)
 

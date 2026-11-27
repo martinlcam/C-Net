@@ -7,7 +7,7 @@ type AlgorithmStatsProps = {
   className?: string
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+function Stat({ label, value }: Readonly<{ label: string; value: string | number }>) {
   return (
     <div className="flex flex-col gap-1 p-3 rounded-lg border border-gc-surface-hover bg-gc-surface/60">
       <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-gc-muted">
@@ -18,7 +18,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   )
 }
 
-export function AlgorithmStats({ stats, className }: AlgorithmStatsProps) {
+export function AlgorithmStats({ stats, className }: Readonly<AlgorithmStatsProps>) {
   const directionLabel = stats.direction === "forward" ? "forward ->" : "<- backward"
 
   return (

@@ -77,7 +77,10 @@ function pastLeftEdge(trackEl: HTMLElement, offset: number) {
   return { gone, goneWidth }
 }
 
-export function TechTicker({ logoHeight = 18, fadeOutColor = "var(--color-gc-page)" }: Props) {
+export function TechTicker({
+  logoHeight = 18,
+  fadeOutColor = "var(--color-gc-page)",
+}: Readonly<Props>) {
   const strip = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const [items, setItems] = useState<Item[]>(firstLogos)

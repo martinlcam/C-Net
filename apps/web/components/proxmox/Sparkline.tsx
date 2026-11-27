@@ -11,7 +11,7 @@ export function Sparkline({
   className = "stroke-gc-ink",
   secondaryClassName = "stroke-primary-purple-30",
   label,
-}: {
+}: Readonly<{
   values: number[]
   secondary?: number[]
   width?: number
@@ -19,7 +19,7 @@ export function Sparkline({
   className?: string
   secondaryClassName?: string
   label: string
-}) {
+}>) {
   const max = Math.max(1, ...values, ...(secondary ?? []))
   const n = Math.max(values.length, secondary?.length ?? 0)
   const points = (series: number[]) =>

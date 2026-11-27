@@ -36,9 +36,11 @@ describe("runWithConcurrency", () => {
   })
 
   it("handles an empty list", async () => {
-    await runWithConcurrency([], 4, async () => {
-      throw new Error("never called")
-    })
+    await expect(
+      runWithConcurrency([], 4, async () => {
+        throw new Error("never called")
+      })
+    ).resolves.toBeUndefined()
   })
 })
 

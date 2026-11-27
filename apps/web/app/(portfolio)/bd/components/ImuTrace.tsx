@@ -22,7 +22,7 @@ const AXIS_LABELS = ["X", "Y", "Z"] as const
  * drawn into a single lane (no per-axis stacking) so the reader can see how
  * gravity sits on Z, head sway moves X, etc.
  */
-export function ImuTrace({ buffer, kind, windowSec = 6, sampleRate = 52 }: Props) {
+export function ImuTrace({ buffer, kind, windowSec = 6, sampleRate = 52 }: Readonly<Props>) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
 

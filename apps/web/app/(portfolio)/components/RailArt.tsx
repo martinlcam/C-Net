@@ -82,7 +82,7 @@ function HalfMark() {
   )
 }
 
-function RailPiece({ piece }: { piece: Piece }) {
+function RailPiece({ piece }: Readonly<{ piece: Piece }>) {
   const { at, fill, cut, mark } = piece
 
   // a cut corner has no border to draw, so the black shape sits a hairline

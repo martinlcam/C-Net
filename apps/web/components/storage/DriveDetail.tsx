@@ -23,11 +23,11 @@ function Stat({
   label,
   value,
   warn,
-}: {
+}: Readonly<{
   label: string
   value: string | number | undefined
   warn?: boolean
-}) {
+}>) {
   return (
     <div className="rounded-lg bg-gc-paper px-3 py-2.5">
       <dt className={caption}>{label}</dt>
@@ -42,22 +42,11 @@ export function DriveDetail({
   bay,
   live,
   onClose,
-}: {
+}: Readonly<{
   bay: BayInfo
   live?: BayLiveState
   onClose: () => void
-}) {
-  const enabled = bay.occupied && !bay.offline && Boolean(bay.serial)
-  const {
-    data: smart,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ["storage", "smart", bay.serial],
-    queryFn: () => fetchSmart(bay.serial as string),
-    enabled,
-  })
-
+}>) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const onDone = (r: ActionResult) => setMsg({ ok: true, text: r.output ?? "done" })
   const onErr = (e: unknown) =>
@@ -75,26 +64,7 @@ export function DriveDetail({
     onError: onErr,
   })
 
-  // Destructive (offline) — typed serial + op password.
   const [showDanger, setShowDanger] = useState(false)
-  const [typed, setTyped] = useState("")
-  const [pw, setPw] = useState("")
-  const offlineMut = useMutation({
-    mutationFn: () =>
-      storageAction("zpool", {
-        action: "offline",
-        pool: bay.pool,
-        target: bay.serial,
-        password: pw,
-      }),
-    onSuccess: (r) => {
-      onDone(r)
-      setTyped("")
-      setPw("")
-    },
-    onError: onErr,
-  })
-  const canOffline = typed === bay.serial && pw.length > 0
 
   return (
     <section className="rounded-lg bg-gc-surface p-4 sm:p-5">
@@ -122,49 +92,7 @@ export function DriveDetail({
         </button>
       </div>
 
-      {bay.offline ? (
-        <p className="text-amber-800 text-sm">
-          Drive seated but not linking (no SATA connection); SMART unavailable. Reseat the drive.
-        </p>
-      ) : !bay.occupied ? (
-        <p className="text-gc-faint text-sm">Empty bay.</p>
-      ) : isLoading ? (
-        <p className="flex items-center gap-2 py-6 text-gc-faint text-sm">
-          <Spinner name="scanning" size={18} className="text-gc-ink" />
-          Reading SMART
-        </p>
-      ) : error ? (
-        <p className="text-accent-red-80 text-sm">
-          {error instanceof Error ? error.message : "Failed to load SMART"}
-        </p>
-      ) : smart ? (
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Stat label="Health" value={smart.health} warn={smart.health !== "PASSED"} />
-          <Stat label="Temp" value={smart.temperatureC ? `${smart.temperatureC}°C` : undefined} />
-          <Stat
-            label="Power-on"
-            value={smart.powerOnHours ? `${smart.powerOnHours} h` : undefined}
-          />
-          <Stat label="Start/stop" value={smart.startStopCount} />
-          <Stat label="Power cycles" value={smart.powerCycleCount} />
-          <Stat label="Load cycles" value={smart.attributes.find((a) => a.id === 193)?.rawInt} />
-          <Stat
-            label="Pending sectors"
-            value={smart.pendingSectors}
-            warn={(smart.pendingSectors ?? 0) > 0}
-          />
-          <Stat
-            label="Reallocated"
-            value={smart.reallocatedSectors}
-            warn={(smart.reallocatedSectors ?? 0) > 0}
-          />
-          <Stat
-            label="Offline uncorr."
-            value={smart.offlineUncorrectable}
-            warn={(smart.offlineUncorrectable ?? 0) > 0}
-          />
-        </dl>
-      ) : null}
+      <SmartStats bay={bay} />
 
       {bay.occupied && !bay.offline ? (
         <div className="mt-5 space-y-3">
@@ -204,35 +132,7 @@ export function DriveDetail({
           </div>
 
           {showDanger && bay.pool ? (
-            <div className="space-y-2 rounded-lg bg-accent-red-10 p-3">
-              <p className="text-accent-red-90 text-sm">
-                Offlining degrades <span className="font-mono">{bay.pool}</span> redundancy. Type
-                the serial <span className="font-mono">{bay.serial}</span> and the op password.
-              </p>
-              <input
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                placeholder="Type the serial to confirm"
-                aria-label="Serial"
-                className={`${field} font-mono`}
-              />
-              <input
-                type="password"
-                value={pw}
-                onChange={(e) => setPw(e.target.value)}
-                placeholder="Op password"
-                aria-label="Op password"
-                className={field}
-              />
-              <button
-                type="button"
-                disabled={!canOffline || offlineMut.isPending}
-                onClick={() => offlineMut.mutate()}
-                className={`${btn} w-full justify-center bg-accent-red-20 text-accent-red-90 hover:bg-accent-red-30`}
-              >
-                {offlineMut.isPending ? "Offlining…" : `Offline ${bay.serial}`}
-              </button>
-            </div>
+            <OfflineForm bay={bay} pool={bay.pool} onDone={onDone} onErr={onErr} />
           ) : null}
 
           {msg ? (
@@ -243,5 +143,130 @@ export function DriveDetail({
         </div>
       ) : null}
     </section>
+  )
+}
+
+/** The drive's SMART figures, or the reason there are none. */
+function SmartStats({ bay }: Readonly<{ bay: BayInfo }>) {
+  const enabled = bay.occupied && !bay.offline && Boolean(bay.serial)
+  const {
+    data: smart,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["storage", "smart", bay.serial],
+    queryFn: () => fetchSmart(bay.serial as string),
+    enabled,
+  })
+
+  if (bay.offline) {
+    return (
+      <p className="text-amber-800 text-sm">
+        Drive seated but not linking (no SATA connection); SMART unavailable. Reseat the drive.
+      </p>
+    )
+  }
+  if (!bay.occupied) return <p className="text-gc-faint text-sm">Empty bay.</p>
+  if (isLoading) {
+    return (
+      <p className="flex items-center gap-2 py-6 text-gc-faint text-sm">
+        <Spinner name="scanning" size={18} className="text-gc-ink" />
+        Reading SMART
+      </p>
+    )
+  }
+  if (error) {
+    return (
+      <p className="text-accent-red-80 text-sm">
+        {error instanceof Error ? error.message : "Failed to load SMART"}
+      </p>
+    )
+  }
+  if (!smart) return null
+  return (
+    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <Stat label="Health" value={smart.health} warn={smart.health !== "PASSED"} />
+      <Stat label="Temp" value={smart.temperatureC ? `${smart.temperatureC}°C` : undefined} />
+      <Stat label="Power-on" value={smart.powerOnHours ? `${smart.powerOnHours} h` : undefined} />
+      <Stat label="Start/stop" value={smart.startStopCount} />
+      <Stat label="Power cycles" value={smart.powerCycleCount} />
+      <Stat label="Load cycles" value={smart.attributes.find((a) => a.id === 193)?.rawInt} />
+      <Stat
+        label="Pending sectors"
+        value={smart.pendingSectors}
+        warn={(smart.pendingSectors ?? 0) > 0}
+      />
+      <Stat
+        label="Reallocated"
+        value={smart.reallocatedSectors}
+        warn={(smart.reallocatedSectors ?? 0) > 0}
+      />
+      <Stat
+        label="Offline uncorr."
+        value={smart.offlineUncorrectable}
+        warn={(smart.offlineUncorrectable ?? 0) > 0}
+      />
+    </dl>
+  )
+}
+
+type OfflineFormProps = {
+  bay: BayInfo
+  pool: string
+  onDone: (r: ActionResult) => void
+  onErr: (e: unknown) => void
+}
+
+/** Taking a drive out of its pool: the typed serial and the op password guard it. */
+function OfflineForm({ bay, pool, onDone, onErr }: Readonly<OfflineFormProps>) {
+  const [typed, setTyped] = useState("")
+  const [pw, setPw] = useState("")
+  const offlineMut = useMutation({
+    mutationFn: () =>
+      storageAction("zpool", {
+        action: "offline",
+        pool,
+        target: bay.serial,
+        password: pw,
+      }),
+    onSuccess: (r) => {
+      onDone(r)
+      setTyped("")
+      setPw("")
+    },
+    onError: onErr,
+  })
+  const canOffline = typed === bay.serial && pw.length > 0
+
+  return (
+    <div className="space-y-2 rounded-lg bg-accent-red-10 p-3">
+      <p className="text-accent-red-90 text-sm">
+        Offlining degrades <span className="font-mono">{pool}</span> redundancy. Type the serial{" "}
+        <span className="font-mono">{bay.serial}</span> and the op password.
+      </p>
+      <input
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        placeholder="Type the serial to confirm"
+        aria-label="Serial"
+        className={`${field} font-mono`}
+      />
+      <input
+        type="password"
+        value={pw}
+        onChange={(e) => setPw(e.target.value)}
+        placeholder="Op password"
+        aria-label="Op password"
+        className={field}
+      />
+      <button
+        type="button"
+        disabled={!canOffline || offlineMut.isPending}
+        onClick={() => offlineMut.mutate()}
+        className={`${btn} w-full justify-center bg-accent-red-20 text-accent-red-90 hover:bg-accent-red-30`}
+      >
+        {offlineMut.isPending ? "Offlining…" : `Offline ${bay.serial}`}
+      </button>
+    </div>
   )
 }

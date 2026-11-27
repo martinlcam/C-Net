@@ -108,7 +108,7 @@ export default function IntegrationsPage() {
     if (!formData.port) {
       errors.port = "Port is required"
     } else {
-      const portNum = parseInt(formData.port, 10)
+      const portNum = Number.parseInt(formData.port, 10)
       if (Number.isNaN(portNum) || portNum < 1 || portNum > 65535) {
         errors.port = "Port must be between 1 and 65535"
       }
@@ -135,7 +135,7 @@ export default function IntegrationsPage() {
       const payload = {
         service: formData.service,
         hostname: formData.hostname.trim(),
-        port: parseInt(formData.port, 10),
+        port: Number.parseInt(formData.port, 10),
         apiKey: formData.apiKey.trim() || undefined,
       }
 

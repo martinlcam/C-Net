@@ -13,7 +13,11 @@ type Props = {
  * Left 58px rail + md:border-l shell so the header's vertical rule continues
  * through the hero at scrollY === 0 (header drops its border-r when scrolled).
  */
-export function PortfolioHeroFrame({ theme = "portfolio", className = "", children }: Props) {
+export function PortfolioHeroFrame({
+  theme = "portfolio",
+  className = "",
+  children,
+}: Readonly<Props>) {
   const border = theme === "bd" ? "border-bd-rule" : "border-black"
   const text = theme === "bd" ? "text-bd-cream font-bd-display" : "text-black"
 

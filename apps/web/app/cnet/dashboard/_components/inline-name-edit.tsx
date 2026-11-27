@@ -9,12 +9,12 @@ export function InlineNameEdit({
   onSubmit,
   onCancel,
   className,
-}: {
+}: Readonly<{
   initial: string
   onSubmit: (name: string) => void
   onCancel: () => void
   className?: string
-}) {
+}>) {
   const [value, setValue] = useState(initial)
   const inputRef = useRef<HTMLInputElement>(null)
   const committedRef = useRef(false)

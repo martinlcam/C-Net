@@ -22,7 +22,7 @@ type BfidaGameSectionProps = {
   onScoreRecorded?: () => void
 }
 
-export function BfidaGameSection({ onScoreRecorded }: BfidaGameSectionProps) {
+export function BfidaGameSection({ onScoreRecorded }: Readonly<BfidaGameSectionProps>) {
   const [kind, setKind] = useState<BoardKind>("european")
   const [board, setBoard] = useState(() => startingBoard("european"))
   const [selected, setSelected] = useState<Position | null>(null)

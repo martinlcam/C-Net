@@ -23,14 +23,14 @@ const queues: Map<string, Queue> = new Map()
 export function getRedisConnectionOptions(): ConnectionOptions {
   const redisUrl = process.env.REDIS_URL
   const redisHost = process.env.REDIS_HOST || "localhost"
-  const redisPort = parseInt(process.env.REDIS_PORT || "6379", 10)
+  const redisPort = Number.parseInt(process.env.REDIS_PORT || "6379", 10)
 
   if (redisUrl) {
     // Parse the URL for connection options
     const url = new URL(redisUrl)
     return {
       host: url.hostname,
-      port: parseInt(url.port || "6379", 10),
+      port: Number.parseInt(url.port || "6379", 10),
       password: url.password || undefined,
       username: url.username || undefined,
       maxRetriesPerRequest: null, // Required for BullMQ

@@ -25,17 +25,18 @@ export class AdminVaultController extends Controller {
   public async listUsers(@Request() req: ExpressRequest): Promise<{ users: AdminUser[] }> {
     requireSuper(actorFrom(req))
     const entries = parseAllowlist(process.env.VAULT_ALLOWLIST)
-    const result: AdminUser[] = []
-    for (const entry of entries) {
-      const user = await db.query.users.findFirst({ where: eq(users.email, entry.email) })
-      result.push({
-        email: entry.email,
-        role: entry.role,
-        quotaBytes: entry.quotaBytes,
-        userId: user?.id ?? null,
-        usageBytes: user ? await completedUsage(user.id) : 0,
+    const result = await Promise.all(
+      entries.map(async (entry): Promise<AdminUser> => {
+        const user = await db.query.users.findFirst({ where: eq(users.email, entry.email) })
+        return {
+          email: entry.email,
+          role: entry.role,
+          quotaBytes: entry.quotaBytes,
+          userId: user?.id ?? null,
+          usageBytes: user ? await completedUsage(user.id) : 0,
+        }
       })
-    }
+    )
     return { users: result }
   }
 

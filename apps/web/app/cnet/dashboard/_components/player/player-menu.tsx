@@ -20,7 +20,7 @@ export function PlayerMenu({
   mobile,
   panelClassName,
   children,
-}: {
+}: Readonly<{
   open: boolean
   onToggle: () => void
   label: string
@@ -30,7 +30,7 @@ export function PlayerMenu({
   /** Desk-only sizing of the popover; phones always get the full-width sheet. */
   panelClassName?: string
   children: ReactNode
-}) {
+}>) {
   return (
     <div className="relative" data-player-menu>
       <button
@@ -82,12 +82,12 @@ export function MenuSection({
   className,
   children,
   footer,
-}: {
+}: Readonly<{
   title: string
   className?: string
   children: ReactNode
   footer?: ReactNode
-}) {
+}>) {
   return (
     <div className={cn("min-w-0 flex-1", className)}>
       <p className="mb-1 px-2 font-semibold text-white/50 text-xs uppercase">{title}</p>
@@ -101,11 +101,11 @@ export function MenuOption({
   active,
   onSelect,
   children,
-}: {
+}: Readonly<{
   active: boolean
   onSelect: () => void
   children: ReactNode
-}) {
+}>) {
   return (
     <button
       type="button"
