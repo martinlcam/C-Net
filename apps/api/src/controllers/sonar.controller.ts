@@ -89,7 +89,7 @@ function filePathFromComponent(component: string, projectKey: string): string | 
 }
 
 @Route("sonar")
-@Security("jwt")
+@Security("jwt", ["superuser"])
 export class SonarController extends Controller {
   /**
    * POST /sonar/sync — pull every issue AND security hotspot from SonarCloud

@@ -1,6 +1,6 @@
-import { type Disposition, vaultSigningSecret, verifyDownload, verifyToken } from "@cnet/core"
+import { type Disposition, vaultSigningSecret, verifyDownload } from "@cnet/core"
 import type { Express, Request, Response } from "express"
-import { extractToken } from "../middleware/auth.middleware"
+import { extractToken, verifySession } from "../middleware/auth.middleware"
 import { getJellyfin } from "./clients"
 import { safeFilename } from "./urls"
 
@@ -24,10 +24,8 @@ function verify(
   // Bind the signed URL to the requester's live session: a leaked URL is useless
   // without the owner's NextAuth cookie. Same-origin (martin.cam + /svc/*) means
   // the browser attaches the cookie automatically on img/video requests.
-  const token = extractToken(req)
-  if (!token) return null
   try {
-    if (verifyToken(token).id !== userId) return null
+    if (verifySession(extractToken(req)).id !== userId) return null
   } catch {
     return null
   }
