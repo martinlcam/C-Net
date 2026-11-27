@@ -93,6 +93,7 @@ chmod 600 .env && chown cnet:cnet .env
 #   API_PORT, REALTIME_PORT
 #   BD_INGEST_KEY, BAY_VIEW_KEY, BD_REDIS_CHANNEL_SAMPLES, BD_REDIS_CHANNEL_STATUS
 #   RESEND_API_KEY, PROXMOX_USER, PROXMOX_TOKEN
+#   PROWLARR_HOST, PROWLARR_API_KEY   <- optional; the Utilities torrent search answers 503 without them
 # Generate each secret with `openssl rand -base64 32` (BD_INGEST_KEY and BAY_VIEW_KEY: `openssl rand -hex 16`), and set
 # DATABASE_URL/REDIS_URL to use the passwords you just generated.
 nano .env

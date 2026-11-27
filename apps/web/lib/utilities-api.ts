@@ -34,3 +34,23 @@ export const submitYtConvert = (body: { url: string; format: YtFormat; quality: 
 export const listYtJobs = () => req<{ jobs: YtJob[] }>("/utilities/yt-convert").then((r) => r.jobs)
 
 export const ytDownloadUrl = (jobId: string) => `${API_BASE}/utilities/yt-convert/${jobId}/download`
+
+export type TorrentResult = {
+  id: string
+  title: string
+  sizeBytes: number
+  seeders: number
+  leechers: number
+  indexer: string
+  publishedAt: string | null
+  category: string | null
+  infoUrl: string | null
+}
+
+export const searchTorrents = (query: string) =>
+  req<{ results: TorrentResult[] }>(
+    `/utilities/torrents/search?q=${encodeURIComponent(query)}`
+  ).then((r) => r.results)
+
+export const torrentMagnet = (id: string) =>
+  req<{ magnet: string }>(`/utilities/torrents/${id}/magnet`).then((r) => r.magnet)

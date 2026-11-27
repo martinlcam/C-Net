@@ -147,6 +147,7 @@ export type {
   SonarrSeries,
   SonarrStatistics,
 } from "./sonarr/types"
+export { magnetFromHash, magnetFromTorrent } from "./torrent/magnet"
 export type { StorageAdapter } from "./vault/adapter"
 export { FilesystemAdapter, getStorageAdapter } from "./vault/filesystem-adapter"
 export {
