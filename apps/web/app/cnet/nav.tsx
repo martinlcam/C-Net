@@ -28,12 +28,17 @@ function NavLink({
   onNavigate,
 }: Item & { active: boolean; collapsed?: boolean; onNavigate?: () => void }) {
   return (
-    <Link href={href} onClick={onNavigate} title={collapsed ? label : undefined}>
+    <Link
+      href={href}
+      onClick={onNavigate}
+      title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
+    >
       <Button
         variant="ghost"
         className={`w-full gap-2 ${collapsed ? "justify-center px-0" : "justify-start"} ${active ? "bg-gc-surface" : ""}`}
       >
-        <Icon className="h-4 w-4 shrink-0" />
+        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
         {collapsed ? null : label}
       </Button>
     </Link>
@@ -77,7 +82,7 @@ export function CnetNav({
     { href: "/cnet/dashboard/starred", label: "Starred", icon: Star },
     { href: "/cnet/dashboard/colored", label: "Colored", icon: Palette },
     { href: "/cnet/dashboard/trash", label: "Trash", icon: Trash2 },
-    ...(isSuper ? [{ href: "/cnet/dashboard/admin", label: "Admin", icon: Shield } as Item] : []),
+    ...(isSuper ? [{ href: "/cnet/dashboard/admin", label: "Admin", icon: Shield }] : []),
   ]
 
   const isActive = (item: Item) => {

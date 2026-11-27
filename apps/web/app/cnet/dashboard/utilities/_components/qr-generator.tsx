@@ -2,74 +2,61 @@
 
 import { Download, QrCode } from "lucide-react"
 import QRCode from "qrcode"
-import { useCallback, useRef, useState } from "react"
-import { Spinner } from "@/components/Spinner"
-import { Button } from "@/stories/button/button"
+import { useEffect, useState } from "react"
+import { field, ToolCard } from "./tool-card"
 
 export function QrGenerator() {
   const [text, setText] = useState("")
-  const [dataUrl, setDataUrl] = useState<string | null>(null)
-  const [generating, setGenerating] = useState(false)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  // a data URL, or null when the text will not fit in one code
+  const [code, setCode] = useState<string | null>(null)
 
-  const generate = useCallback(async () => {
+  useEffect(() => {
     if (!text.trim()) return
-    setGenerating(true)
-    try {
-      const url = await QRCode.toDataURL(text.trim(), {
-        width: 400,
-        margin: 2,
-        color: { dark: "#000000", light: "#ffffff" },
-      })
-      setDataUrl(url)
-    } finally {
-      setGenerating(false)
+    let stale = false
+    QRCode.toDataURL(text.trim(), { width: 400, margin: 2 })
+      .then((url) => !stale && setCode(url))
+      .catch(() => !stale && setCode(null))
+    return () => {
+      stale = true
     }
   }, [text])
 
+  const empty = text.trim() === ""
+
   return (
-    <div className="rounded-lg bg-gc-surface p-6">
-      <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gc-violet/10">
-          <QrCode className="h-5 w-5 text-gc-violet" />
+    <ToolCard
+      icon={QrCode}
+      tint="bg-gc-violet/10 text-gc-violet"
+      title="QR Code Generator"
+      blurb="Turn a link or some text into a QR code"
+    >
+      <input
+        type="text"
+        aria-label="Link or text"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Link or text"
+        className={field}
+      />
+      {!empty && !code && (
+        <p role="alert" className="text-accent-red-80 text-sm">
+          That is too much text for one QR code.
+        </p>
+      )}
+      {!empty && code && (
+        <div className="flex flex-col items-center gap-3">
+          {/* biome-ignore lint/performance/noImgElement: a data URL made in the browser */}
+          <img src={code} alt="QR code" className="size-48 rounded-lg" />
+          <a
+            href={code}
+            download="qrcode.png"
+            className="inline-flex items-center gap-1.5 text-gc-faint text-sm transition-colors duration-150 ease-snap hover:text-gc-ink"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Download PNG
+          </a>
         </div>
-        <div>
-          <h3 className="font-semibold text-gc-ink">QR Code Generator</h3>
-          <p className="text-gc-faint text-sm">Generate QR codes from text or URLs</p>
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        <div className="flex gap-3">
-          <input
-            type="text"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && generate()}
-            placeholder="URL or text"
-            className="h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-gc-paper px-4 text-gc-ink text-sm outline-none transition-[border-color,box-shadow] duration-150 ease-snap placeholder:text-gc-faint focus:border-gc-surface-hover focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
-          />
-          <Button onClick={generate} disabled={!text.trim() || generating}>
-            {generating ? <Spinner size={16} /> : "Generate"}
-          </Button>
-        </div>
-
-        {dataUrl ? (
-          <div className="flex flex-col items-center gap-3">
-            <div className="rounded-lg bg-white p-4">
-              <img src={dataUrl} alt="QR Code" className="h-48 w-48" />
-            </div>
-            <a
-              href={dataUrl}
-              download="qrcode.png"
-              className="inline-flex items-center gap-1.5 text-gc-faint text-sm transition-colors duration-150 ease-snap hover:text-gc-ink"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Download PNG
-            </a>
-          </div>
-        ) : null}
-      </div>
-    </div>
+      )}
+    </ToolCard>
   )
 }

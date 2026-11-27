@@ -1,151 +1,80 @@
 "use client"
 
 import { CheckCircle2, FileDigit, XCircle } from "lucide-react"
-import { useCallback, useState } from "react"
+import { useRef, useState } from "react"
 import { Spinner } from "@/components/Spinner"
+import { FileDrop, ToolCard } from "./tool-card"
 
-type FileHash = {
-  name: string
-  size: number
-  md5: string
-  sha256: string
+async function sha256(file: File): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer())
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("")
 }
 
-async function hashFile(file: File): Promise<FileHash> {
-  const buffer = await file.arrayBuffer()
-  const [sha256Buf, md5Buf] = await Promise.all([
-    crypto.subtle.digest("SHA-256", buffer),
-    crypto.subtle.digest("SHA-1", buffer),
-  ])
-  const toHex = (buf: ArrayBuffer) =>
-    [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("")
-  return {
-    name: file.name,
-    size: file.size,
-    md5: toHex(md5Buf),
-    sha256: toHex(sha256Buf),
-  }
-}
-
-function DropZone({
-  label,
-  hash,
-  hashing,
-  onDrop,
-}: {
+type SlotProps = {
   label: string
-  hash: FileHash | null
-  hashing: boolean
-  onDrop: (file: File) => void
-}) {
-  const [over, setOver] = useState(false)
+  /** The file's hash once known; null while a new file is being read or it failed. */
+  onHash: (hash: string | null) => void
+}
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault()
-      setOver(false)
-      const file = e.dataTransfer.files[0]
-      if (file) onDrop(file)
-    },
-    [onDrop]
-  )
+function Slot({ label, onHash }: SlotProps) {
+  const [file, setFile] = useState<{ name: string; hash?: string; failed?: boolean } | null>(null)
+  const latest = useRef(0)
 
-  const handleClick = useCallback(() => {
-    const input = document.createElement("input")
-    input.type = "file"
-    input.onchange = () => {
-      const file = input.files?.[0]
-      if (file) onDrop(file)
-    }
-    input.click()
-  }, [onDrop])
+  const take = async (picked: File) => {
+    const { name } = picked
+    // a second file dropped mid-read must win over the first one's late result
+    latest.current += 1
+    const turn = latest.current
+    setFile({ name })
+    onHash(null)
+    const hash = await sha256(picked).catch(() => undefined)
+    if (turn !== latest.current) return
+    setFile({ name, hash, failed: !hash })
+    onHash(hash ?? null)
+  }
 
   return (
-    <button
-      type="button"
-      onDragOver={(e) => {
-        e.preventDefault()
-        setOver(true)
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={handleDrop}
-      onClick={handleClick}
-      className={`flex min-h-28 flex-1 flex-col items-center justify-center rounded-lg border-2 border-dashed p-4 text-center transition-colors duration-150 ease-snap ${over ? "border-gc-blue bg-gc-blue/5" : "border-gc-surface-hover bg-gc-paper hover:border-gc-faint"}`}
-    >
-      {hashing ? (
-        <Spinner size={24} />
-      ) : hash ? (
-        <div className="w-full space-y-1">
-          <p className="truncate font-medium text-gc-ink text-sm">{hash.name}</p>
-          <p className="font-mono text-[11px] text-gc-faint break-all">{hash.sha256}</p>
-        </div>
-      ) : (
-        <p className="text-gc-faint text-sm">{label}</p>
-      )}
-    </button>
+    <FileDrop onFile={take}>
+      {file ? <span className="max-w-full truncate text-gc-ink">{file.name}</span> : label}
+      {file && !file.hash && !file.failed && <Spinner name="scanning" size={24} label="Reading" />}
+      {file?.failed && <span className="text-accent-red-80">Too large to read in the browser</span>}
+      {file?.hash && <span className="break-all font-mono text-[11px]">{file.hash}</span>}
+    </FileDrop>
   )
 }
 
 export function HashComparator() {
-  const [a, setA] = useState<FileHash | null>(null)
-  const [b, setB] = useState<FileHash | null>(null)
-  const [hashingA, setHashingA] = useState(false)
-  const [hashingB, setHashingB] = useState(false)
-
-  const handleA = useCallback(async (file: File) => {
-    setHashingA(true)
-    try {
-      setA(await hashFile(file))
-    } finally {
-      setHashingA(false)
-    }
-  }, [])
-
-  const handleB = useCallback(async (file: File) => {
-    setHashingB(true)
-    try {
-      setB(await hashFile(file))
-    } finally {
-      setHashingB(false)
-    }
-  }, [])
-
-  const match = a && b ? a.sha256 === b.sha256 : null
+  const [a, setA] = useState<string | null>(null)
+  const [b, setB] = useState<string | null>(null)
+  const same = a === b
 
   return (
-    <div className="rounded-lg bg-gc-surface p-6">
-      <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gc-blue/10">
-          <FileDigit className="h-5 w-5 text-gc-blue" />
-        </div>
-        <div>
-          <h3 className="font-semibold text-gc-ink">Checksum Comparator</h3>
-          <p className="text-gc-faint text-sm">Drop two files to compare their hashes</p>
-        </div>
-      </div>
-
+    <ToolCard
+      icon={FileDigit}
+      tint="bg-gc-blue/10 text-gc-blue"
+      title="Checksum Comparator"
+      blurb="Drop two files to see whether they are the same"
+    >
       <div className="flex gap-3">
-        <DropZone label="Drop file A" hash={a} hashing={hashingA} onDrop={handleA} />
-        <DropZone label="Drop file B" hash={b} hashing={hashingB} onDrop={handleB} />
+        <Slot label="Drop file A" onHash={setA} />
+        <Slot label="Drop file B" onHash={setB} />
       </div>
-
-      {match !== null ? (
-        <div
-          className={`mt-4 flex items-center gap-2 rounded-lg px-4 py-3 text-sm ${match ? "bg-gc-green/10 text-gc-green" : "bg-accent-red-10 text-accent-red-80"}`}
+      {a && b && (
+        <output
+          className={`flex items-center gap-2 rounded-lg px-4 py-3 text-sm ${
+            same ? "bg-gc-green/10 text-gc-green" : "bg-accent-red-10 text-accent-red-80"
+          }`}
         >
-          {match ? (
-            <>
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              Files match - identical SHA-256 hash
-            </>
+          {same ? (
+            <CheckCircle2 className="size-4 flex-none" aria-hidden="true" />
           ) : (
-            <>
-              <XCircle className="h-4 w-4 shrink-0" />
-              Files differ - hashes do not match
-            </>
+            <XCircle className="size-4 flex-none" aria-hidden="true" />
           )}
-        </div>
-      ) : null}
-    </div>
+          {same
+            ? "Identical: the SHA-256 hashes match"
+            : "Different: the SHA-256 hashes do not match"}
+        </output>
+      )}
+    </ToolCard>
   )
 }

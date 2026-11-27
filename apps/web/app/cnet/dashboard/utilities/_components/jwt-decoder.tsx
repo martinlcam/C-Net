@@ -1,30 +1,34 @@
 "use client"
 
 import { KeySquare } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { caption } from "../../_components/dash-page"
+import { field, ToolCard } from "./tool-card"
 
-function decodeJwt(token: string): { header: unknown; payload: unknown; expired: boolean } | null {
+type Claims = Record<string, unknown>
+
+// base64url to JSON; through TextDecoder because atob alone garbles non-ASCII claims
+function part(segment: string): Claims {
+  const binary = atob(segment.replace(/-/g, "+").replace(/_/g, "/"))
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
+  return JSON.parse(new TextDecoder().decode(bytes))
+}
+
+function decode(token: string): { header: Claims; payload: Claims } | null {
+  const segments = token.trim().split(".")
+  if (segments.length !== 3) return null
   try {
-    const parts = token.trim().split(".")
-    if (parts.length !== 3) return null
-    const header = JSON.parse(atob(parts[0].replace(/-/g, "+").replace(/_/g, "/")))
-    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")))
-    const expired = typeof payload.exp === "number" && payload.exp * 1000 < Date.now()
-    return { header, payload, expired }
+    return { header: part(segments[0]), payload: part(segments[1]) }
   } catch {
     return null
   }
 }
 
-function JsonBlock({ label, data, accent }: { label: string; data: unknown; accent?: string }) {
+function Json({ label, data }: { label: string; data: Claims }) {
   return (
     <div>
-      <p
-        className={`mb-1 font-mono text-[11px] uppercase tracking-[0.08em] ${accent ?? "text-gc-faint"}`}
-      >
-        {label}
-      </p>
-      <pre className="overflow-x-auto rounded-md bg-gc-paper p-3 font-mono text-gc-ink text-xs leading-relaxed">
+      <p className={`${caption} mb-1`}>{label}</p>
+      <pre className="overflow-x-auto rounded-lg bg-gc-paper p-3 font-mono text-gc-ink text-xs leading-relaxed">
         {JSON.stringify(data, null, 2)}
       </pre>
     </div>
@@ -33,52 +37,46 @@ function JsonBlock({ label, data, accent }: { label: string; data: unknown; acce
 
 export function JwtDecoder() {
   const [token, setToken] = useState("")
-  const decoded = useMemo(() => (token.trim() ? decodeJwt(token) : null), [token])
+  const decoded = decode(token)
+  const exp = typeof decoded?.payload.exp === "number" ? decoded.payload.exp * 1000 : null
 
   return (
-    <div className="rounded-lg bg-gc-surface p-6">
-      <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10">
-          <KeySquare className="h-5 w-5 text-amber-500" />
-        </div>
-        <div>
-          <h3 className="font-semibold text-gc-ink">JWT Decoder</h3>
-          <p className="text-gc-faint text-sm">Decode JWT tokens at a glance</p>
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        <textarea
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-          placeholder="Paste a JWT token"
-          rows={3}
-          className="w-full resize-none rounded-lg border border-transparent bg-gc-paper px-4 py-3 font-mono text-gc-ink text-sm outline-none transition-[border-color,box-shadow] duration-150 ease-snap placeholder:text-gc-faint focus:border-gc-surface-hover focus:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
-        />
-
-        {token.trim() && !decoded ? (
-          <p className="text-accent-red-80 text-sm">Not a valid JWT</p>
-        ) : null}
-
-        {decoded ? (
-          <div className="space-y-3">
-            <JsonBlock label="Header" data={decoded.header} />
-            <JsonBlock label="Payload" data={decoded.payload} />
-            {decoded.expired ? (
-              <p className="rounded-lg bg-accent-red-10 px-3 py-2 text-accent-red-80 text-sm">
-                This token is expired
-              </p>
-            ) : typeof (decoded.payload as Record<string, unknown>).exp === "number" ? (
-              <p className="rounded-lg bg-gc-green/10 px-3 py-2 text-gc-green text-sm">
-                Expires{" "}
-                {new Date(
-                  ((decoded.payload as Record<string, unknown>).exp as number) * 1000
-                ).toLocaleString()}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </div>
+    <ToolCard
+      icon={KeySquare}
+      tint="bg-gc-violet/10 text-gc-violet"
+      title="JWT Decoder"
+      blurb="Read a token's header and claims; the signature is not checked"
+    >
+      <textarea
+        aria-label="JWT"
+        value={token}
+        onChange={(e) => setToken(e.target.value)}
+        placeholder="Paste a JWT"
+        rows={3}
+        className={`${field} h-auto resize-none py-3 font-mono`}
+      />
+      {token.trim() && !decoded && (
+        <p role="alert" className="text-accent-red-80 text-sm">
+          That is not a JWT.
+        </p>
+      )}
+      {decoded && (
+        <>
+          <Json label="Header" data={decoded.header} />
+          <Json label="Payload" data={decoded.payload} />
+          {exp !== null && (
+            <p
+              className={`rounded-lg px-3 py-2 text-sm ${
+                exp < Date.now()
+                  ? "bg-accent-red-10 text-accent-red-80"
+                  : "bg-gc-green/10 text-gc-green"
+              }`}
+            >
+              {exp < Date.now() ? "Expired" : "Expires"} {new Date(exp).toLocaleString()}
+            </p>
+          )}
+        </>
+      )}
+    </ToolCard>
   )
 }
