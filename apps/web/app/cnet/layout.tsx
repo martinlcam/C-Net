@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { requireAuthorizedEmail } from "@/lib/authorization"
 import { CnetShell } from "./cnet-shell"
@@ -18,5 +19,12 @@ export default async function CNetLayout({ children }: { children: React.ReactNo
     redirect("/auth/signin?callbackUrl=/cnet/dashboard&error=Unauthorized")
   }
 
-  return <CnetShell role={role}>{children}</CnetShell>
+  // Read here, not in the browser, so a collapsed sidebar is already narrow in the first paint.
+  const collapsed = (await cookies()).get("cnet-sidebar")?.value === "collapsed"
+
+  return (
+    <CnetShell role={role} defaultCollapsed={collapsed}>
+      {children}
+    </CnetShell>
+  )
 }

@@ -56,7 +56,7 @@ interface ServicesErrorResponse {
 }
 
 @Route("services/credentials")
-@Security("jwt")
+@Security("jwt", ["superuser"])
 export class ServicesController extends Controller {
   /* GET /services/credentials — list all credentials for user */
   @Get()

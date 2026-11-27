@@ -62,6 +62,13 @@ apt update && apt -y install caddy
 curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
 chmod +x /usr/local/bin/cloudflared
 
+# yt-dlp + ffmpeg (Utilities > YouTube Converter). The release binary, not apt's: Debian's
+# package lags far enough behind YouTube to stop working. Refresh it with `yt-dlp -U`.
+# The API runs /usr/local/bin/yt-dlp by full path; set YT_DLP_PATH in .env if it lives elsewhere.
+apt -y install ffmpeg
+curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+chmod +x /usr/local/bin/yt-dlp
+
 # App service user
 useradd --system --create-home --home-dir /home/cnet --shell /bin/bash cnet
 
@@ -84,9 +91,9 @@ chmod 600 .env && chown cnet:cnet .env
 #   POSTGRES_PASSWORD, REDIS_PASSWORD, DATABASE_URL, REDIS_URL
 #   REDIS_BIND_IP   <- the LXC's internal-network address; compose.data.yml refuses to start without it
 #   API_PORT, REALTIME_PORT
-#   BD_INGEST_KEY, BD_REDIS_CHANNEL_SAMPLES, BD_REDIS_CHANNEL_STATUS
+#   BD_INGEST_KEY, BAY_VIEW_KEY, BD_REDIS_CHANNEL_SAMPLES, BD_REDIS_CHANNEL_STATUS
 #   RESEND_API_KEY, PROXMOX_USER, PROXMOX_TOKEN
-# Generate each secret with `openssl rand -base64 32` (BD_INGEST_KEY: `openssl rand -hex 16`), and set
+# Generate each secret with `openssl rand -base64 32` (BD_INGEST_KEY and BAY_VIEW_KEY: `openssl rand -hex 16`), and set
 # DATABASE_URL/REDIS_URL to use the passwords you just generated.
 nano .env
 ```

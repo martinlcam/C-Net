@@ -1,11 +1,11 @@
-import { uniqueZipNames, verifyToken } from "@cnet/core"
+import { uniqueZipNames } from "@cnet/core"
 import { db } from "@cnet/db"
 import { vaultFiles } from "@cnet/db/schema"
 import { getStorageAdapter } from "@cnet/engine"
 import archiver from "archiver"
 import { and, eq, inArray, isNull } from "drizzle-orm"
 import express, { type Express, type Request, type Response } from "express"
-import { extractToken } from "../middleware/auth.middleware"
+import { extractToken, verifySession } from "../middleware/auth.middleware"
 
 const MAX_FILES = 5000
 
@@ -20,11 +20,9 @@ export function registerVaultZip(app: Express): void {
     "/vault/zip",
     express.urlencoded({ extended: false, limit: "1mb" }),
     async (req: Request, res: Response) => {
-      const token = extractToken(req)
       let userId: string
       try {
-        if (!token) throw new Error("no session")
-        userId = verifyToken(token).id
+        userId = verifySession(extractToken(req)).id
       } catch {
         res.status(401).end()
         return

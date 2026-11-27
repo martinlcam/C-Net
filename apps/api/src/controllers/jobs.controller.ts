@@ -41,7 +41,7 @@ interface QueueStats {
 }
 
 @Route("jobs")
-@Security("jwt")
+@Security("jwt", ["superuser"])
 export class JobsController extends Controller {
   /* Resolve a queue name to its BullMQ Queue instance */
   private getQueueByName(name: QueueName): Queue {

@@ -13,6 +13,12 @@ interface ContactSuccessResponse {
   data?: string
 }
 
+// The same caps as the form (apps/web ContactSection); 254 is the longest valid address.
+const NAME_MAX = 100
+const EMAIL_MAX = 254
+const MESSAGE_MAX = 5000
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 interface ContactErrorResponse {
   success: false
   error: string
@@ -36,11 +42,22 @@ export class ContactController extends Controller {
     }
 
     try {
-      const { name, email, message } = body
+      // one line each: the name goes into the subject and the address into Reply-To
+      const name = body.name.replace(/\s+/g, " ").trim()
+      const email = body.email.trim()
+      const message = body.message.trim()
 
       if (!name || !email || !message) {
         this.setStatus(400)
         return { success: false, error: "Missing required fields" }
+      }
+      if (name.length > NAME_MAX || message.length > MESSAGE_MAX) {
+        this.setStatus(400)
+        return { success: false, error: "That is longer than the form allows" }
+      }
+      if (email.length > EMAIL_MAX || !EMAIL_RE.test(email)) {
+        this.setStatus(400)
+        return { success: false, error: "That does not look like an email address" }
       }
 
       const resend = getResendClient()
@@ -67,10 +84,7 @@ export class ContactController extends Controller {
     } catch (error) {
       console.error("API error:", error)
       this.setStatus(500)
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : "Internal server error",
-      }
+      return { success: false, error: "Internal server error" }
     }
   }
 }
