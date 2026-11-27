@@ -86,8 +86,7 @@ export function CnetShell({ role, defaultCollapsed, children }: Props) {
 
   return (
     <div className="flex min-h-screen flex-col bg-gc-page font-satoshi md:h-screen md:overflow-hidden">
-      <header className="sticky top-0 z-40 flex items-center justify-between border-gc-surface-hover border-b bg-gc-paper px-4 py-3 md:hidden">
-        <h2 className="font-bold text-xl text-gc-ink">C-Net</h2>
+      <header className="sticky top-0 z-40 flex items-center gap-2 border-gc-surface-hover border-b bg-gc-paper px-2 py-3 md:hidden">
         <button
           type="button"
           aria-label="Open navigation menu"
@@ -97,9 +96,10 @@ export function CnetShell({ role, defaultCollapsed, children }: Props) {
         >
           <Menu className="h-6 w-6" aria-hidden="true" />
         </button>
+        <h2 className="font-bold text-xl text-gc-ink">C-Net</h2>
       </header>
 
-      {/* The drawer comes in from the right, the side its button is on. */}
+      {/* The drawer comes in from the left, the side its button is on. */}
       <AnimatePresence>
         {menuOpen ? (
           <>
@@ -116,10 +116,10 @@ export function CnetShell({ role, defaultCollapsed, children }: Props) {
             />
             <motion.aside
               key="drawer"
-              className="fixed inset-y-0 right-0 z-50 flex w-64 max-w-[85vw] flex-col overflow-y-auto border-gc-surface-hover border-l bg-gc-paper p-4 md:hidden"
-              initial={reduce ? { opacity: 0 } : { x: "100%" }}
+              className="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col overflow-y-auto border-gc-surface-hover border-r bg-gc-paper p-4 md:hidden"
+              initial={reduce ? { opacity: 0 } : { x: "-100%" }}
               animate={reduce ? { opacity: 1 } : { x: 0 }}
-              exit={reduce ? { opacity: 0 } : { x: "100%" }}
+              exit={reduce ? { opacity: 0 } : { x: "-100%" }}
               transition={{ duration: 0.25, ease: SNAP }}
             >
               {sidebar(
