@@ -4,6 +4,7 @@ import express from "express"
 import { RegisterRoutes } from "./generated/routes"
 import { registerMediaStream } from "./media/stream"
 import { errorHandler } from "./middleware/error.middleware"
+import { rateLimit } from "./middleware/rate-limit.middleware"
 import { registerYtDownload } from "./utilities/download"
 import { registerVaultDownload } from "./vault/download"
 import { registerVaultZip } from "./vault/zip"
@@ -84,6 +85,12 @@ export function createApp(): express.Express {
   registerVaultZip(app)
   registerMediaStream(app)
   registerYtDownload(app)
+
+  // The two public write routes. Loose enough that a person never meets them: a handful of
+  // messages, or a classroom on one address playing the game, in any ten minutes.
+  const TEN_MINUTES = 10 * 60 * 1000
+  app.post("/contact", rateLimit(5, TEN_MINUTES))
+  app.post("/bfida/scores", rateLimit(60, TEN_MINUTES))
 
   RegisterRoutes(app)
 

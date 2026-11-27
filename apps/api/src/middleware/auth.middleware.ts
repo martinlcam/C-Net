@@ -1,4 +1,4 @@
-import { isSuperuser, verifyToken } from "@cnet/core"
+import { getAllowlistEntry, isSuperuser, verifyToken } from "@cnet/core"
 import type { Request } from "express"
 
 /**
@@ -31,6 +31,29 @@ export function extractToken(request: Request): string | null {
   return null
 }
 
+function forbidden(message: string): Error {
+  // Named ForbiddenError so the error handler maps it to 403 (not 500).
+  const error = new Error(message)
+  error.name = "ForbiddenError"
+  return error
+}
+
+/**
+ * The user behind a session token. Being on the allowlist is checked on every request, not
+ * only at sign-in: a session lasts 30 days, and taking someone off the list has to end it.
+ */
+export function verifySession(token: string | null): ReturnType<typeof verifyToken> {
+  if (!token) throw new Error("No authentication token provided")
+  let user: ReturnType<typeof verifyToken>
+  try {
+    user = verifyToken(token)
+  } catch {
+    throw new Error("Invalid or expired token")
+  }
+  if (!user.email || !getAllowlistEntry(user.email)) throw forbidden("Forbidden: no longer invited")
+  return user
+}
+
 export function expressAuthentication(
   request: Request,
   securityName: string,
@@ -40,26 +63,15 @@ export function expressAuthentication(
     return Promise.reject(new Error(`Unknown security scheme: ${securityName}`))
   }
 
-  const token = extractToken(request)
-  if (!token) {
-    return Promise.reject(new Error("No authentication token provided"))
-  }
-
-  let user: ReturnType<typeof verifyToken>
   try {
-    user = verifyToken(token)
-  } catch {
-    return Promise.reject(new Error("Invalid or expired token"))
+    const user = verifySession(extractToken(request))
+    // `superuser` scope gates host-global admin features (e.g. the ZFS bay GUI) to
+    // the allowlisted owner. Reuses the same email allowlist as the Vault.
+    if (scopes?.includes("superuser") && !isSuperuser(user.email)) {
+      throw forbidden("Forbidden: superuser access required")
+    }
+    return Promise.resolve(user)
+  } catch (error) {
+    return Promise.reject(error)
   }
-
-  // `superuser` scope gates host-global admin features (e.g. the ZFS bay GUI) to
-  // the allowlisted owner. Reuses the same email allowlist as the Vault. Named
-  // ForbiddenError so the error handler maps it to 403 (not 500).
-  if (scopes?.includes("superuser") && !isSuperuser(user.email)) {
-    const forbidden = new Error("Forbidden: superuser access required")
-    forbidden.name = "ForbiddenError"
-    return Promise.reject(forbidden)
-  }
-
-  return Promise.resolve(user)
 }
