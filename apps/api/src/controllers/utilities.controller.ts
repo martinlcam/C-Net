@@ -25,6 +25,9 @@ const YOUTUBE_HOSTS = new Set([
   "music.youtube.com",
   "youtu.be",
 ])
+// An absolute path, so a writable directory on PATH can never stand in for the real binary.
+// The default is where the runbook installs it.
+const YT_DLP = process.env.YT_DLP_PATH || "/usr/local/bin/yt-dlp"
 const MAX_RUNNING = 3
 const TIMEOUT_MS = 30 * 60 * 1000
 
@@ -78,7 +81,7 @@ function ytDlpArgs(job: YtJob): string[] {
 }
 
 function runYtDlp(job: YtJob) {
-  const proc = spawn("yt-dlp", ytDlpArgs(job), {
+  const proc = spawn(YT_DLP, ytDlpArgs(job), {
     stdio: ["ignore", "pipe", "pipe"],
     timeout: TIMEOUT_MS,
   })
@@ -105,7 +108,7 @@ function runYtDlp(job: YtJob) {
   })
 
   proc.on("error", (err: NodeJS.ErrnoException) =>
-    settle(err.code === "ENOENT" ? "yt-dlp is not installed on this server" : err.message)
+    settle(err.code === "ENOENT" ? `yt-dlp was not found at ${YT_DLP}` : err.message)
   )
   proc.on("close", (code) =>
     settle(code === 0 ? null : lastError || `yt-dlp stopped with code ${code}`)

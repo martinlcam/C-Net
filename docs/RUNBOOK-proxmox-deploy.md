@@ -64,6 +64,7 @@ chmod +x /usr/local/bin/cloudflared
 
 # yt-dlp + ffmpeg (Utilities > YouTube Converter). The release binary, not apt's: Debian's
 # package lags far enough behind YouTube to stop working. Refresh it with `yt-dlp -U`.
+# The API runs /usr/local/bin/yt-dlp by full path; set YT_DLP_PATH in .env if it lives elsewhere.
 apt -y install ffmpeg
 curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
 chmod +x /usr/local/bin/yt-dlp
