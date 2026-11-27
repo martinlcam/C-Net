@@ -68,7 +68,7 @@ const ELECTRODES = [
   { i: 3, label: "TP10", cx: 88, cy: 64 }, // right ear
 ] as const
 
-export function ContactQualityHud({ buffer, hsi: deviceHsi }: Props) {
+export function ContactQualityHud({ buffer, hsi: deviceHsi }: Readonly<Props>) {
   const [computed, setComputed] = useState<[number, number, number, number] | undefined>()
   // Smoothed std per channel (~3 s). Contact fit is a physical property, so a
   // brief head-turn shouldn't flip a dot to red — only *sustained* bad contact

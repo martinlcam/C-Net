@@ -21,11 +21,11 @@ export function MovieCard({
   movie,
   index = 0,
   onPlay,
-}: {
+}: Readonly<{
   movie: Movie
   index?: number
   onPlay: (m: Movie) => void
-}) {
+}>) {
   const pct = progressPercent(movie)
   return (
     <motion.div

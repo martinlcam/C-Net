@@ -16,10 +16,10 @@ const MODES = [
 export function ViewModeToggle({
   value,
   onChange,
-}: {
+}: Readonly<{
   value: FileViewMode
   onChange: (mode: FileViewMode) => void
-}) {
+}>) {
   const group = useId()
   return (
     <fieldset

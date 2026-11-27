@@ -8,11 +8,11 @@ export function Num({
   value,
   digits = 0,
   suffix = "",
-}: {
+}: Readonly<{
   value: number
   digits?: number
   suffix?: string
-}) {
+}>) {
   const still = useReducedMotion()
   const mv = useMotionValue(value)
   const [text, setText] = useState(() => value.toFixed(digits))

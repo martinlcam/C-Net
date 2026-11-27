@@ -26,7 +26,7 @@ function arc(from: number, to: number): string {
  * rotates through the SVG transform attribute, which rotates about the dial's centre on
  * every browser; CSS transforms on SVG children do not.
  */
-export function LoadDial({ watts, nominal }: { watts: number | null; nominal: number }) {
+export function LoadDial({ watts, nominal }: Readonly<{ watts: number | null; nominal: number }>) {
   const still = useReducedMotion()
   const angle = dialAngle(watts, nominal)
   const sprung = useSpring(angle, { stiffness: 70, damping: 14 })

@@ -26,12 +26,12 @@ function EpisodeRow({
   index,
   current,
   onPlay,
-}: {
+}: Readonly<{
   ep: Episode
   index: number
   current: boolean
   onPlay: () => void
-}) {
+}>) {
   const pct = episodeProgress(ep)
   return (
     <motion.button
@@ -95,14 +95,14 @@ export function EpisodePanel({
   currentItemId,
   onSelect,
   onClose,
-}: {
+}: Readonly<{
   seriesId: string
   seriesName?: string
   currentSeasonId?: string
   currentItemId: string
   onSelect: (episodes: Episode[], index: number) => void
   onClose: () => void
-}) {
+}>) {
   const seasons = useQuery({
     queryKey: ["media", "seasons", seriesId],
     queryFn: () => getSeasons(seriesId),

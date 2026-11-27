@@ -88,12 +88,12 @@ function ToolButton({
   onClick,
   active,
   children,
-}: {
+}: Readonly<{
   label: string
   onClick: () => void
   active?: boolean
   children: ReactNode
-}) {
+}>) {
   return (
     <button
       type="button"
@@ -120,7 +120,7 @@ export function MediaPlayer({
   subtitles,
   panorama = false,
   calibration,
-}: {
+}: Readonly<{
   kind: "video" | "audio"
   src: string
   title: string
@@ -128,7 +128,7 @@ export function MediaPlayer({
   /** Dual-fisheye 360 video: draw through the stitcher instead of showing the flat frame. */
   panorama?: boolean
   calibration?: Calibration
-}) {
+}>) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mediaRef = useRef<HTMLVideoElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)

@@ -31,7 +31,7 @@ function caretOf(input: HTMLInputElement): Point {
  * The fields are Radix's Form and its password field with a show/hide toggle,
  * which keeps the caret and focus in place when the toggle is pressed.
  */
-export function SignInForm({ callbackUrl, reason }: Props) {
+export function SignInForm({ callbackUrl, reason }: Readonly<Props>) {
   const [show, setShow] = useState(false)
   const [inPassword, setInPassword] = useState(false)
   const [lookAt, setLookAt] = useState<Point | null>(null)

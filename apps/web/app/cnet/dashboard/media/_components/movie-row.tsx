@@ -11,12 +11,12 @@ export function MovieRow({
   movies,
   loading = false,
   onPlay,
-}: {
+}: Readonly<{
   title: string
   movies: Movie[]
   loading?: boolean
   onPlay: (m: Movie) => void
-}) {
+}>) {
   if (movies.length === 0) return loading ? <RowSkeleton /> : null
   return (
     <motion.section variants={rowVariants} initial="hidden" animate="show" className="space-y-2">

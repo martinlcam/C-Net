@@ -21,7 +21,7 @@ type Props = {
  * peak absolute value seen in the visible window, so the trace fills its lane
  * regardless of the signal's actual microvolt range.
  */
-export function EegOscilloscope({ buffer, windowSec = 5, sampleRate = 256 }: Props) {
+export function EegOscilloscope({ buffer, windowSec = 5, sampleRate = 256 }: Readonly<Props>) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
 

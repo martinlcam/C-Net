@@ -9,11 +9,11 @@ export function ColorFilterBar({
   files,
   selected,
   onSelect,
-}: {
+}: Readonly<{
   files: VaultFile[]
   selected: string | null
   onSelect: (colorKey: string | null) => void
-}) {
+}>) {
   const counts = useMemo(() => {
     const map = new Map<string, number>()
     for (const file of files) {

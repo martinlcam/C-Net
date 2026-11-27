@@ -110,7 +110,7 @@ function formatCategory(category: string | null): string | null {
   return category.replace(/_/g, " ").toLowerCase()
 }
 
-function FindingRow({ finding }: { finding: SonarFinding }) {
+function FindingRow({ finding }: Readonly<{ finding: SonarFinding }>) {
   const isHotspot = finding.kind === "hotspot"
   const category = formatCategory(finding.category)
   return (

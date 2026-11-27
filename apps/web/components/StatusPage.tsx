@@ -27,7 +27,14 @@ const statusSecondary =
  * missing page, a crash): the sign-in page's blob, with his eyes
  * crossed out, over a short explanation and one or two ways on.
  */
-export function StatusPage({ code, title, children, primary, secondary, primaryButton }: Props) {
+export function StatusPage({
+  code,
+  title,
+  children,
+  primary,
+  secondary,
+  primaryButton,
+}: Readonly<Props>) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-gc-page px-6 py-12 text-gc-ink">
       <div className="flex w-full max-w-[440px] flex-col items-center text-center">

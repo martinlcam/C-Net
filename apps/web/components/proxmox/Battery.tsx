@@ -16,7 +16,7 @@ const FILL: Record<BatteryModel["mode"], string> = {
  * pulse rising through the cell; on battery the level drains and a small bolt marks it.
  * The caption next to it carries the exact numbers; this is the glance.
  */
-export function Battery({ model }: { model: BatteryModel }) {
+export function Battery({ model }: Readonly<{ model: BatteryModel }>) {
   const still = useReducedMotion()
   const w = 44
   const h = 22

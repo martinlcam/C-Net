@@ -23,11 +23,11 @@ function Stat({
   label,
   value,
   warn,
-}: {
+}: Readonly<{
   label: string
   value: string | number | undefined
   warn?: boolean
-}) {
+}>) {
   return (
     <div className="rounded-lg bg-gc-paper px-3 py-2.5">
       <dt className={caption}>{label}</dt>
@@ -42,11 +42,11 @@ export function DriveDetail({
   bay,
   live,
   onClose,
-}: {
+}: Readonly<{
   bay: BayInfo
   live?: BayLiveState
   onClose: () => void
-}) {
+}>) {
   const enabled = bay.occupied && !bay.offline && Boolean(bay.serial)
   const {
     data: smart,

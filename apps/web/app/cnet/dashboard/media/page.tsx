@@ -38,12 +38,15 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "tv", label: "TV" },
 ]
 
-function MovieGenreRow({ genre, onPlay }: { genre: string; onPlay: (m: Movie) => void }) {
+function MovieGenreRow({ genre, onPlay }: Readonly<{ genre: string; onPlay: (m: Movie) => void }>) {
   const q = useQuery({ queryKey: ["media", "genre", genre], queryFn: () => getLibrary({ genre }) })
   return <MovieRow title={genre} movies={q.data ?? []} loading={q.isPending} onPlay={onPlay} />
 }
 
-function SeriesGenreRow({ genre, onOpen }: { genre: string; onOpen: (s: Series) => void }) {
+function SeriesGenreRow({
+  genre,
+  onOpen,
+}: Readonly<{ genre: string; onOpen: (s: Series) => void }>) {
   const q = useQuery({
     queryKey: ["media", "tv-genre", genre],
     queryFn: () => getSeries({ genre }),
@@ -51,7 +54,7 @@ function SeriesGenreRow({ genre, onOpen }: { genre: string; onOpen: (s: Series) 
   return <SeriesRow title={genre} series={q.data ?? []} loading={q.isPending} onOpen={onOpen} />
 }
 
-function EmptyNote({ children }: { children: ReactNode }) {
+function EmptyNote({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <motion.p
       variants={viewVariants}
@@ -64,7 +67,7 @@ function EmptyNote({ children }: { children: ReactNode }) {
   )
 }
 
-function MoviesView({ onPlay, search }: { onPlay: (m: Movie) => void; search: string }) {
+function MoviesView({ onPlay, search }: Readonly<{ onPlay: (m: Movie) => void; search: string }>) {
   const searching = search.trim().length > 0
   const cont = useQuery({ queryKey: ["media", "continue"], queryFn: getContinue })
   const latest = useQuery({ queryKey: ["media", "latest"], queryFn: getLatest })
@@ -130,11 +133,11 @@ function TvView({
   onPlayEpisode,
   onOpenSeries,
   search,
-}: {
+}: Readonly<{
   onPlayEpisode: (e: Episode) => void
   onOpenSeries: (s: Series) => void
   search: string
-}) {
+}>) {
   const searching = search.trim().length > 0
   const cont = useQuery({ queryKey: ["media", "tv-continue"], queryFn: getTvContinue })
   const latest = useQuery({ queryKey: ["media", "tv-latest"], queryFn: getTvLatest })

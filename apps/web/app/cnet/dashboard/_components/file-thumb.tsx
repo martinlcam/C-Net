@@ -7,7 +7,7 @@ import { type VaultFile, vaultUrl } from "@/lib/vault-api"
 
 const SNIPPET_CLASSES: ReadonlySet<FileClass> = new Set(["code", "text", "csv", "html"])
 
-function TypeIcon({ fileClass }: { fileClass: FileClass }) {
+function TypeIcon({ fileClass }: Readonly<{ fileClass: FileClass }>) {
   const cls = "h-10 w-10 text-gc-faint"
   switch (fileClass) {
     case "image":
@@ -33,7 +33,7 @@ function TypeIcon({ fileClass }: { fileClass: FileClass }) {
   }
 }
 
-function IconTile({ fileClass }: { fileClass: FileClass }) {
+function IconTile({ fileClass }: Readonly<{ fileClass: FileClass }>) {
   return (
     <div className="flex h-full w-full items-center justify-center bg-gc-surface">
       <TypeIcon fileClass={fileClass} />
@@ -87,7 +87,7 @@ async function fetchPrefix(url: string, maxBytes: number, signal: AbortSignal): 
 }
 
 /** Live in-tile snippet for code/text/csv/html — fetched lazily once on-screen. */
-function SnippetTile({ file, fileClass }: { file: VaultFile; fileClass: FileClass }) {
+function SnippetTile({ file, fileClass }: Readonly<{ file: VaultFile; fileClass: FileClass }>) {
   const ref = useRef<HTMLDivElement>(null)
   const visible = useOnScreen(ref)
   const [text, setText] = useState<string | null>(null)
@@ -120,7 +120,7 @@ function SnippetTile({ file, fileClass }: { file: VaultFile; fileClass: FileClas
 
 /** Generated webp (image/heic/pdf/video/office) with an inline-original fallback for
  * plain images that have no thumbnail yet, then a type icon. */
-function ThumbImage({ file, fileClass }: { file: VaultFile; fileClass: FileClass }) {
+function ThumbImage({ file, fileClass }: Readonly<{ file: VaultFile; fileClass: FileClass }>) {
   const candidates: string[] = []
   if (file.thumbKey) candidates.push(vaultUrl(file.thumbUrl))
   if (fileClass === "image") candidates.push(vaultUrl(file.previewUrl))
@@ -147,7 +147,7 @@ function ThumbImage({ file, fileClass }: { file: VaultFile; fileClass: FileClass
  * Drive-style preview tile. Prefers the server-generated thumbnail, falls back to an
  * inline image for plain images, a live snippet for text/code, then a type icon.
  */
-export function FileThumb({ file }: { file: VaultFile }) {
+export function FileThumb({ file }: Readonly<{ file: VaultFile }>) {
   const fileClass = classifyFile(file.contentType, file.filename)
 
   if (file.thumbKey || fileClass === "image") {

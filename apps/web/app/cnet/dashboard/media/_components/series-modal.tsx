@@ -32,11 +32,11 @@ function EpisodeRow({
   ep,
   index,
   onPlay,
-}: {
+}: Readonly<{
   ep: Episode
   index: number
   onPlay: (e: Episode) => void
-}) {
+}>) {
   const pct = episodeProgress(ep)
   return (
     <motion.div
@@ -88,13 +88,13 @@ export function SeriesModal({
   escapeEnabled = true,
   onClose,
   onPlay,
-}: {
+}: Readonly<{
   series: Series
   /** False while the player is open on top, so Escape closes the player and not this. */
   escapeEnabled?: boolean
   onClose: () => void
   onPlay: (e: Episode, episodes: Episode[]) => void
-}) {
+}>) {
   const seasons = useQuery({
     queryKey: ["media", "seasons", series.id],
     queryFn: () => getSeasons(series.id),

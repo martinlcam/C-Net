@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default async function CNetLayout({ children }: { children: React.ReactNode }) {
+export default async function CNetLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   let role: string | undefined
   try {
     const session = await requireAuthorizedEmail()

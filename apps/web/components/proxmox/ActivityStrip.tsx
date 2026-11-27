@@ -13,7 +13,7 @@ function ago(ts: number, now: number): string {
 }
 
 /** The mark before each entry: a pulse while running, a square when it failed, a dot otherwise. */
-function Mark({ state, still }: { state: ActivityItem["state"]; still: boolean }) {
+function Mark({ state, still }: Readonly<{ state: ActivityItem["state"]; still: boolean }>) {
   if (state === "running") {
     return (
       <span className="relative flex h-2.5 w-2.5 items-center justify-center">
@@ -41,7 +41,7 @@ function Mark({ state, still }: { state: ActivityItem["state"]; still: boolean }
 }
 
 /** What the node has been doing, newest first, each entry sliding in as it arrives. */
-export function ActivityStrip({ items, now }: { items: ActivityItem[]; now: number }) {
+export function ActivityStrip({ items, now }: Readonly<{ items: ActivityItem[]; now: number }>) {
   const still = useReducedMotion()
   if (items.length === 0) return null
   return (

@@ -8,7 +8,10 @@ const LABELS: Record<Range, string> = { live: "3 min", hour: "1 h", day: "24 h" 
 const ORDER: Range[] = ["live", "hour", "day"]
 
 /** How far back the node charts look; the highlight slides to the chosen span. */
-export function RangeToggle({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
+export function RangeToggle({
+  value,
+  onChange,
+}: Readonly<{ value: Range; onChange: (r: Range) => void }>) {
   const still = useReducedMotion()
   return (
     <LayoutGroup id="proxmox-range">

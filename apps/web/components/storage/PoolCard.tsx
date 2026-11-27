@@ -22,7 +22,7 @@ const STATE_TONE: Record<string, Tone> = {
 
 type PoolSmartRow = DiskSmart | { serial: string; error: string }
 
-function Figure({ label, children }: { label: string; children: React.ReactNode }) {
+function Figure({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
   return (
     <div>
       <dt className={caption}>{label}</dt>
@@ -31,7 +31,7 @@ function Figure({ label, children }: { label: string; children: React.ReactNode 
   )
 }
 
-export function PoolCard({ pool }: { pool: PoolStatus }) {
+export function PoolCard({ pool }: Readonly<{ pool: PoolStatus }>) {
   // An exported pool reports no size at all; show a dash, not a row of zeros.
   const sized = pool.sizeBytes > 0
   const usedPct = sized ? (pool.allocBytes / pool.sizeBytes) * 100 : 0

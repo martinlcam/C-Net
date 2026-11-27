@@ -19,7 +19,7 @@ const connectionLabel: Record<BdConnectionState, string> = {
   closed: "CLOSED",
 }
 
-export function BdHeroSection({ status, connection, source }: Props) {
+export function BdHeroSection({ status, connection, source }: Readonly<Props>) {
   const live = status.connected
   return (
     <PortfolioHeroFrame theme="bd">
@@ -124,11 +124,11 @@ function KV({
   label,
   value,
   className = "",
-}: {
+}: Readonly<{
   label: string
   value: string
   className?: string
-}) {
+}>) {
   return (
     <div className={`px-3 py-2.5 ${className}`}>
       <div className="font-bd-mono text-[9px] uppercase tracking-[0.22em] text-bd-cream/40">

@@ -17,7 +17,7 @@ const OPTIONS: { id: BoardKind; label: string; sub: string }[] = [
 ]
 
 /* the dark thumb slides to whichever board is chosen */
-export function BoardToggle({ value, onChange, className }: BoardToggleProps) {
+export function BoardToggle({ value, onChange, className }: Readonly<BoardToggleProps>) {
   const group = useId()
   return (
     <div

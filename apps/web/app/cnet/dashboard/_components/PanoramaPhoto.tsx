@@ -13,10 +13,10 @@ import { type Calibration, DEFAULT_CALIBRATION } from "./panorama"
 export function PanoramaPhoto({
   url,
   calibration = DEFAULT_CALIBRATION,
-}: {
+}: Readonly<{
   url: string
   calibration?: Calibration
-}) {
+}>) {
   const imgRef = useRef<HTMLImageElement>(null)
   const panoRef = useRef<PanoramaViewHandle>(null)
   const [gyro, setGyro] = useState(false)

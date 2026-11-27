@@ -292,7 +292,7 @@ export function HeaderNav() {
   )
 }
 
-function PreviewRow({ link }: { link: PreviewLink }) {
+function PreviewRow({ link }: Readonly<{ link: PreviewLink }>) {
   const Icon = link.icon
   return (
     <>

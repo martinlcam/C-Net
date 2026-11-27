@@ -7,12 +7,15 @@ const SLOTS = Array.from({ length: 16 }, (_, i) => `slot-${i}`)
 
 const block = (tone: Tone) => (tone === "dark" ? "bg-gc-paper/10" : "bg-gc-surface-hover")
 
-export function Skeleton({ className, tone = "light" }: { className?: string; tone?: Tone }) {
+export function Skeleton({
+  className,
+  tone = "light",
+}: Readonly<{ className?: string; tone?: Tone }>) {
   return <div aria-hidden className={cn("animate-pulse rounded-lg", block(tone), className)} />
 }
 
 /** Mirrors MovieCard / SeriesCard (`wide` mirrors the 16:9 EpisodeCard). */
-export function PosterCardSkeleton({ wide = false }: { wide?: boolean }) {
+export function PosterCardSkeleton({ wide = false }: Readonly<{ wide?: boolean }>) {
   return (
     <div className={cn("shrink-0", wide ? "w-48" : "w-36")}>
       <Skeleton className={wide ? "aspect-video" : "aspect-[2/3]"} />
@@ -22,7 +25,10 @@ export function PosterCardSkeleton({ wide = false }: { wide?: boolean }) {
   )
 }
 
-export function RowSkeleton({ count = 8, wide = false }: { count?: number; wide?: boolean }) {
+export function RowSkeleton({
+  count = 8,
+  wide = false,
+}: Readonly<{ count?: number; wide?: boolean }>) {
   return (
     <section className="space-y-2" aria-busy="true">
       <Skeleton className="h-5 w-40" />
@@ -35,7 +41,7 @@ export function RowSkeleton({ count = 8, wide = false }: { count?: number; wide?
   )
 }
 
-export function GridSkeleton({ count = 12 }: { count?: number }) {
+export function GridSkeleton({ count = 12 }: Readonly<{ count?: number }>) {
   return (
     <div className="flex flex-wrap gap-3" aria-busy="true">
       {SLOTS.slice(0, count).map((id) => (
@@ -49,10 +55,10 @@ export function GridSkeleton({ count = 12 }: { count?: number }) {
 export function EpisodeListSkeleton({
   count = 6,
   tone = "light",
-}: {
+}: Readonly<{
   count?: number
   tone?: Tone
-}) {
+}>) {
   return (
     <div className="space-y-1" aria-busy="true">
       {SLOTS.slice(0, count).map((id) => (
@@ -76,7 +82,7 @@ export function EpisodeListSkeleton({
 }
 
 /** Mirrors ResultRow in the add dialog. */
-export function ResultListSkeleton({ count = 5 }: { count?: number }) {
+export function ResultListSkeleton({ count = 5 }: Readonly<{ count?: number }>) {
   return (
     <div aria-busy="true">
       {SLOTS.slice(0, count).map((id) => (

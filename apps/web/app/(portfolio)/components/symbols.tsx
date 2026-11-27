@@ -6,7 +6,7 @@
 
 type Props = { className?: string }
 
-export function Cognition({ className }: Props) {
+export function Cognition({ className }: Readonly<Props>) {
   return (
     <svg className={className} viewBox="0 0 175 226" fill="currentColor" aria-hidden="true">
       <path
@@ -17,7 +17,7 @@ export function Cognition({ className }: Props) {
   )
 }
 
-export function Consciousness({ className }: Props) {
+export function Consciousness({ className }: Readonly<Props>) {
   return (
     <svg className={className} viewBox="0 0 193 227" fill="currentColor" aria-hidden="true">
       <path

@@ -11,7 +11,7 @@ type Props = {
  * specimen ID, a barcode strip, a wall of small print, and unnecessarily-loud
  * trademark stamps. Pure decoration; sets the page's authorial mood.
  */
-export function BdSpecimenSection({ status }: Props) {
+export function BdSpecimenSection({ status }: Readonly<Props>) {
   const id = status.deviceName ?? "MUSE-OFFLINE"
   return (
     <section className="border-b border-bd-rule px-6 sm:px-10 md:px-12 lg:px-20 py-10 md:py-14">
@@ -64,7 +64,7 @@ export function BdSpecimenSection({ status }: Props) {
   )
 }
 
-function Row({ k, v }: { k: string; v: string }) {
+function Row({ k, v }: Readonly<{ k: string; v: string }>) {
   return (
     <div className="grid grid-cols-[minmax(4.5rem,auto)_1fr] items-baseline gap-x-3 gap-y-0.5 border-b border-bd-rule pb-1.5">
       <span className="text-bd-cream/40 shrink-0">{k}</span>

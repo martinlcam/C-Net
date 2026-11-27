@@ -83,7 +83,7 @@ const SKILLS = [
 type Skill = (typeof SKILLS)[number]
 
 /* a soft card: the chips come in one after another the first time it is seen */
-function SkillCard({ skill, index }: { skill: Skill; index: number }) {
+function SkillCard({ skill, index }: Readonly<{ skill: Skill; index: number }>) {
   const reduce = useReducedMotion()
   return (
     <motion.div

@@ -35,7 +35,7 @@ export function DiagonalPanel({
   cut = "none",
   surface = "#16161a",
   className = "",
-}: PanelProps) {
+}: Readonly<PanelProps>) {
   const accent =
     tone === "live" ? "text-bd-live" : tone === "alarm" ? "text-bd-alarm" : "text-bd-cream/60"
 

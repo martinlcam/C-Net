@@ -11,12 +11,12 @@ export function SeriesRow({
   series,
   loading = false,
   onOpen,
-}: {
+}: Readonly<{
   title: string
   series: Series[]
   loading?: boolean
   onOpen: (s: Series) => void
-}) {
+}>) {
   if (series.length === 0) return loading ? <RowSkeleton /> : null
   return (
     <motion.section variants={rowVariants} initial="hidden" animate="show" className="space-y-2">

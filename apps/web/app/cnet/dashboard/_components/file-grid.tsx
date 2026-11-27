@@ -52,12 +52,12 @@ function SelectBox({
   selected,
   onToggle,
   className,
-}: {
+}: Readonly<{
   file: VaultFile
   selected: boolean
   onToggle: (file: VaultFile, e?: React.MouseEvent) => void
   className?: string
-}) {
+}>) {
   return (
     <button
       type="button"
@@ -79,7 +79,7 @@ function SelectBox({
   )
 }
 
-function StarMark({ file }: { file: VaultFile }) {
+function StarMark({ file }: Readonly<{ file: VaultFile }>) {
   if (!file.starred) return null
   return <Star aria-label="Starred" className="h-3 w-3 fill-yellow-400 text-yellow-400" />
 }
@@ -325,7 +325,7 @@ type Props = {
   viewMode?: FileViewMode
 }
 
-export function FileGrid(props: Props) {
+export function FileGrid(props: Readonly<Props>) {
   const {
     directories = [],
     files,

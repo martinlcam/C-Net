@@ -10,7 +10,7 @@ type Props = {
 
  */
 
-export function NoSignalScreen({ note }: Props) {
+export function NoSignalScreen({ note }: Readonly<Props>) {
   return (
     <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden px-6 py-8">
       <p className="font-bd-display text-center text-xl sm:text-2xl tracking-[0.24em] text-bd-alarm">

@@ -50,12 +50,12 @@ function ScrubThumb({
   trickplay,
   sheetUrl,
   width,
-}: {
+}: Readonly<{
   t: number
   trickplay: Trickplay
   sheetUrl: string
   width: number
-}) {
+}>) {
   const height = Math.round((trickplay.height * width) / trickplay.width)
   const { col, row } = frameFor(t, trickplay)
   return (
@@ -142,7 +142,7 @@ export function SeekBar({
   mobile,
   onSeek,
   onScrubbing,
-}: {
+}: Readonly<{
   current: number
   duration: number
   trickplay?: Trickplay | null
@@ -150,7 +150,7 @@ export function SeekBar({
   mobile: boolean
   onSeek: (t: number) => void
   onScrubbing: (active: boolean) => void
-}) {
+}>) {
   const wrapRef = useRef<HTMLDivElement>(null)
   // Time under the pointer while hovering or dragging; null when neither.
   const [preview, setPreview] = useState<number | null>(null)
