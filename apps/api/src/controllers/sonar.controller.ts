@@ -83,6 +83,53 @@ const MAX_PAGE_SIZE = 200
 const SONAR_PROJECT_KEY = process.env.SONAR_PROJECT_KEY ?? "martinlcam_C-Net"
 const SONAR_ORGANIZATION = process.env.SONAR_ORGANIZATION ?? "martinlcam"
 
+const toDate = (value?: string) => (value ? new Date(value) : null)
+
+function issueRow(issue: SonarIssueRaw) {
+  return {
+    issueKey: issue.key,
+    rule: issue.rule,
+    severity: issue.severity,
+    type: issue.type,
+    status: issue.status,
+    issueStatus: issue.issueStatus ?? null,
+    resolution: issue.resolution ?? null,
+    component: issue.component,
+    filePath: filePathFromComponent(issue.component, SONAR_PROJECT_KEY),
+    line: issue.line ?? null,
+    message: issue.message,
+    effort: issue.effort ?? null,
+    tags: issue.tags ?? [],
+    cleanCodeAttributeCategory: issue.cleanCodeAttributeCategory ?? null,
+    impacts: issue.impacts ?? null,
+    assignee: issue.assignee ?? null,
+    creationDate: toDate(issue.creationDate),
+    updateDate: toDate(issue.updateDate),
+    raw: issue,
+    syncedAt: new Date(),
+  }
+}
+
+function hotspotRow(hotspot: SonarHotspotRaw) {
+  return {
+    hotspotKey: hotspot.key,
+    ruleKey: hotspot.ruleKey,
+    securityCategory: hotspot.securityCategory ?? null,
+    vulnerabilityProbability: hotspot.vulnerabilityProbability,
+    status: hotspot.status,
+    resolution: hotspot.resolution ?? null,
+    component: hotspot.component,
+    filePath: filePathFromComponent(hotspot.component, SONAR_PROJECT_KEY),
+    line: hotspot.line ?? null,
+    message: hotspot.message,
+    assignee: hotspot.assignee ?? null,
+    creationDate: toDate(hotspot.creationDate),
+    updateDate: toDate(hotspot.updateDate),
+    raw: hotspot,
+    syncedAt: new Date(),
+  }
+}
+
 function filePathFromComponent(component: string, projectKey: string): string | null {
   const prefix = `${projectKey}:`
   return component.startsWith(prefix) ? component.slice(prefix.length) : null
@@ -125,30 +172,9 @@ export class SonarController extends Controller {
     }
 
     try {
+      // One row at a time: a few hundred upserts are not worth a burst of connections.
       for (const issue of issues) {
-        const row = {
-          issueKey: issue.key,
-          rule: issue.rule,
-          severity: issue.severity,
-          type: issue.type,
-          status: issue.status,
-          issueStatus: issue.issueStatus ?? null,
-          resolution: issue.resolution ?? null,
-          component: issue.component,
-          filePath: filePathFromComponent(issue.component, SONAR_PROJECT_KEY),
-          line: issue.line ?? null,
-          message: issue.message,
-          effort: issue.effort ?? null,
-          tags: issue.tags ?? [],
-          cleanCodeAttributeCategory: issue.cleanCodeAttributeCategory ?? null,
-          impacts: issue.impacts ?? null,
-          assignee: issue.assignee ?? null,
-          creationDate: issue.creationDate ? new Date(issue.creationDate) : null,
-          updateDate: issue.updateDate ? new Date(issue.updateDate) : null,
-          raw: issue,
-          syncedAt: new Date(),
-        }
-
+        const row = issueRow(issue)
         await db
           .insert(sonarIssues)
           .values(row)
@@ -156,24 +182,7 @@ export class SonarController extends Controller {
       }
 
       for (const hotspot of hotspots) {
-        const row = {
-          hotspotKey: hotspot.key,
-          ruleKey: hotspot.ruleKey,
-          securityCategory: hotspot.securityCategory ?? null,
-          vulnerabilityProbability: hotspot.vulnerabilityProbability,
-          status: hotspot.status,
-          resolution: hotspot.resolution ?? null,
-          component: hotspot.component,
-          filePath: filePathFromComponent(hotspot.component, SONAR_PROJECT_KEY),
-          line: hotspot.line ?? null,
-          message: hotspot.message,
-          assignee: hotspot.assignee ?? null,
-          creationDate: hotspot.creationDate ? new Date(hotspot.creationDate) : null,
-          updateDate: hotspot.updateDate ? new Date(hotspot.updateDate) : null,
-          raw: hotspot,
-          syncedAt: new Date(),
-        }
-
+        const row = hotspotRow(hotspot)
         await db
           .insert(sonarHotspots)
           .values(row)

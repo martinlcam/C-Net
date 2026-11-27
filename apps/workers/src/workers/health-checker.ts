@@ -2,10 +2,14 @@ import { getNotificationsQueue, getRedisConnectionOptions, QUEUE_NAMES } from "@
 import { db } from "@cnet/db"
 import { serviceCredentials, serviceStatuses } from "@cnet/db/schema"
 import { type Job, Worker } from "bullmq"
-import { and, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
+
+type ServiceName = "pi-hole" | "plex" | "minecraft" | "nas"
+
+const SERVICES: ServiceName[] = ["pi-hole", "plex", "minecraft", "nas"]
 
 interface HealthCheckJobData {
-  service?: "pi-hole" | "plex" | "minecraft" | "nas"
+  service?: ServiceName
 }
 
 interface ServiceHealthCheck {
@@ -15,6 +19,78 @@ interface ServiceHealthCheck {
   errorMessage?: string
 }
 
+const FAILED = "Health check failed"
+
+/* Where each service answers, and what counts as alive. */
+const PROBES: Record<ServiceName, { path: string; healthy: (response: Response) => boolean }> = {
+  "pi-hole": { path: "/admin/api.php?summaryRaw&auth=", healthy: (r) => r.status === 200 },
+  plex: { path: "/", healthy: (r) => r.ok },
+  // No Minecraft protocol here: anything short of a server error means the port answers.
+  minecraft: { path: "", healthy: (r) => r.status < 500 },
+  nas: { path: "/api/v2.0/system/info", healthy: (r) => r.ok },
+}
+
+async function probe(service: ServiceName, hostname: string, port: number): Promise<boolean> {
+  const { path, healthy } = PROBES[service]
+  try {
+    const response = await fetch(`http://${hostname}:${port}${path}`, {
+      signal: AbortSignal.timeout(5000),
+    })
+    return healthy(response)
+  } catch {
+    return false
+  }
+}
+
+/** Probe one service, record the result, and raise an alert if it has just gone down. */
+async function checkService(service: ServiceName): Promise<ServiceHealthCheck> {
+  try {
+    const startTime = Date.now()
+    const credentials = await db.query.serviceCredentials.findFirst({
+      where: eq(serviceCredentials.service, service),
+    })
+    if (!credentials) {
+      return { service, status: "down", errorMessage: "Service credentials not configured" }
+    }
+
+    const isHealthy = await probe(service, credentials.hostname, credentials.port)
+    const responseTime = Date.now() - startTime
+    const status: ServiceHealthCheck["status"] = isHealthy ? "up" : "down"
+
+    // Read the last status before overwriting it, so "was up, now down" can be seen.
+    const previous = await db.query.serviceStatuses.findFirst({
+      where: eq(serviceStatuses.service, service),
+    })
+    const row = {
+      status,
+      lastCheck: new Date(),
+      responseTime,
+      errorMessage: isHealthy ? null : FAILED,
+    }
+    await db
+      .insert(serviceStatuses)
+      .values({ service, ...row })
+      .onConflictDoUpdate({ target: serviceStatuses.service, set: row })
+
+    if (!isHealthy && previous?.status === "up") {
+      await getNotificationsQueue().add("service-down", {
+        service,
+        message: `Service ${service} is now down`,
+        responseTime,
+      })
+    }
+
+    return { service, status, responseTime, errorMessage: isHealthy ? undefined : FAILED }
+  } catch (error) {
+    console.error(`Health check failed for ${service}:`, error)
+    return {
+      service,
+      status: "down",
+      errorMessage: error instanceof Error ? error.message : "Unknown error",
+    }
+  }
+}
+
 /* Health check worker.
  * Checks health of Pi-hole, Plex, Minecraft, and NAS services every 2 minutes.
  */
@@ -22,109 +98,10 @@ export function createHealthCheckerWorker(): Worker {
   const worker = new Worker<HealthCheckJobData>(
     QUEUE_NAMES.HEALTH_CHECKS,
     async (job: Job<HealthCheckJobData>) => {
-      const servicesToCheck = job.data.service
-        ? [job.data.service]
-        : (["pi-hole", "plex", "minecraft", "nas"] as const)
-
-      const results: ServiceHealthCheck[] = []
-
-      for (const service of servicesToCheck) {
-        try {
-          const startTime = Date.now()
-
-          // Get service credentials from database
-          const credentials = await db.query.serviceCredentials.findFirst({
-            where: and(eq(serviceCredentials.service, service)),
-          })
-
-          if (!credentials) {
-            results.push({
-              service,
-              status: "down",
-              errorMessage: "Service credentials not configured",
-            })
-            continue
-          }
-
-          // Perform health check based on service type
-          let isHealthy = false
-          let errorMessage: string | undefined
-
-          switch (service) {
-            case "pi-hole": {
-              isHealthy = await checkPiHole(credentials.hostname, credentials.port)
-              break
-            }
-            case "plex": {
-              isHealthy = await checkPlex(credentials.hostname, credentials.port)
-              break
-            }
-            case "minecraft": {
-              isHealthy = await checkMinecraft(credentials.hostname, credentials.port)
-              break
-            }
-            case "nas": {
-              isHealthy = await checkNAS(credentials.hostname, credentials.port)
-              break
-            }
-          }
-
-          const responseTime = Date.now() - startTime
-          const status = isHealthy ? "up" : "down"
-
-          results.push({
-            service,
-            status,
-            responseTime,
-            errorMessage: isHealthy ? undefined : errorMessage || "Health check failed",
-          })
-
-          // Update service status in database
-          await db
-            .insert(serviceStatuses)
-            .values({
-              service,
-              status,
-              lastCheck: new Date(),
-              responseTime,
-              errorMessage: isHealthy ? null : errorMessage || "Health check failed",
-            })
-            .onConflictDoUpdate({
-              target: serviceStatuses.service,
-              set: {
-                status,
-                lastCheck: new Date(),
-                responseTime,
-                errorMessage: isHealthy ? null : errorMessage || "Health check failed",
-              },
-            })
-
-          // If service went down, trigger alert
-          if (!isHealthy) {
-            const previousStatus = await db.query.serviceStatuses.findFirst({
-              where: eq(serviceStatuses.service, service),
-            })
-
-            // Only send alert if status changed from up to down
-            if (previousStatus?.status === "up") {
-              await getNotificationsQueue().add("service-down", {
-                service,
-                message: `Service ${service} is now down`,
-                responseTime,
-                errorMessage,
-              })
-            }
-          }
-        } catch (error) {
-          console.error(`Health check failed for ${service}:`, error)
-          results.push({
-            service,
-            status: "down",
-            errorMessage: error instanceof Error ? error.message : "Unknown error",
-          })
-        }
-      }
-
+      // Side by side, so one service timing out does not hold up the others.
+      const results = await Promise.all(
+        (job.data.service ? [job.data.service] : SERVICES).map(checkService)
+      )
       return {
         success: true,
         results,
@@ -153,63 +130,4 @@ export function createHealthCheckerWorker(): Worker {
   })
 
   return worker
-}
-
-// Health check functions for each service
-async function checkPiHole(hostname: string, port: number): Promise<boolean> {
-  try {
-    const url = `http://${hostname}:${port}/admin/api.php?summaryRaw&auth=`
-    const response = await fetch(url, {
-      method: "GET",
-      signal: AbortSignal.timeout(5000), // 5 second timeout
-    })
-    return response.ok && response.status === 200
-  } catch {
-    return false
-  }
-}
-
-async function checkPlex(hostname: string, port: number): Promise<boolean> {
-  try {
-    const url = `http://${hostname}:${port}/`
-    const response = await fetch(url, {
-      method: "GET",
-      signal: AbortSignal.timeout(5000),
-    })
-    return response.ok
-  } catch {
-    return false
-  }
-}
-
-async function checkMinecraft(hostname: string, port: number): Promise<boolean> {
-  try {
-    // Simple TCP connection check - Minecraft server ping
-    // In production, you might want to use a Minecraft-specific library
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 5000)
-
-    const response = await fetch(`http://${hostname}:${port}`, {
-      method: "GET",
-      signal: controller.signal as AbortSignal,
-    })
-
-    clearTimeout(timeout)
-    return response.status < 500 // Accept any non-server-error response
-  } catch {
-    return false
-  }
-}
-
-async function checkNAS(hostname: string, port: number): Promise<boolean> {
-  try {
-    const url = `http://${hostname}:${port}/api/v2.0/system/info`
-    const response = await fetch(url, {
-      method: "GET",
-      signal: AbortSignal.timeout(5000),
-    })
-    return response.ok
-  } catch {
-    return false
-  }
 }
