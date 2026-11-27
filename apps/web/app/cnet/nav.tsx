@@ -1,91 +1,125 @@
 "use client"
 
-import { Film, FolderOpen, Palette, Shield, Star, Trash2 } from "lucide-react"
+import {
+  Activity,
+  Film,
+  FolderOpen,
+  HardDrive,
+  LayoutDashboard,
+  Palette,
+  Settings,
+  Shield,
+  Star,
+  Trash2,
+  Wrench,
+} from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Button } from "@/stories/button/button"
 
-type Item = { href: string; label: string; icon?: typeof FolderOpen }
+type Item = { href: string; label: string; icon: typeof FolderOpen }
 
 function NavLink({
   href,
   label,
   icon: Icon,
   active,
+  collapsed,
   onNavigate,
-}: Item & { active: boolean; onNavigate?: () => void }) {
+}: Item & { active: boolean; collapsed?: boolean; onNavigate?: () => void }) {
   return (
-    <Link href={href} onClick={onNavigate}>
+    <Link href={href} onClick={onNavigate} title={collapsed ? label : undefined}>
       <Button
         variant="ghost"
-        className={`w-full justify-start gap-2 ${active ? "bg-gc-surface" : ""}`}
+        className={`w-full gap-2 ${collapsed ? "justify-center px-0" : "justify-start"} ${active ? "bg-gc-surface" : ""}`}
       >
-        {Icon ? <Icon className="h-4 w-4" /> : null}
-        {label}
+        <Icon className="h-4 w-4 shrink-0" />
+        {collapsed ? null : label}
       </Button>
     </Link>
   )
 }
 
-export function CnetNav({ role, onNavigate }: { role?: string; onNavigate?: () => void }) {
+function SectionHeading({ label, collapsed }: { label: string; collapsed?: boolean }) {
+  return (
+    <div className="my-4 border-gc-surface-hover border-t pt-4">
+      {collapsed ? null : (
+        <p className="mb-2 px-3 font-semibold text-gc-ink-soft text-xs uppercase tracking-wider">
+          {label}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function CnetNav({
+  role,
+  collapsed,
+  onNavigate,
+}: {
+  role?: string
+  collapsed?: boolean
+  onNavigate?: () => void
+}) {
   const pathname = usePathname()
   const isSuper = role === "super"
+
+  const topItems: Item[] = [
+    { href: "/cnet/dashboard", label: "Overview", icon: LayoutDashboard },
+    { href: "/cnet/dashboard/infrastructure/proxmox", label: "Storage", icon: HardDrive },
+    { href: "/cnet/dashboard/monitoring", label: "Monitoring", icon: Activity },
+    { href: "/cnet/dashboard/media", label: "Media", icon: Film },
+    { href: "/cnet/dashboard/utilities", label: "Utilities", icon: Wrench },
+  ]
 
   const fileItems: Item[] = [
     { href: "/cnet/dashboard/files", label: "Files", icon: FolderOpen },
     { href: "/cnet/dashboard/starred", label: "Starred", icon: Star },
     { href: "/cnet/dashboard/colored", label: "Colored", icon: Palette },
     { href: "/cnet/dashboard/trash", label: "Trash", icon: Trash2 },
-    ...(isSuper ? [{ href: "/cnet/dashboard/admin", label: "Admin", icon: Shield }] : []),
+    ...(isSuper ? [{ href: "/cnet/dashboard/admin", label: "Admin", icon: Shield } as Item] : []),
   ]
+
+  const isActive = (item: Item) => {
+    if (item.href === "/cnet/dashboard") return pathname === "/cnet/dashboard"
+    return pathname.startsWith(item.href)
+  }
 
   return (
     <nav className="space-y-2">
-      <NavLink
-        href="/cnet/dashboard"
-        label="Overview"
-        active={pathname === "/cnet/dashboard"}
-        onNavigate={onNavigate}
-      />
-      <NavLink
-        href="/cnet/dashboard/infrastructure/proxmox"
-        label="Storage"
-        active={pathname.includes("/proxmox")}
-        onNavigate={onNavigate}
-      />
-      <NavLink
-        href="/cnet/dashboard/monitoring"
-        label="Monitoring"
-        active={pathname.includes("/monitoring")}
-        onNavigate={onNavigate}
-      />
-      <NavLink
-        href="/cnet/dashboard/media"
-        label="Media"
-        icon={Film}
-        active={pathname.includes("/media")}
-        onNavigate={onNavigate}
-      />
-      <div className="my-4 border-gc-surface-hover border-t pt-4">
-        <p className="mb-2 px-3 font-semibold text-gc-ink-soft text-xs uppercase tracking-wider">
-          Storage
-        </p>
-      </div>
-      {fileItems.map((it) => (
-        <NavLink key={it.href} {...it} active={pathname === it.href} onNavigate={onNavigate} />
+      {topItems.map((it) => (
+        <NavLink
+          key={it.href}
+          {...it}
+          active={isActive(it)}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+        />
       ))}
+
+      <SectionHeading label="Storage" collapsed={collapsed} />
+      {fileItems.map((it) => (
+        <NavLink
+          key={it.href}
+          {...it}
+          active={isActive(it)}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+        />
+      ))}
+
       {isSuper ? (
-        <div className="mt-4 border-gc-surface-hover border-t pt-4">
-          <p className="mb-2 px-3 font-semibold text-gc-ink-soft text-xs uppercase tracking-wider">
-            Settings
-          </p>
+        <>
+          <SectionHeading label="Settings" collapsed={collapsed} />
           <NavLink
             href="/cnet/dashboard/settings/integrations"
             label="Integrations"
+            icon={Settings}
             active={pathname.includes("/integrations")}
+            collapsed={collapsed}
             onNavigate={onNavigate}
           />
-        </div>
+        </>
       ) : null}
     </nav>
   )
