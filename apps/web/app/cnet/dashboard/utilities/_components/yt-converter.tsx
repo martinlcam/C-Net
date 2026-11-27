@@ -54,7 +54,7 @@ export function YtConverter() {
     <div className="space-y-3">
       <ToolCard
         icon={CirclePlay}
-        tint="bg-accent-red-10 text-accent-red-80"
+        tint="bg-accent-red-60/25 text-accent-red-60"
         title="YouTube Converter"
         blurb="Save a YouTube video as MP3 or MP4"
       >
