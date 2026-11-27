@@ -10,11 +10,11 @@ export function SeriesCard({
   series,
   index = 0,
   onOpen,
-}: {
+}: Readonly<{
   series: Series
   index?: number
   onOpen: (s: Series) => void
-}) {
+}>) {
   const chip = airingChip(series.airing, Date.now())
   return (
     <motion.button

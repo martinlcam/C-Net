@@ -4,7 +4,7 @@ import { LogOut } from "lucide-react"
 import { signOut } from "next-auth/react"
 
 /** The last row of the dashboard's sidebar. */
-export function SignOutButton({ collapsed }: { collapsed?: boolean }) {
+export function SignOutButton({ collapsed }: Readonly<{ collapsed?: boolean }>) {
   return (
     <button
       type="button"

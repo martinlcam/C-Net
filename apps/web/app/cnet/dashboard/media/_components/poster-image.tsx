@@ -13,12 +13,12 @@ export function PosterImage({
   alt,
   tone = "light",
   className,
-}: {
+}: Readonly<{
   src: string
   alt: string
   tone?: "light" | "dark"
   className?: string
-}) {
+}>) {
   const [loaded, setLoaded] = useState(false)
   const ref = useRef<HTMLImageElement>(null)
 

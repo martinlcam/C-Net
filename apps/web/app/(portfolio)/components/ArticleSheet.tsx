@@ -23,7 +23,7 @@ type Props = {
  * centred column of text, with a thin bar along the top of the window that
  * fills as the page is read.
  */
-export function ArticleSheet({ id, back, byline, title, art, children }: Props) {
+export function ArticleSheet({ id, back, byline, title, art, children }: Readonly<Props>) {
   const reduce = useReducedMotion()
   const { scrollYProgress } = useScroll()
 

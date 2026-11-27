@@ -17,7 +17,7 @@ const CHIP: Record<Tone, { chip: string; dot: string }> = {
 }
 
 /** A small round status label with its lamp. */
-export function Chip({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+export function Chip({ tone, children }: Readonly<{ tone: Tone; children: React.ReactNode }>) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] uppercase leading-none tracking-[0.08em] ${CHIP[tone].chip}`}
@@ -49,7 +49,7 @@ const STICKS = Array.from({ length: 48 }, (_, i) => i)
  * A level drawn as a row of sticks. Decoration only: the number it shows is always
  * written out beside it. Anything above zero lights at least one stick.
  */
-export function Meter({ percent, tone = "ok", busy = false }: MeterProps) {
+export function Meter({ percent, tone = "ok", busy = false }: Readonly<MeterProps>) {
   const lit = percent > 0 ? Math.max(1, Math.round((percent / 100) * STICKS.length)) : 0
   return (
     <div className="flex h-4 gap-[2px]" aria-hidden="true">

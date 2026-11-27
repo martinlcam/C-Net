@@ -9,11 +9,11 @@ export function ColorFilterBar({
   files,
   selected,
   onSelect,
-}: {
+}: Readonly<{
   files: VaultFile[]
   selected: string | null
   onSelect: (colorKey: string | null) => void
-}) {
+}>) {
   const counts = useMemo(() => {
     const map = new Map<string, number>()
     for (const file of files) {
@@ -47,7 +47,7 @@ export function ColorFilterBar({
             type="button"
             disabled={count === 0}
             onClick={() => onSelect(active ? null : color.key)}
-            title={`${color.label}${count > 0 ? ` (${count})` : ""}`}
+            title={count > 0 ? `${color.label} (${count})` : color.label}
             className={cn(
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors duration-150 ease-snap disabled:cursor-not-allowed disabled:opacity-40",
               active

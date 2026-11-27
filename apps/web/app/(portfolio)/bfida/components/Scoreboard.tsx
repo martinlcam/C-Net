@@ -22,7 +22,10 @@ const ROW_HEIGHT = 45
 // Per-row padding so text is inset while row separators reach the section's vertical rules.
 const ROW_X = "px-6 sm:px-10 md:px-12"
 
-export function Scoreboard({ refreshKey = 0, initialBoard = "european" }: ScoreboardProps) {
+export function Scoreboard({
+  refreshKey = 0,
+  initialBoard = "european",
+}: Readonly<ScoreboardProps>) {
   const [board, setBoard] = useState<BoardKind>(initialBoard)
   const scrollRef = useRef<HTMLDivElement>(null)
 

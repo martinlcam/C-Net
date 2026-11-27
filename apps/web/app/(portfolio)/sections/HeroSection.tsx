@@ -9,7 +9,7 @@ import styles from "./HeroSection.module.css"
 
 /* two arcs around a ring: the arcs part on hover and turn half a revolution
    per click, and the ring pulses (see .targetBox in the stylesheet) */
-function Target({ turns }: { turns: number }) {
+function Target({ turns }: Readonly<{ turns: number }>) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <g className={styles.arcs}>

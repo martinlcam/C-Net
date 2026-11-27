@@ -15,10 +15,10 @@ export type TextPrompt = { title: string; initial: string; onSubmit: (value: str
 export function TextDialog({
   prompt,
   onClose,
-}: {
+}: Readonly<{
   prompt: TextPrompt | null
   onClose: () => void
-}) {
+}>) {
   const [value, setValue] = useState("")
   const inputId = useId()
 

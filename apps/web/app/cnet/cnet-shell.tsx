@@ -19,7 +19,7 @@ type Props = {
   children: React.ReactNode
 }
 
-export function CnetShell({ role, defaultCollapsed, children }: Props) {
+export function CnetShell({ role, defaultCollapsed, children }: Readonly<Props>) {
   const [menuOpen, setMenuOpen] = useState(false)
   const reduce = useReducedMotion()
   const [collapsed, setCollapsed] = useState(defaultCollapsed)

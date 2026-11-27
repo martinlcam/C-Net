@@ -53,7 +53,7 @@ function averageChannels(abs: number[][]): number[] {
 
 type Props = { buffer: BdRingBuffer }
 
-export function BandPowerBars({ buffer }: Props) {
+export function BandPowerBars({ buffer }: Readonly<Props>) {
   const [values, setValues] = useState<number[]>(() => BANDS.map(() => 0))
   const [hasData, setHasData] = useState(false)
   const [mode, setMode] = useState<Mode>("rel")
@@ -82,8 +82,8 @@ export function BandPowerBars({ buffer }: Props) {
 
       // Track the loudest band (log scale) for LOG-mode normalization.
       let maxLog = Number.NEGATIVE_INFINITY
-      for (let i = 0; i < sm.length; i++) {
-        const lp = Math.log10(sm[i] + LOG_EPS)
+      for (const level of sm) {
+        const lp = Math.log10(level + LOG_EPS)
         if (lp > maxLog) maxLog = lp
       }
       const pk = peakLogRef.current

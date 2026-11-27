@@ -10,7 +10,7 @@ const CLUSTER_ONLY = new Set(["corosync", "pve-ha-crm", "pve-ha-lrm"])
  * service is only amber when systemd says it should have started and it is not one of
  * the cluster services a lone node never runs.
  */
-export function ServiceDots({ services }: { services: OverviewService[] }) {
+export function ServiceDots({ services }: Readonly<{ services: OverviewService[] }>) {
   if (services.length === 0) return null
   const running = services.filter((s) => s.running).length
   return (

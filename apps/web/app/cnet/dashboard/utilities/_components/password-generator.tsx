@@ -50,7 +50,7 @@ export function PasswordGenerator() {
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-gc-ink text-sm">
         <label className="flex items-center gap-2">
-          Length
+          <span>Length</span>
           <input
             type="range"
             min={8}
@@ -68,7 +68,7 @@ export function PasswordGenerator() {
             onChange={(e) => setSymbols(e.target.checked)}
             className="size-4 accent-gc-ink"
           />
-          Symbols
+          <span>Symbols</span>
         </label>
         <label className="flex items-center gap-2">
           <input
@@ -77,7 +77,7 @@ export function PasswordGenerator() {
             onChange={(e) => setNumbers(e.target.checked)}
             className="size-4 accent-gc-ink"
           />
-          Numbers
+          <span>Numbers</span>
         </label>
       </div>
     </ToolCard>

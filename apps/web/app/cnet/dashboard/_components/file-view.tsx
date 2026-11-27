@@ -17,14 +17,14 @@ export function FileView({
   fetcher,
   empty,
   colorFilter = false,
-}: {
+}: Readonly<{
   title: string
   queryKey: string
   fetcher: () => Promise<{ files: VaultFile[] }>
   empty: string
   /** When true, show color chips above the grid to filter by tag color. */
   colorFilter?: boolean
-}) {
+}>) {
   const [viewMode, setViewMode] = useFileViewMode()
   const [colorKey, setColorKey] = useState<string | null>(null)
   const { data, isLoading, error } = useQuery({ queryKey: ["vault", queryKey], queryFn: fetcher })

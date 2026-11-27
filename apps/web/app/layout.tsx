@@ -53,7 +53,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // the headline and body font, fetched alongside the HTML instead of after the CSS
   preload("/fonts/Satoshi-Variable.woff2?v=2", {
     as: "font",

@@ -247,7 +247,7 @@ export function RsvpDialog({ eventId, guest, onClose, onAnswered }: Readonly<Pro
                   }}
                   onChange={(e) => setBirthday(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && canSend) submit()
+                    if (e.key === "Enter" && canSend) void submit()
                   }}
                   className="mt-2 block h-14 w-full rounded-2xl border border-gray-300 bg-white px-4 text-[17px] text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
                 />

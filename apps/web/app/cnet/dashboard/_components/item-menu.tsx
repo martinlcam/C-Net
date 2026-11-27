@@ -67,10 +67,10 @@ const MenuContext = createContext<MenuContextValue | null>(null)
 export function ItemMenuProvider({
   handlers,
   children,
-}: {
+}: Readonly<{
   handlers: MenuHandlers
   children: ReactNode
-}) {
+}>) {
   const mobile = useIsMobile()
   const [state, setState] = useState<{ target: MenuTarget; at: Point } | null>(null)
 
@@ -97,7 +97,7 @@ export function useItemMenu(): MenuContextValue {
 }
 
 /** The ⋮ button on a card or row; opens the shared menu at its own corner. */
-export function ItemMenuButton({ target }: { target: MenuTarget }) {
+export function ItemMenuButton({ target }: Readonly<{ target: MenuTarget }>) {
   const { open } = useItemMenu()
   return (
     <Button
@@ -324,11 +324,11 @@ function DesktopMenu({
   state,
   handlers,
   onClose,
-}: {
+}: Readonly<{
   state: { target: MenuTarget; at: Point } | null
   handlers: MenuHandlers
   onClose: () => void
-}) {
+}>) {
   const menu = state ? entriesFor(state.target, handlers) : null
   const setColor = (files: VaultFile[], color: string | null) => {
     if (files.length === 1) handlers.fileActions.onColor(files[0], color)
@@ -406,11 +406,11 @@ function MobileMenu({
   state,
   handlers,
   onClose,
-}: {
+}: Readonly<{
   state: { target: MenuTarget; at: Point } | null
   handlers: MenuHandlers
   onClose: () => void
-}) {
+}>) {
   const menu = state ? entriesFor(state.target, handlers) : null
   const colorFiles = menu?.entries.find(
     (e): e is Extract<Entry, { type: "colors" }> => e.type === "colors"

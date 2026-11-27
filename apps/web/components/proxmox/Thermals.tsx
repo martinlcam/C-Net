@@ -19,7 +19,7 @@ const TEXT: Record<Tone, string> = {
 }
 
 /** A thermometer the height of a line of text: the column rises with the reading. */
-export function TempChip({ temp }: { temp: LiveTemp }) {
+export function TempChip({ temp }: Readonly<{ temp: LiveTemp }>) {
   const still = useReducedMotion()
   const tone = tempTone(temp.c)
   const fill = Math.max(4, Math.min(100, temp.c))
@@ -47,7 +47,7 @@ export function TempChip({ temp }: { temp: LiveTemp }) {
  * Three blades that turn at the fan's speed: a full-duty fan takes a quarter second per
  * turn, a barely-spinning one three seconds, a stopped one does not move.
  */
-export function Fan({ fan }: { fan: LiveFan }) {
+export function Fan({ fan }: Readonly<{ fan: LiveFan }>) {
   const still = useReducedMotion()
   const speed = fanSpeed(fan)
   const spinning = speed > 0 && !still
@@ -91,7 +91,7 @@ export function Fan({ fan }: { fan: LiveFan }) {
 }
 
 /** Every temperature and fan the agent found, in one quiet row. */
-export function Thermals({ temps, fans }: { temps: LiveTemp[]; fans: LiveFan[] }) {
+export function Thermals({ temps, fans }: Readonly<{ temps: LiveTemp[]; fans: LiveFan[] }>) {
   if (temps.length === 0 && fans.length === 0) return null
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

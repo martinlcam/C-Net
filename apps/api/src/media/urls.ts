@@ -13,7 +13,7 @@ export type MediaUrls = {
 const WINDOWS_FORBIDDEN = /[\\/:*?"<>|]/g
 
 function isControlChar(ch: string): boolean {
-  const code = ch.charCodeAt(0)
+  const code = ch.codePointAt(0) ?? 0
   return code < 0x20 || code === 0x7f
 }
 

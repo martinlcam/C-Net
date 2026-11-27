@@ -17,14 +17,14 @@ export function DialogShell({
   backdropClassName,
   className,
   children,
-}: {
+}: Readonly<{
   label: string
   onClose: () => void
   escapeEnabled?: boolean
   backdropClassName?: string
   className?: string
   children: ReactNode
-}) {
+}>) {
   useEscapeKey(onClose, escapeEnabled)
 
   // Move focus into the dialog so Escape works without a click first, unless a child

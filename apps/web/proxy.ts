@@ -24,7 +24,7 @@ const SUPER_ONLY_PREFIXES = ["/cnet/dashboard/settings", "/cnet/dashboard/admin"
 function b64urlDecode(segment: string): string {
   const b64 = segment.replace(/-/g, "+").replace(/_/g, "/")
   const binary = atob(b64)
-  const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0))
+  const bytes = Uint8Array.from(binary, (ch) => ch.codePointAt(0) ?? 0)
   return new TextDecoder().decode(bytes)
 }
 

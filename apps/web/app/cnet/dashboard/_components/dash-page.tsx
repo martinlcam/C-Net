@@ -23,7 +23,7 @@ type Props = {
  * One dashboard page: a quiet title row, then the page's content rising in
  * beneath it. Nothing is boxed in hard lines; sections are soft grey cards.
  */
-export function DashPage({ title, note, actions, children }: Props) {
+export function DashPage({ title, note, actions, children }: Readonly<Props>) {
   const reduce = useReducedMotion()
   return (
     <div className="flex flex-col">
@@ -47,12 +47,12 @@ export function DashPage({ title, note, actions, children }: Props) {
 }
 
 /** A quiet message for a page or box with nothing in it. */
-export function Empty({ children }: { children: ReactNode }) {
+export function Empty({ children }: Readonly<{ children: ReactNode }>) {
   return <div className="py-16 text-center text-gc-faint text-sm">{children}</div>
 }
 
 /** The page is waiting on its data. */
-export function Loading({ label = "Loading" }: { label?: string }) {
+export function Loading({ label = "Loading" }: Readonly<{ label?: string }>) {
   return (
     <div className="flex items-center justify-center gap-3 py-16 text-gc-faint text-sm">
       <Spinner size={28} className="text-gc-ink" />
@@ -62,7 +62,7 @@ export function Loading({ label = "Loading" }: { label?: string }) {
 }
 
 /** Something failed; said plainly, in a soft red card. */
-export function ErrorNote({ children }: { children: ReactNode }) {
+export function ErrorNote({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <div role="alert" className="rounded-lg bg-accent-red-10 px-4 py-3 text-accent-red-80 text-sm">
       {children}
@@ -74,7 +74,10 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 export const card = "rounded-lg bg-gc-surface"
 
 /** A row of soft cards with air between them. Give each child the `card` class. */
-export function Boxes({ className = "", children }: { className?: string; children: ReactNode }) {
+export function Boxes({
+  className = "",
+  children,
+}: Readonly<{ className?: string; children: ReactNode }>) {
   return <div className={`grid gap-3 pb-6 ${className}`}>{children}</div>
 }
 
@@ -87,7 +90,12 @@ type TabsProps<T extends string> = {
 }
 
 /** A pill of tabs; a white thumb slides to the chosen one. */
-export function Tabs<T extends string>({ tabs, value, onChange, trailing }: TabsProps<T>) {
+export function Tabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+  trailing,
+}: Readonly<TabsProps<T>>) {
   const group = useId()
   return (
     <div className="flex flex-wrap items-center gap-3 pb-6">
@@ -141,7 +149,7 @@ export function SearchStrip({
   placeholder,
   children,
   ruled = true,
-}: SearchStripProps) {
+}: Readonly<SearchStripProps>) {
   return (
     <div className={`flex min-w-0 flex-1 items-center gap-3 ${ruled ? "pb-6" : ""}`}>
       <label className="relative flex min-w-0 flex-1 items-center">

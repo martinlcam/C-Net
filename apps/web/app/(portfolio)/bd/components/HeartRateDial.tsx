@@ -70,7 +70,7 @@ function estimateBpm(ring: BdRingBuffer["ppg"], sampleRate: number): number | nu
   return bpm
 }
 
-export function HeartRateDial({ buffer, sampleRate = 64 }: Props) {
+export function HeartRateDial({ buffer, sampleRate = 64 }: Readonly<Props>) {
   const [bpm, setBpm] = useState<number | null>(null)
   const sparkRef = useRef<HTMLCanvasElement | null>(null)
   const sparkContainerRef = useRef<HTMLDivElement | null>(null)

@@ -32,7 +32,7 @@ const two = (n: number) => String(n).padStart(2, "0")
  * physical Supermicro JMCD-12S4. Bays run in slot order and are grouped by the
  * controller they hang off: the top eight on the HBA, the bottom four on AHCI.
  */
-export function Backplane({ bays, pools, live, selectedBay, onSelect }: BackplaneProps) {
+export function Backplane({ bays, pools, live, selectedBay, onSelect }: Readonly<BackplaneProps>) {
   const poolByName = new Map(pools.map((p) => [p.name, p]))
   const ordered = [...bays].sort((a, b) => a.bayIndex - b.bayIndex)
   const groups = new Map<BayController, BayInfo[]>()

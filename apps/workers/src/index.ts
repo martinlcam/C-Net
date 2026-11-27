@@ -58,18 +58,20 @@ async function setupScheduledJobs(): Promise<void> {
 
   // Metrics collection every 30 seconds for each user with config
   const metricsQueue = getMetricsQueue()
-  for (const config of configs) {
-    await metricsQueue.add(
-      "collect-metrics",
-      { userId: config.userId },
-      {
-        repeat: {
-          every: 30 * 1000, // 30 seconds
-        },
-        jobId: `metrics-collection-${config.userId}`,
-      }
+  await Promise.all(
+    configs.map((config) =>
+      metricsQueue.add(
+        "collect-metrics",
+        { userId: config.userId },
+        {
+          repeat: {
+            every: 30 * 1000, // 30 seconds
+          },
+          jobId: `metrics-collection-${config.userId}`,
+        }
+      )
     )
-  }
+  )
 
   // Health checks every 2 minutes
   const healthQueue = getHealthChecksQueue()

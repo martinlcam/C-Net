@@ -23,7 +23,7 @@ const person = {
   sameAs: Object.values(SOCIAL),
 }
 
-export default function PortfolioLayout({ children }: { children: React.ReactNode }) {
+export default function PortfolioLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <div className="min-h-screen bg-gc-page">
       <PortfolioChrome />

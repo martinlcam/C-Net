@@ -15,7 +15,7 @@ import { SyntaxCodePreview } from "./syntax-code-preview"
 import { useInstaCalibration } from "./use-insta-calibration"
 
 /** Fetches a text/code file's contents for inline display. */
-function TextPreview({ url }: { url: string }) {
+function TextPreview({ url }: Readonly<{ url: string }>) {
   const [content, setContent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -49,7 +49,7 @@ function TextPreview({ url }: { url: string }) {
   )
 }
 
-function HtmlPreview({ url, filename }: { url: string; filename: string }) {
+function HtmlPreview({ url, filename }: Readonly<{ url: string; filename: string }>) {
   const [content, setContent] = useState<string | null>(null)
   const [mode, setMode] = useState<"preview" | "source">("preview")
   const [error, setError] = useState<string | null>(null)
@@ -110,7 +110,7 @@ function HtmlPreview({ url, filename }: { url: string; filename: string }) {
   )
 }
 
-function PreviewMessage({ children }: { children: React.ReactNode }) {
+function PreviewMessage({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-gc-faint">
       <CloudAlert className="h-8 w-8" />
@@ -120,7 +120,7 @@ function PreviewMessage({ children }: { children: React.ReactNode }) {
 }
 
 /** HEIC/HEIF — convert client-side since most browsers cannot render them in <img>. */
-function HeicPreview({ url, alt }: { url: string; alt: string }) {
+function HeicPreview({ url, alt }: Readonly<{ url: string; alt: string }>) {
   const [src, setSrc] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -164,7 +164,7 @@ function HeicPreview({ url, alt }: { url: string; alt: string }) {
   )
 }
 
-function PdfObject({ url, filename }: { url: string; filename: string }) {
+function PdfObject({ url, filename }: Readonly<{ url: string; filename: string }>) {
   return (
     <object
       data={`${url}#navpanes=0&view=FitH`}
@@ -181,7 +181,7 @@ function PdfObject({ url, filename }: { url: string; filename: string }) {
  * Office/ODF/RTF — the worker converts the document to a cached PDF server-side. Probe
  * with HEAD; if it isn't ready, ask the API to (re)generate it and poll until it lands.
  */
-function OfficePreview({ file }: { file: VaultFile }) {
+function OfficePreview({ file }: Readonly<{ file: VaultFile }>) {
   const pdfUrl = vaultUrl(file.renderedPdfUrl)
   const [state, setState] = useState<"checking" | "preparing" | "ready" | "error">("checking")
 
@@ -211,7 +211,7 @@ function OfficePreview({ file }: { file: VaultFile }) {
         if (!cancelled) setState("error")
       }
     }
-    probe()
+    void probe()
 
     return () => {
       cancelled = true
@@ -228,7 +228,7 @@ function OfficePreview({ file }: { file: VaultFile }) {
   return <PdfObject url={pdfUrl} filename={file.filename} />
 }
 
-function CsvPreview({ url }: { url: string }) {
+function CsvPreview({ url }: Readonly<{ url: string }>) {
   const [rows, setRows] = useState<string[][] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -295,7 +295,7 @@ function CsvPreview({ url }: { url: string }) {
 
 type EpubRendition = { prev: () => void; next: () => void; destroy: () => void }
 
-function EpubPreview({ url, filename }: { url: string; filename: string }) {
+function EpubPreview({ url, filename }: Readonly<{ url: string; filename: string }>) {
   const hostRef = useRef<HTMLDivElement>(null)
   const renditionRef = useRef<EpubRendition | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -382,11 +382,11 @@ function MediaPreview({
   file,
   kind,
   siblings,
-}: {
+}: Readonly<{
   file: VaultFile
   kind: "video" | "audio"
   siblings: VaultFile[]
-}) {
+}>) {
   const subtitles = useMemo<SubtitleSource[]>(
     () =>
       findSubtitleSiblings(file.filename, siblings).map((s) => ({
@@ -413,7 +413,7 @@ function MediaPreview({
 }
 
 /** An Insta360 8K original can't be decoded by a browser; point at its proxy when it's here. */
-function OriginalNotice({ file, siblings, onOpen }: PreviewBodyProps) {
+function OriginalNotice({ file, siblings, onOpen }: Readonly<PreviewBodyProps>) {
   const proxyName = insvProxyName(file.filename)
   const proxy = proxyName
     ? siblings.find((s) => s.filename.toLowerCase() === proxyName.toLowerCase())
@@ -445,7 +445,7 @@ type PreviewBodyProps = {
   onOpen: (file: VaultFile) => void
 }
 
-function PreviewBody({ file, siblings, onOpen }: PreviewBodyProps) {
+function PreviewBody({ file, siblings, onOpen }: Readonly<PreviewBodyProps>) {
   const url = vaultUrl(file.previewUrl)
   const kind = previewKind(file.contentType, file.filename)
 
@@ -496,12 +496,12 @@ export function FilePreviewModal({
   file,
   siblings = [],
   onClose,
-}: {
+}: Readonly<{
   file: VaultFile | null
   /** Other files in the same listing — used to find sidecar subtitles for media. */
   siblings?: VaultFile[]
   onClose: () => void
-}) {
+}>) {
   // A preview can hand over to a sibling (an 8K original opening its proxy) without the
   // caller's selection changing; a new selection always wins.
   const [swap, setSwap] = useState<{ from: string; to: VaultFile } | null>(null)
