@@ -4,7 +4,12 @@ import { useMutation } from "@tanstack/react-query"
 import { Check, ExternalLink, Link2, Magnet } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Spinner } from "@/components/Spinner"
-import { searchTorrents, type TorrentResult, torrentMagnet } from "@/lib/utilities-api"
+import {
+  searchTorrents,
+  type TorrentCategory,
+  type TorrentResult,
+  torrentMagnet,
+} from "@/lib/utilities-api"
 import { Button } from "@/stories/button/button"
 import { caption } from "../../_components/dash-page"
 import { formatBytes } from "../../_components/format"
@@ -16,6 +21,18 @@ const SORTS: { id: Sort; label: string }[] = [
   { id: "seeders", label: "Seeders" },
   { id: "size", label: "Size" },
   { id: "newest", label: "Newest" },
+]
+
+// "Everything" leaves adult releases out; they only come back when asked for by name.
+const CATEGORIES: { id: TorrentCategory; label: string }[] = [
+  { id: "all", label: "Everything" },
+  { id: "movies", label: "Movies" },
+  { id: "tv", label: "TV" },
+  { id: "music", label: "Music" },
+  { id: "games", label: "Games" },
+  { id: "software", label: "Software" },
+  { id: "books", label: "Books" },
+  { id: "adult", label: "Adult" },
 ]
 
 const BY: Record<Sort, (a: TorrentResult, b: TorrentResult) => number> = {
@@ -38,6 +55,7 @@ function age(iso: string | null): string | null {
 /** Search every indexer at once and copy a magnet link to paste into a download client. */
 export function TorrentSearch() {
   const [query, setQuery] = useState("")
+  const [category, setCategory] = useState<TorrentCategory>("all")
   const [sort, setSort] = useState<Sort>("seeders")
   const search = useMutation({ mutationFn: searchTorrents })
 
@@ -54,7 +72,7 @@ export function TorrentSearch() {
         className="flex flex-wrap items-center gap-3"
         onSubmit={(event) => {
           event.preventDefault()
-          if (query.trim().length >= 2) search.mutate(query.trim())
+          if (query.trim().length >= 2) search.mutate({ query: query.trim(), category })
         }}
       >
         <input
@@ -66,8 +84,27 @@ export function TorrentSearch() {
           minLength={2}
           maxLength={200}
           required
-          className={`${field} min-w-0 flex-1`}
+          className={`${field} min-w-0 flex-1 basis-full sm:basis-0`}
         />
+        <div className="w-40 flex-none">
+          <select
+            value={category}
+            onChange={(event) => {
+              const next = event.target.value as TorrentCategory
+              setCategory(next)
+              // Narrowing a search already on screen should not need a second press of Search.
+              if (search.variables) search.mutate({ query: search.variables.query, category: next })
+            }}
+            aria-label="Category"
+            className={field}
+          >
+            {CATEGORIES.map(({ id, label }) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
         <Button type="submit" disabled={search.isPending}>
           {search.isPending ? <Spinner size={16} label="Searching" /> : "Search"}
         </Button>

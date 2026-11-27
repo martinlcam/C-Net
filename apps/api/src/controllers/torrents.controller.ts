@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { magnetFromHash, magnetFromTorrent } from "@cnet/engine"
 import { Controller, Get, Path, Query, Route, Security } from "tsoa"
 import { HttpError } from "../middleware/error.middleware"
+import { belongsIn, newznabCategories, type TorrentCategory } from "../torrents/categories"
 
 /*
  * Torrent search: one query across every indexer Prowlarr has, and a magnet link for
@@ -25,7 +26,7 @@ type ProwlarrRelease = {
   indexer?: string
   publishDate?: string
   protocol?: string
-  categories?: { name?: string }[]
+  categories?: { id?: number; name?: string }[]
   infoUrl?: string
   magnetUrl?: string
   downloadUrl?: string
@@ -107,15 +108,23 @@ async function magnetBehind(downloadUrl: string, title: string): Promise<string>
 @Route("utilities/torrents")
 @Security("jwt", ["superuser"])
 export class TorrentsController extends Controller {
-  /** GET /utilities/torrents/search?q= — every indexer's matches, best seeded first. */
+  /**
+   * GET /utilities/torrents/search?q=&category= — every indexer's matches, best seeded
+   * first. Without a category it searches everything except adult releases.
+   */
   @Get("search")
-  public async searchTorrents(@Query() q: string): Promise<{ results: TorrentResultDTO[] }> {
+  public async searchTorrents(
+    @Query() q: string,
+    @Query() category: TorrentCategory = "all"
+  ): Promise<{ results: TorrentResultDTO[] }> {
     const query = q.trim()
     if (query.length < 2 || query.length > 200) {
       throw new HttpError(400, "Search for between 2 and 200 characters")
     }
     const { host, apiKey } = prowlarr()
-    const url = `${host}/api/v1/search?type=search&query=${encodeURIComponent(query)}`
+    const params = new URLSearchParams({ type: "search", query })
+    for (const id of newznabCategories(category)) params.append("categories", String(id))
+    const url = `${host}/api/v1/search?${params}`
 
     let releases: ProwlarrRelease[]
     try {
@@ -132,6 +141,7 @@ export class TorrentsController extends Controller {
 
     const results = releases
       .filter((r) => r.protocol === "torrent" && (r.magnetUrl || r.downloadUrl || r.infoHash))
+      .filter((r) => belongsIn(category, r))
       .sort((a, b) => (b.seeders ?? 0) - (a.seeders ?? 0))
       .slice(0, MAX_RESULTS)
       .map((r): TorrentResultDTO => {

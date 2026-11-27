@@ -47,9 +47,21 @@ export type TorrentResult = {
   infoUrl: string | null
 }
 
-export const searchTorrents = (query: string) =>
+export type TorrentCategory =
+  | "all"
+  | "movies"
+  | "tv"
+  | "music"
+  | "games"
+  | "software"
+  | "books"
+  | "adult"
+
+export type TorrentSearch = { query: string; category: TorrentCategory }
+
+export const searchTorrents = ({ query, category }: TorrentSearch) =>
   req<{ results: TorrentResult[] }>(
-    `/utilities/torrents/search?q=${encodeURIComponent(query)}`
+    `/utilities/torrents/search?q=${encodeURIComponent(query)}&category=${category}`
   ).then((r) => r.results)
 
 export const torrentMagnet = (id: string) =>
