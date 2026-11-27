@@ -91,7 +91,7 @@ export function scanSummary(raw: string): string {
   if (!text || /^none/i.test(text)) return ""
   const kind = /resilver/i.test(text) ? "resilver" : "scrub"
   if (/in progress/i.test(text)) return `${kind} in progress`
-  const errors = text.match(/with (\d+) errors?/i)
+  const errors = /with (\d+) errors?/i.exec(text)
   if (errors) {
     const n = Number(errors[1])
     return n === 0 ? `last ${kind} clean` : `last ${kind} found ${n} error${n === 1 ? "" : "s"}`

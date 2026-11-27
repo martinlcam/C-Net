@@ -23,8 +23,7 @@ export function BdSignalsSection({ buffer, status }: Readonly<Props>) {
       <Reveal>
         <div className="flex items-baseline justify-between mb-6">
           <h2 className="font-bd-mono text-[11px] uppercase tracking-[0.32em] text-bd-cream/55">
-            {/* biome-ignore lint/suspicious/noCommentText: intentional code-styled heading rendered as literal text */}
-            // SIGNAL DECK
+            {"// SIGNAL DECK"}
           </h2>
           <span className="font-bd-mono text-[10px] uppercase tracking-[0.22em] text-bd-cream/35">
             REFRESH 30 HZ

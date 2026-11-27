@@ -69,7 +69,7 @@ export function parseScan(scan?: string): PoolScan {
     : /scrub/i.test(scan)
       ? "scrub"
       : "none"
-  const m = scan.match(/([\d.]+)%\s*done/i)
+  const m = /([\d.]+)%\s*done/i.exec(scan)
   const percent = m ? Number.parseFloat(m[1]) : inProgress ? undefined : 100
   return { kind, inProgress, percent, raw: scan }
 }
@@ -156,7 +156,7 @@ export function assembleBays(
 /* ---- SMART ---- */
 
 function rawFirstInt(raw: string): number | undefined {
-  const m = raw.match(/-?\d+/)
+  const m = /-?\d+/.exec(raw)
   return m ? Number.parseInt(m[0], 10) : undefined
 }
 

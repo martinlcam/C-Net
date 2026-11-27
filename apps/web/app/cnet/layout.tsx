@@ -14,7 +14,7 @@ export default async function CNetLayout({ children }: Readonly<{ children: Reac
   try {
     const session = await requireAuthorizedEmail()
     role = session.user?.role
-  } catch (_error) {
+  } catch {
     // Same sign-in entry as the rest of C-Net (no separate Vault sign-in).
     redirect("/auth/signin?callbackUrl=/cnet/dashboard&error=Unauthorized")
   }

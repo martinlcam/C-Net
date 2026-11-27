@@ -82,8 +82,8 @@ export function BandPowerBars({ buffer }: Readonly<Props>) {
 
       // Track the loudest band (log scale) for LOG-mode normalization.
       let maxLog = Number.NEGATIVE_INFINITY
-      for (let i = 0; i < sm.length; i++) {
-        const lp = Math.log10(sm[i] + LOG_EPS)
+      for (const level of sm) {
+        const lp = Math.log10(level + LOG_EPS)
         if (lp > maxLog) maxLog = lp
       }
       const pk = peakLogRef.current

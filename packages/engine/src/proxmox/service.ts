@@ -37,7 +37,7 @@ import type {
   StoragePool,
 } from "./types"
 
-const GUEST_STATUSES: ProxmoxVMStatus[] = ["running", "stopped", "paused", "suspended"]
+const GUEST_STATUSES = new Set<string>(["running", "stopped", "paused", "suspended"])
 
 /** PVE omits counters it has no value for; keep those `undefined` rather than collapsing to 0. */
 function num(value: unknown): number | undefined {
@@ -48,9 +48,7 @@ function num(value: unknown): number | undefined {
 
 function toStatus(value: unknown): ProxmoxVMStatus {
   const status = String(value ?? "")
-  return GUEST_STATUSES.includes(status as ProxmoxVMStatus)
-    ? (status as ProxmoxVMStatus)
-    : "stopped"
+  return GUEST_STATUSES.has(status) ? (status as ProxmoxVMStatus) : "stopped"
 }
 
 function toTags(value: unknown): string[] | undefined {

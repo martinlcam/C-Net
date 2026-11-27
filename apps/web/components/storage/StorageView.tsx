@@ -28,9 +28,8 @@ function faultMessages(bays: BayInfo[], pools: PoolStatus[]): string[] {
   for (const p of pools) {
     if (p.state !== "ONLINE") msgs.push(`Pool ${p.name} is ${p.state}`)
     if (p.scan.inProgress && p.scan.kind === "resilver") {
-      msgs.push(
-        `${p.name} resilvering${p.scan.percent !== undefined ? ` (${p.scan.percent.toFixed(0)}%)` : ""}`
-      )
+      const done = p.scan.percent === undefined ? "" : ` (${p.scan.percent.toFixed(0)}%)`
+      msgs.push(`${p.name} resilvering${done}`)
     }
   }
   for (const b of bays) {

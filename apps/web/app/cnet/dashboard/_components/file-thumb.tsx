@@ -98,9 +98,8 @@ function SnippetTile({ file, fileClass }: Readonly<{ file: VaultFile; fileClass:
     const ctrl = new AbortController()
     fetchPrefix(vaultUrl(file.previewUrl), 2048, ctrl.signal)
       .then((t) => setText(t))
-      .catch((err) => {
+      .catch(() => {
         if (!ctrl.signal.aborted) setFailed(true)
-        void err
       })
     return () => ctrl.abort()
   }, [visible, file.previewUrl, text, failed])

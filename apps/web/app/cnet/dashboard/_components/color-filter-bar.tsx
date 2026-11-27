@@ -47,7 +47,7 @@ export function ColorFilterBar({
             type="button"
             disabled={count === 0}
             onClick={() => onSelect(active ? null : color.key)}
-            title={`${color.label}${count > 0 ? ` (${count})` : ""}`}
+            title={count > 0 ? `${color.label} (${count})` : color.label}
             className={cn(
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors duration-150 ease-snap disabled:cursor-not-allowed disabled:opacity-40",
               active

@@ -10,7 +10,7 @@ type Claims = Record<string, unknown>
 // base64url to JSON; through TextDecoder because atob alone garbles non-ASCII claims
 function part(segment: string): Claims {
   const binary = atob(segment.replace(/-/g, "+").replace(/_/g, "/"))
-  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
+  const bytes = Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0)
   return JSON.parse(new TextDecoder().decode(bytes))
 }
 

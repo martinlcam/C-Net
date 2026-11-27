@@ -54,7 +54,7 @@ export function useBayLive(): BayLive {
       }
     }
 
-    connect()
+    void connect()
     return () => {
       cancelled = true
       clearTimeout(retry)

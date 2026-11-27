@@ -211,7 +211,7 @@ function OfficePreview({ file }: Readonly<{ file: VaultFile }>) {
         if (!cancelled) setState("error")
       }
     }
-    probe()
+    void probe()
 
     return () => {
       cancelled = true

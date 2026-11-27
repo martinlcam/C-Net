@@ -252,11 +252,9 @@ export class ProxmoxController extends Controller {
   public async getOverview(): Promise<ProxmoxOverviewDTO> {
     const proxmox = hostProxmox()
     if (overviewCache && Date.now() - overviewCache.at < OVERVIEW_TTL_MS) return overviewCache.value
-    if (!overviewInFlight) {
-      overviewInFlight = buildOverview(proxmox).finally(() => {
-        overviewInFlight = null
-      })
-    }
+    overviewInFlight ??= buildOverview(proxmox).finally(() => {
+      overviewInFlight = null
+    })
     const value = await overviewInFlight
     overviewCache = { at: Date.now(), value }
     return value
