@@ -10,28 +10,16 @@ import { Button } from "@/stories/button/button"
 import { CnetNav } from "./nav"
 import { QuotaBar } from "./quota-bar"
 
-function useSidebarCollapsed() {
-  const [collapsed, setCollapsed] = useState(false)
-
-  useEffect(() => {
-    const stored = localStorage.getItem("cnet-sidebar-collapsed")
-    if (stored === "true") setCollapsed(true)
-  }, [])
-
-  const toggle = () => {
-    setCollapsed((prev) => {
-      const next = !prev
-      localStorage.setItem("cnet-sidebar-collapsed", String(next))
-      return next
-    })
-  }
-
-  return [collapsed, toggle] as const
+type Props = {
+  role?: string
+  /** The desktop sidebar's state from the last visit, read from its cookie. */
+  defaultCollapsed: boolean
+  children: React.ReactNode
 }
 
-export function CnetShell({ role, children }: { role?: string; children: React.ReactNode }) {
+export function CnetShell({ role, defaultCollapsed, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [collapsed, toggleCollapsed] = useSidebarCollapsed()
+  const [collapsed, setCollapsed] = useState(defaultCollapsed)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -48,56 +36,30 @@ export function CnetShell({ role, children }: { role?: string; children: React.R
 
   const closeMenu = () => setMenuOpen(false)
 
-  const mobileSidebar = (
-    <>
-      <h2 className="mb-6 font-bold text-2xl text-gc-ink">C-Net</h2>
-      <CnetNav role={role} onNavigate={closeMenu} />
-      <div className="mt-auto">
-        <QuotaBar />
-      </div>
-      <div className="space-y-2 border-gc-surface-hover border-t pt-4">
-        <Button asChild variant="ghost" className="w-full justify-start gap-2">
-          <Link href="/" onClick={closeMenu}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back to martin.cam
-          </Link>
-        </Button>
-        <SignOutButton />
-      </div>
-    </>
-  )
+  const toggleCollapsed = () => {
+    // biome-ignore lint/suspicious/noDocumentCookie: the layout reads this on the server; the Cookie Store API is not in every browser yet
+    document.cookie = `cnet-sidebar=${collapsed ? "open" : "collapsed"}; path=/cnet; max-age=31536000; samesite=lax`
+    setCollapsed(!collapsed)
+  }
 
-  const desktopSidebar = (
+  // The phone drawer is always full width; only the desktop rail can go narrow.
+  const sidebar = (narrow: boolean, heading: React.ReactNode) => (
     <>
-      <div className={`mb-6 flex items-center ${collapsed ? "justify-center" : "justify-between"}`}>
-        {collapsed ? null : <h2 className="font-bold text-2xl text-gc-ink">C-Net</h2>}
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          className="rounded-lg p-1.5 text-gc-faint transition-colors duration-150 ease-snap hover:bg-gc-surface hover:text-gc-ink"
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          {collapsed ? (
-            <PanelLeftOpen className="h-4 w-4" />
-          ) : (
-            <PanelLeftClose className="h-4 w-4" />
-          )}
-        </button>
-      </div>
-      <CnetNav role={role} collapsed={collapsed} />
-      <div className="mt-auto">{collapsed ? null : <QuotaBar />}</div>
+      {heading}
+      <CnetNav role={role} collapsed={narrow} onNavigate={closeMenu} />
+      <div className="mt-auto">{narrow ? null : <QuotaBar />}</div>
       <div className="space-y-2 border-gc-surface-hover border-t pt-4">
         <Button
           asChild
           variant="ghost"
-          className={`w-full gap-2 ${collapsed ? "justify-center px-0" : "justify-start"}`}
+          className={`w-full gap-2 ${narrow ? "justify-center px-0" : "justify-start"}`}
         >
-          <Link href="/" title={collapsed ? "Back to martin.cam" : undefined}>
+          <Link href="/" onClick={closeMenu} title={narrow ? "Back to martin.cam" : undefined}>
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {collapsed ? null : "Back to martin.cam"}
+            <span className={narrow ? "sr-only" : undefined}>Back to martin.cam</span>
           </Link>
         </Button>
-        <SignOutButton collapsed={collapsed} />
+        <SignOutButton collapsed={narrow} />
       </div>
     </>
   )
@@ -126,16 +88,41 @@ export function CnetShell({ role, children }: { role?: string; children: React.R
             onClick={closeMenu}
           />
           <aside className="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col overflow-y-auto border-gc-surface-hover border-r bg-gc-paper p-4 md:hidden">
-            {mobileSidebar}
+            {sidebar(false, <h2 className="mb-6 font-bold text-2xl text-gc-ink">C-Net</h2>)}
           </aside>
         </>
       ) : null}
 
+      {/* On the desk the shell is exactly one viewport tall: the sidebar never moves and only
+          the main pane scrolls. Phones keep the plain page scroll under the sticky header. */}
       <div className="flex min-h-0 flex-1">
         <aside
-          className={`hidden shrink-0 flex-col overflow-y-auto border-gc-surface-hover border-r bg-gc-paper p-4 transition-[width] duration-200 ease-snap md:flex ${collapsed ? "w-16" : "w-64"}`}
+          className={`hidden shrink-0 flex-col overflow-y-auto border-gc-surface-hover border-r bg-gc-paper p-4 transition-[width] duration-200 ease-snap md:flex ${
+            collapsed ? "w-[4.5rem]" : "w-64"
+          }`}
         >
-          {desktopSidebar}
+          {sidebar(
+            collapsed,
+            <div
+              className={`mb-6 flex items-center ${collapsed ? "justify-center" : "justify-between"}`}
+            >
+              {collapsed ? null : <h2 className="font-bold text-2xl text-gc-ink">C-Net</h2>}
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                aria-expanded={!collapsed}
+                title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                className="rounded-lg p-2 text-gc-faint transition-colors duration-150 ease-snap hover:bg-gc-surface hover:text-gc-ink"
+              >
+                {collapsed ? (
+                  <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          )}
         </aside>
         <main className="min-w-0 flex-1 p-4 md:overflow-y-auto md:p-8">{children}</main>
       </div>
