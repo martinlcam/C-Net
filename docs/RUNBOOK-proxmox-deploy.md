@@ -90,9 +90,9 @@ chmod 600 .env && chown cnet:cnet .env
 #   POSTGRES_PASSWORD, REDIS_PASSWORD, DATABASE_URL, REDIS_URL
 #   REDIS_BIND_IP   <- the LXC's internal-network address; compose.data.yml refuses to start without it
 #   API_PORT, REALTIME_PORT
-#   BD_INGEST_KEY, BD_REDIS_CHANNEL_SAMPLES, BD_REDIS_CHANNEL_STATUS
+#   BD_INGEST_KEY, BAY_VIEW_KEY, BD_REDIS_CHANNEL_SAMPLES, BD_REDIS_CHANNEL_STATUS
 #   RESEND_API_KEY, PROXMOX_USER, PROXMOX_TOKEN
-# Generate each secret with `openssl rand -base64 32` (BD_INGEST_KEY: `openssl rand -hex 16`), and set
+# Generate each secret with `openssl rand -base64 32` (BD_INGEST_KEY and BAY_VIEW_KEY: `openssl rand -hex 16`), and set
 # DATABASE_URL/REDIS_URL to use the passwords you just generated.
 nano .env
 ```

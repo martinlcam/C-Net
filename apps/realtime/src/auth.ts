@@ -4,7 +4,8 @@
  * stream from being polluted) but it's a one-liner to do right.
  */
 export function tokensMatch(a: string, b: string): boolean {
-  if (a.length !== b.length) return false
+  // an unset key (see keyFor) matches nothing, not the empty token
+  if (!b || a.length !== b.length) return false
   let diff = 0
   for (let i = 0; i < a.length; i++) {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
@@ -12,8 +13,14 @@ export function tokensMatch(a: string, b: string): boolean {
   return diff === 0
 }
 
+// The dev defaults are public (they are in this file), so production never falls back to
+// them: with the variable missing the endpoint turns everyone away instead of opening up.
+function keyFor(name: string, devDefault: string): string {
+  return process.env[name] || (process.env.NODE_ENV === "production" ? "" : devDefault)
+}
+
 export function ingestKey(): string {
-  return process.env.BD_INGEST_KEY || "dev-insecure-key"
+  return keyFor("BD_INGEST_KEY", "dev-insecure-key")
 }
 
 /**
@@ -21,5 +28,5 @@ export function ingestKey(): string {
  * session, so a browser without superuser access can't open the bay WS.
  */
 export function bayViewKey(): string {
-  return process.env.BAY_VIEW_KEY || "dev-insecure-bay-key"
+  return keyFor("BAY_VIEW_KEY", "dev-insecure-bay-key")
 }
