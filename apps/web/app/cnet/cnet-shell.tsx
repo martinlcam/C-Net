@@ -1,5 +1,6 @@
 "use client"
 
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { ArrowLeft, ChevronsLeft, ChevronsRight, Menu, X } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
@@ -7,6 +8,7 @@ import { SignOutButton } from "@/components/SignOutButton"
 import { MediaDownloadsWatcher } from "@/components/transfers/media-downloads-watcher"
 import { TransferStatus } from "@/components/transfers/transfer-status"
 import { Button } from "@/stories/button/button"
+import { SNAP } from "./dashboard/_components/dash-page"
 import { CnetNav } from "./nav"
 import { QuotaBar } from "./quota-bar"
 
@@ -19,6 +21,7 @@ type Props = {
 
 export function CnetShell({ role, defaultCollapsed, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const reduce = useReducedMotion()
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   // The shortcut as this machine spells it; only known in the browser.
   const [shortcut, setShortcut] = useState("Ctrl B")
@@ -87,28 +90,56 @@ export function CnetShell({ role, defaultCollapsed, children }: Props) {
         <h2 className="font-bold text-xl text-gc-ink">C-Net</h2>
         <button
           type="button"
-          aria-label="Toggle navigation menu"
+          aria-label="Open navigation menu"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
           className="rounded-lg p-2 text-gc-ink hover:bg-gc-surface"
         >
-          {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          <Menu className="h-6 w-6" aria-hidden="true" />
         </button>
       </header>
 
-      {menuOpen ? (
-        <>
-          <button
-            type="button"
-            aria-label="Close navigation menu"
-            className="fixed inset-0 z-40 bg-gc-ink/40 md:hidden"
-            onClick={closeMenu}
-          />
-          <aside className="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col overflow-y-auto border-gc-surface-hover border-r bg-gc-paper p-4 md:hidden">
-            {sidebar(false, <h2 className="mb-6 font-bold text-2xl text-gc-ink">C-Net</h2>)}
-          </aside>
-        </>
-      ) : null}
+      {/* The drawer comes in from the right, the side its button is on. */}
+      <AnimatePresence>
+        {menuOpen ? (
+          <>
+            <motion.button
+              key="scrim"
+              type="button"
+              aria-label="Close navigation menu"
+              className="fixed inset-0 z-40 bg-gc-ink/40 md:hidden"
+              onClick={closeMenu}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: SNAP }}
+            />
+            <motion.aside
+              key="drawer"
+              className="fixed inset-y-0 right-0 z-50 flex w-64 max-w-[85vw] flex-col overflow-y-auto border-gc-surface-hover border-l bg-gc-paper p-4 md:hidden"
+              initial={reduce ? { opacity: 0 } : { x: "100%" }}
+              animate={reduce ? { opacity: 1 } : { x: 0 }}
+              exit={reduce ? { opacity: 0 } : { x: "100%" }}
+              transition={{ duration: 0.25, ease: SNAP }}
+            >
+              {sidebar(
+                false,
+                <div className="mb-6 flex items-center justify-between">
+                  <h2 className="font-bold text-2xl text-gc-ink">C-Net</h2>
+                  <button
+                    type="button"
+                    aria-label="Close navigation menu"
+                    onClick={closeMenu}
+                    className="rounded-lg p-2 text-gc-ink hover:bg-gc-surface"
+                  >
+                    <X className="h-6 w-6" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </motion.aside>
+          </>
+        ) : null}
+      </AnimatePresence>
 
       {/* On the desk the shell is exactly one viewport tall: the sidebar never moves and only
           the main pane scrolls. Phones keep the plain page scroll under the sticky header. */}
