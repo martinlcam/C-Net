@@ -2,9 +2,12 @@
 
 import type { BayInfo, BayLiveState, DiskSmart } from "@cnet/engine"
 import { useMutation, useQuery } from "@tanstack/react-query"
+import { Lightbulb, Power, X } from "lucide-react"
 import { useState } from "react"
-import { LoadingSpinner } from "@/stories/loading-spinner/loading-spinner"
+import { caption } from "@/app/cnet/dashboard/_components/dash-page"
+import { Spinner } from "@/components/Spinner"
 import { type ActionResult, storageAction } from "./storage-actions"
+import { btn, field } from "./ui"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
 
@@ -26,17 +29,14 @@ function Stat({
   warn?: boolean
 }) {
   return (
-    <div className="rounded border border-gc-ink-soft bg-gc-ink px-3 py-2">
-      <div className="text-xs uppercase tracking-wide text-gc-faint">{label}</div>
-      <div className={`font-bd-mono text-base ${warn ? "text-amber-300" : "text-gc-paper-dim"}`}>
+    <div className="rounded-lg bg-gc-paper px-3 py-2.5">
+      <dt className={caption}>{label}</dt>
+      <dd className={`mt-1 font-mono text-base ${warn ? "text-amber-700" : "text-gc-ink"}`}>
         {value ?? "—"}
-      </div>
+      </dd>
     </div>
   )
 }
-
-const BTN =
-  "rounded border px-3 py-1.5 text-sm font-medium transition duration-150 ease-snap disabled:opacity-40"
 
 export function DriveDetail({
   bay,
@@ -97,44 +97,48 @@ export function DriveDetail({
   const canOffline = typed === bay.serial && pw.length > 0
 
   return (
-    <div className="rounded-lg bg-gc-ink p-5">
-      <div className="mb-3 flex items-start justify-between">
-        <div>
-          <h3 className="font-bd-mono text-xl text-gc-paper">
-            Bay {bay.bayIndex} · {bay.serial ?? "empty"}
+    <section className="rounded-lg bg-gc-surface p-4 sm:p-5">
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="font-semibold text-gc-ink text-lg leading-none tracking-tight">
+            Bay {bay.bayIndex}
+            <span className="ml-2 font-mono font-normal text-base text-gc-faint">
+              {bay.serial ?? "empty"}
+            </span>
           </h3>
-          <span className="text-sm text-gc-faint">
-            {bay.model ?? "—"} · {bay.controller.toUpperCase()}
+          <p className={`${caption} mt-2`}>
+            {bay.model ?? "—"} · {bay.controller}
             {bay.pool ? ` · ${bay.pool}` : ""}
             {bay.ledCapable ? "" : " · no locate LED"}
-          </span>
+          </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="text-gc-faint hover:text-gc-paper-dim"
+          className="rounded-lg p-2 text-gc-faint transition-colors duration-150 ease-snap hover:bg-gc-surface-hover hover:text-gc-ink"
           aria-label="Close"
         >
-          ✕
+          <X className="size-4" aria-hidden="true" />
         </button>
       </div>
 
       {bay.offline ? (
-        <p className="text-base text-amber-300">
+        <p className="text-amber-800 text-sm">
           Drive seated but not linking (no SATA connection); SMART unavailable. Reseat the drive.
         </p>
       ) : !bay.occupied ? (
-        <p className="text-base text-gc-faint">Empty bay.</p>
+        <p className="text-gc-faint text-sm">Empty bay.</p>
       ) : isLoading ? (
-        <div className="py-6">
-          <LoadingSpinner size="md" />
-        </div>
+        <p className="flex items-center gap-2 py-6 text-gc-faint text-sm">
+          <Spinner name="scanning" size={18} className="text-gc-ink" />
+          Reading SMART
+        </p>
       ) : error ? (
-        <p className="text-base text-accent-red-40">
+        <p className="text-accent-red-80 text-sm">
           {error instanceof Error ? error.message : "Failed to load SMART"}
         </p>
       ) : smart ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Stat label="Health" value={smart.health} warn={smart.health !== "PASSED"} />
           <Stat label="Temp" value={smart.temperatureC ? `${smart.temperatureC}°C` : undefined} />
           <Stat
@@ -159,21 +163,21 @@ export function DriveDetail({
             value={smart.offlineUncorrectable}
             warn={(smart.offlineUncorrectable ?? 0) > 0}
           />
-        </div>
+        </dl>
       ) : null}
 
-      {/* Actions */}
       {bay.occupied && !bay.offline ? (
-        <div className="mt-4 space-y-2 border-t border-gc-ink-soft pt-3">
+        <div className="mt-5 space-y-3">
           <div className="flex flex-wrap gap-2">
             {bay.ledCapable ? (
               <button
                 type="button"
                 disabled={locateMut.isPending}
                 onClick={() => locateMut.mutate()}
-                className={`${BTN} ${locating ? "border-accent-red-50 text-accent-red-40" : "border-gc-ink-soft text-gc-bevel-light hover:border-gc-heat-2"}`}
+                className={`${btn} ${locating ? "bg-accent-red-20 text-accent-red-90 hover:bg-accent-red-30" : ""}`}
               >
-                {locating ? "Stop locate" : "Locate (blink LED)"}
+                <Lightbulb className="size-4 opacity-60" aria-hidden="true" />
+                {locating ? "Stop locate" : "Locate"}
               </button>
             ) : null}
             {bay.pool !== "tank_main" ? (
@@ -181,16 +185,18 @@ export function DriveDetail({
                 type="button"
                 disabled={spindownMut.isPending}
                 onClick={() => spindownMut.mutate()}
-                className={`${BTN} border-gc-ink-soft text-gc-bevel-light hover:border-gc-heat-2`}
+                className={btn}
               >
+                <Power className="size-4 text-gc-faint" aria-hidden="true" />
                 Spin down
               </button>
             ) : null}
             {bay.pool ? (
               <button
                 type="button"
+                aria-expanded={showDanger}
                 onClick={() => setShowDanger((s) => !s)}
-                className={`${BTN} border-accent-red-70 text-accent-red-40`}
+                className={`${btn} text-accent-red-80`}
               >
                 {showDanger ? "Cancel" : "Offline drive…"}
               </button>
@@ -198,29 +204,31 @@ export function DriveDetail({
           </div>
 
           {showDanger && bay.pool ? (
-            <div className="space-y-2 rounded border border-accent-red-70 bg-accent-red-100/20 p-3">
-              <p className="text-sm text-accent-red-30">
-                Offlining degrades <span className="font-bd-mono">{bay.pool}</span> redundancy. Type
-                the serial <span className="font-bd-mono">{bay.serial}</span> and the op password.
+            <div className="space-y-2 rounded-lg bg-accent-red-10 p-3">
+              <p className="text-accent-red-90 text-sm">
+                Offlining degrades <span className="font-mono">{bay.pool}</span> redundancy. Type
+                the serial <span className="font-mono">{bay.serial}</span> and the op password.
               </p>
               <input
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
-                placeholder="type serial to confirm"
-                className="w-full rounded border border-gc-ink-soft bg-gc-ink px-2 py-1 font-bd-mono text-sm text-gc-paper-dim"
+                placeholder="Type the serial to confirm"
+                aria-label="Serial"
+                className={`${field} font-mono`}
               />
               <input
                 type="password"
                 value={pw}
                 onChange={(e) => setPw(e.target.value)}
-                placeholder="op password"
-                className="w-full rounded border border-gc-ink-soft bg-gc-ink px-2 py-1 text-sm text-gc-paper-dim"
+                placeholder="Op password"
+                aria-label="Op password"
+                className={field}
               />
               <button
                 type="button"
                 disabled={!canOffline || offlineMut.isPending}
                 onClick={() => offlineMut.mutate()}
-                className={`${BTN} w-full border-accent-red-60 bg-accent-red-90/40 text-accent-red-30`}
+                className={`${btn} w-full justify-center bg-accent-red-20 text-accent-red-90 hover:bg-accent-red-30`}
               >
                 {offlineMut.isPending ? "Offlining…" : `Offline ${bay.serial}`}
               </button>
@@ -228,12 +236,12 @@ export function DriveDetail({
           ) : null}
 
           {msg ? (
-            <p className={`text-sm ${msg.ok ? "text-accent-green-40" : "text-accent-red-40"}`}>
+            <p className={`text-sm ${msg.ok ? "text-accent-green-80" : "text-accent-red-80"}`}>
               {msg.text}
             </p>
           ) : null}
         </div>
       ) : null}
-    </div>
+    </section>
   )
 }
