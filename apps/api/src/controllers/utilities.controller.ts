@@ -56,7 +56,21 @@ function youtubeUrl(raw: string): string {
 function ytDlpArgs(job: YtJob): string[] {
   const format =
     job.format === "mp3"
-      ? ["-x", "--audio-format", "mp3", "--audio-quality", "0"]
+      ? [
+          "-x",
+          "--audio-format",
+          "mp3",
+          "--audio-quality",
+          "0",
+          // Title, artist and cover go into the file, so a music player shows them. The
+          // thumbnail is cropped to its centre square: players expect square cover art.
+          "--embed-metadata",
+          "--embed-thumbnail",
+          "--convert-thumbnails",
+          "jpg",
+          "--ppa",
+          `ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf crop="'min(iw,ih)':'min(iw,ih)'"`,
+        ]
       : [
           "-S",
           job.quality === "best" ? "ext:mp4:m4a" : `res:${job.quality},ext:mp4:m4a`,
