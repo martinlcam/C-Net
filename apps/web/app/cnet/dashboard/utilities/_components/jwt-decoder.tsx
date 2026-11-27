@@ -43,7 +43,7 @@ export function JwtDecoder() {
   return (
     <ToolCard
       icon={KeySquare}
-      tint="bg-gc-violet/10 text-gc-violet"
+      tint="bg-gc-violet/25 text-gc-violet"
       title="JWT Decoder"
       blurb="Read a token's header and claims; the signature is not checked"
     >

@@ -51,7 +51,7 @@ export function HashComparator() {
   return (
     <ToolCard
       icon={FileDigit}
-      tint="bg-gc-blue/10 text-gc-blue"
+      tint="bg-gc-blue/25 text-gc-blue"
       title="Checksum Comparator"
       blurb="Drop two files to see whether they are the same"
     >

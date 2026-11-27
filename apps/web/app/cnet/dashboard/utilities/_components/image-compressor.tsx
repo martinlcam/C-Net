@@ -62,7 +62,7 @@ export function ImageCompressor() {
   return (
     <ToolCard
       icon={ImageDown}
-      tint="bg-gc-blue/10 text-gc-blue"
+      tint="bg-gc-blue/25 text-gc-blue"
       title="Image Compressor"
       blurb="Shrink an image to a JPEG without it leaving your browser"
     >

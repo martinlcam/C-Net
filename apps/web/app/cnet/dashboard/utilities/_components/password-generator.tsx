@@ -33,7 +33,7 @@ export function PasswordGenerator() {
   return (
     <ToolCard
       icon={KeyRound}
-      tint="bg-gc-green/10 text-gc-green"
+      tint="bg-gc-green/25 text-gc-green"
       title="Password Generator"
       blurb="A random password, made in your browser"
     >

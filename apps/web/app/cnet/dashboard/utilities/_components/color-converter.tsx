@@ -52,7 +52,7 @@ export function ColorConverter() {
   return (
     <ToolCard
       icon={Pipette}
-      tint="bg-gc-green/10 text-gc-green"
+      tint="bg-gc-green/25 text-gc-green"
       title="Color Converter"
       blurb="Pick a color, or type one in any CSS form"
     >
