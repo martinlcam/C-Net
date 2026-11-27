@@ -62,6 +62,12 @@ apt update && apt -y install caddy
 curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
 chmod +x /usr/local/bin/cloudflared
 
+# yt-dlp + ffmpeg (Utilities > YouTube Converter). The release binary, not apt's: Debian's
+# package lags far enough behind YouTube to stop working. Refresh it with `yt-dlp -U`.
+apt -y install ffmpeg
+curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+chmod +x /usr/local/bin/yt-dlp
+
 # App service user
 useradd --system --create-home --home-dir /home/cnet --shell /bin/bash cnet
 

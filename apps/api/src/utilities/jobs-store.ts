@@ -1,49 +1,54 @@
-import { existsSync, unlinkSync } from "node:fs"
+import { mkdirSync, readdirSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 
 export type YtFormat = "mp3" | "mp4"
-export type YtQuality = "best" | "720" | "480" | "audio-only"
+export type YtQuality = "best" | "720" | "480"
 
 export type YtJob = {
   id: string
+  ownerId: string
   url: string
   title: string | null
   format: YtFormat
   quality: YtQuality
-  status: "queued" | "processing" | "completed" | "failed"
+  status: "processing" | "completed" | "failed"
   progress: number
   error: string | null
-  downloadUrl: string | null
-  filePath: string | null
   createdAt: string
 }
 
-const MAX_JOBS = 50
+export const DOWNLOAD_DIR = join(tmpdir(), "cnet-yt")
+const MAX_JOBS = 20
+const MAX_AGE_MS = 6 * 60 * 60 * 1000
+
+// Jobs live in memory, so files left by an earlier process can never be served again.
+rmSync(DOWNLOAD_DIR, { recursive: true, force: true })
+mkdirSync(DOWNLOAD_DIR, { recursive: true })
+
 const jobs = new Map<string, YtJob>()
 
-export function getJob(id: string): YtJob | undefined {
-  return jobs.get(id)
-}
+export const getJob = (id: string) => jobs.get(id)
+export const allJobs = () => [...jobs.values()]
+export const jobFile = (job: YtJob) => join(DOWNLOAD_DIR, `${job.id}.${job.format}`)
 
-export function setJob(job: YtJob) {
-  jobs.set(job.id, job)
-}
-
-export function allJobs(): YtJob[] {
-  return [...jobs.values()]
-}
-
-export function pruneOldJobs() {
-  if (jobs.size <= MAX_JOBS) return
-  const sorted = [...jobs.entries()].sort(
-    (a, b) => new Date(a[1].createdAt).getTime() - new Date(b[1].createdAt).getTime()
-  )
-  while (sorted.length > MAX_JOBS) {
-    const [id, job] = sorted.shift()!
-    if (job.filePath && existsSync(job.filePath)) {
-      try {
-        unlinkSync(job.filePath)
-      } catch {}
-    }
-    jobs.delete(id)
+/** The finished file and any partial downloads yt-dlp left beside it. */
+export function removeJobFiles(id: string) {
+  for (const name of readdirSync(DOWNLOAD_DIR)) {
+    if (name.startsWith(id)) rmSync(join(DOWNLOAD_DIR, name), { force: true })
   }
+}
+
+/** Add a job, dropping settled ones that are stale or over the cap (oldest first). */
+export function addJob(job: YtJob) {
+  let excess = jobs.size + 1 - MAX_JOBS
+  for (const old of jobs.values()) {
+    if (old.status === "processing") continue
+    const stale = Date.now() - new Date(old.createdAt).getTime() > MAX_AGE_MS
+    if (!stale && excess <= 0) continue
+    removeJobFiles(old.id)
+    jobs.delete(old.id)
+    excess -= 1
+  }
+  jobs.set(job.id, job)
 }

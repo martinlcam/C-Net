@@ -1,19 +1,32 @@
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
-import { existsSync, mkdirSync } from "node:fs"
+import { existsSync } from "node:fs"
 import { join } from "node:path"
-import { Body, Controller, Get, Path, Post, Route, Security } from "tsoa"
+import { createInterface } from "node:readline"
+import type { Request as ExpressRequest } from "express"
+import { Body, Controller, Get, Post, Request, Route, Security } from "tsoa"
+import { HttpError } from "../middleware/error.middleware"
 import {
+  addJob,
   allJobs,
-  getJob,
-  pruneOldJobs,
-  setJob,
+  DOWNLOAD_DIR,
+  jobFile,
+  removeJobFiles,
   type YtFormat,
   type YtJob,
   type YtQuality,
 } from "../utilities/jobs-store"
+import { actorFrom } from "../vault/access"
 
-const DOWNLOAD_DIR = process.env.YT_DOWNLOAD_DIR || "/tmp/cnet-yt-downloads"
+const YOUTUBE_HOSTS = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+  "youtu.be",
+])
+const MAX_RUNNING = 3
+const TIMEOUT_MS = 30 * 60 * 1000
 
 interface YtConvertRequest {
   url: string
@@ -21,144 +34,124 @@ interface YtConvertRequest {
   quality: YtQuality
 }
 
-type SafeJob = Omit<YtJob, "filePath">
+type YtJobDTO = Omit<YtJob, "ownerId">
 
-function toSafe({ filePath: _, ...rest }: YtJob): SafeJob {
-  return rest
+function toDTO({ ownerId: _, ...job }: YtJob): YtJobDTO {
+  return job
 }
 
-function buildYtDlpArgs(job: YtJob, outputPath: string): string[] {
-  const args = ["--no-playlist", "--no-warnings", "--progress", "--newline", "-o", outputPath]
-
-  if (job.format === "mp3") {
-    args.push("-x", "--audio-format", "mp3")
-    if (job.quality === "best") args.push("--audio-quality", "0")
-  } else {
-    if (job.quality === "720") args.push("-f", "bestvideo[height<=720]+bestaudio/best[height<=720]")
-    else if (job.quality === "480")
-      args.push("-f", "bestvideo[height<=480]+bestaudio/best[height<=480]")
-    else args.push("-f", "bestvideo+bestaudio/best")
-    args.push("--merge-output-format", "mp4")
+// yt-dlp will fetch any URL it is handed, so anything but YouTube would let a signed-in user
+// make this box request hosts on its own network.
+function youtubeUrl(raw: string): string {
+  const url = URL.parse(raw)
+  if (url?.protocol !== "https:" || !YOUTUBE_HOSTS.has(url.hostname)) {
+    throw new HttpError(400, "Only YouTube links can be converted")
   }
+  return url.href
+}
 
-  args.push(job.url)
-  return args
+function ytDlpArgs(job: YtJob): string[] {
+  const format =
+    job.format === "mp3"
+      ? ["-x", "--audio-format", "mp3", "--audio-quality", "0"]
+      : [
+          "-S",
+          job.quality === "best" ? "ext:mp4:m4a" : `res:${job.quality},ext:mp4:m4a`,
+          "--remux-video",
+          "mp4",
+        ]
+  return [
+    "--no-playlist",
+    "--no-warnings",
+    "--progress",
+    "--newline",
+    "--print",
+    "before_dl:title",
+    "--max-filesize",
+    "2G",
+    "-o",
+    join(DOWNLOAD_DIR, `${job.id}.%(ext)s`),
+    ...format,
+    "--",
+    job.url,
+  ]
 }
 
 function runYtDlp(job: YtJob) {
-  mkdirSync(DOWNLOAD_DIR, { recursive: true })
-
-  const ext = job.format === "mp3" ? "mp3" : "mp4"
-  const outputPath = join(DOWNLOAD_DIR, `${job.id}.%(ext)s`)
-  const finalPath = join(DOWNLOAD_DIR, `${job.id}.${ext}`)
-
-  const titleProc = spawn("yt-dlp", ["--print", "title", "--no-download", job.url], {
+  const proc = spawn("yt-dlp", ytDlpArgs(job), {
     stdio: ["ignore", "pipe", "pipe"],
-  })
-  let titleOut = ""
-  titleProc.stdout?.on("data", (d: Buffer) => {
-    titleOut += d.toString()
-  })
-  titleProc.on("close", () => {
-    const title = titleOut.trim()
-    if (title) job.title = title
+    timeout: TIMEOUT_MS,
   })
 
-  job.status = "processing"
-  const args = buildYtDlpArgs(job, outputPath)
-  const proc = spawn("yt-dlp", args, { stdio: ["ignore", "pipe", "pipe"] })
+  // "error" (could not start) and "close" can both fire; only the first one counts.
+  const settle = (error: string | null) => {
+    if (job.status !== "processing") return
+    const failure = error ?? (existsSync(jobFile(job)) ? null : "Nothing was downloaded")
+    if (failure) removeJobFiles(job.id)
+    job.status = failure ? "failed" : "completed"
+    job.error = failure
+    if (!failure) job.progress = 100
+  }
 
-  proc.stdout?.on("data", (data: Buffer) => {
-    const line = data.toString()
-    const match = line.match(/(\d+(?:\.\d+)?)%/)
-    if (match) job.progress = Math.round(Number.parseFloat(match[1]))
+  createInterface(proc.stdout).on("line", (line) => {
+    const percent = line.match(/^\[download\]\s+([\d.]+)%/)
+    if (percent) job.progress = Math.round(Number(percent[1]))
+    else if (!job.title && line && !line.startsWith("[")) job.title = line
   })
 
-  let stderr = ""
-  proc.stderr?.on("data", (data: Buffer) => {
-    stderr += data.toString()
+  let lastError = ""
+  createInterface(proc.stderr).on("line", (line) => {
+    if (line.trim()) lastError = line.trim()
   })
 
-  proc.on("close", (code) => {
-    if (code === 0) {
-      const found =
-        [finalPath, join(DOWNLOAD_DIR, `${job.id}.webm`)].find((p) => existsSync(p)) ?? finalPath
-      job.status = "completed"
-      job.progress = 100
-      job.filePath = found
-      job.downloadUrl = `/utilities/yt-convert/${job.id}/download`
-    } else {
-      job.status = "failed"
-      job.error = stderr.trim().split("\n").pop() || `yt-dlp exited with code ${code}`
-    }
-  })
-
-  proc.on("error", (err) => {
-    job.status = "failed"
-    job.error = err.message.includes("ENOENT")
-      ? "yt-dlp is not installed on this server"
-      : err.message
-  })
+  proc.on("error", (err: NodeJS.ErrnoException) =>
+    settle(err.code === "ENOENT" ? "yt-dlp is not installed on this server" : err.message)
+  )
+  proc.on("close", (code) =>
+    settle(code === 0 ? null : lastError || `yt-dlp stopped with code ${code}`)
+  )
 }
 
 @Route("utilities")
 @Security("jwt")
 export class UtilitiesController extends Controller {
   @Post("yt-convert")
-  public async submitConvert(@Body() body: YtConvertRequest): Promise<SafeJob> {
-    const allowedFormats: YtFormat[] = ["mp3", "mp4"]
-    const allowedQualities: YtQuality[] = ["best", "720", "480", "audio-only"]
-
-    if (!body.url || typeof body.url !== "string") {
-      this.setStatus(400)
-      return { error: "URL is required" } as never
+  public async submitConvert(
+    @Request() req: ExpressRequest,
+    @Body() body: YtConvertRequest
+  ): Promise<YtJobDTO> {
+    const actor = actorFrom(req)
+    const url = youtubeUrl(body.url)
+    if (allJobs().filter((j) => j.status === "processing").length >= MAX_RUNNING) {
+      throw new HttpError(429, "Three conversions are already running; try again in a minute")
     }
-    if (!allowedFormats.includes(body.format)) {
-      this.setStatus(400)
-      return { error: "Format must be mp3 or mp4" } as never
-    }
-    if (!allowedQualities.includes(body.quality)) {
-      this.setStatus(400)
-      return { error: "Invalid quality setting" } as never
-    }
-
-    pruneOldJobs()
 
     const job: YtJob = {
       id: randomUUID(),
-      url: body.url,
+      ownerId: actor.id,
+      url,
       title: null,
       format: body.format,
       quality: body.quality,
-      status: "queued",
+      status: "processing",
       progress: 0,
       error: null,
-      downloadUrl: null,
-      filePath: null,
       createdAt: new Date().toISOString(),
     }
-
-    setJob(job)
+    addJob(job)
     runYtDlp(job)
-
-    return toSafe(job)
+    return toDTO(job)
   }
 
+  /** The caller's own conversions, newest first. */
   @Get("yt-convert")
-  public async listJobs(): Promise<{ jobs: SafeJob[] }> {
-    const sorted = allJobs()
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      .map(toSafe)
-    return { jobs: sorted }
-  }
-
-  @Get("yt-convert/{jobId}")
-  public async getYtJobStatus(@Path() jobId: string): Promise<SafeJob> {
-    const job = getJob(jobId)
-    if (!job) {
-      this.setStatus(404)
-      return { error: "Job not found" } as never
+  public async listJobs(@Request() req: ExpressRequest): Promise<{ jobs: YtJobDTO[] }> {
+    const actor = actorFrom(req)
+    return {
+      jobs: allJobs()
+        .filter((job) => job.ownerId === actor.id)
+        .reverse()
+        .map(toDTO),
     }
-    return toSafe(job)
   }
 }
