@@ -7,7 +7,8 @@ import { BugcatWalker } from "../components/BugcatWalker"
 import { DashboardVisual, EegVisual, PegVisual } from "../components/ProjectVisuals"
 import { caption, cell, Reveal, Sheet, SheetTitle } from "../components/Sheet"
 
-const GITHUB_REPO = "https://github.com/martinlcam/C-Net"
+// The repository is private for now; /repo says so. Point this back at GitHub when it reopens.
+const GITHUB_REPO = "/repo"
 
 type Project = {
   title: string
@@ -143,15 +144,13 @@ export function ProjectsSection() {
                 {project.open}
                 <ArrowUpRight className={arrow} aria-hidden="true" />
               </Link>
-              <a
+              <Link
                 href={GITHUB_REPO}
-                target="_blank"
-                rel="noopener noreferrer"
                 className={`${pill} border border-gc-surface-hover text-gc-ink hover:border-gc-ink`}
               >
                 GitHub
                 <ArrowUpRight className={arrow} aria-hidden="true" />
-              </a>
+              </Link>
             </div>
           </Reveal>
         </article>
