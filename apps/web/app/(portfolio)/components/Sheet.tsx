@@ -44,7 +44,7 @@ type SheetProps = {
  * the page: the boxes are grid cells and the lines are the gap showing the
  * black behind them. Below the `lg` breakpoint the boxes stack in one column.
  */
-export function Sheet({ id, label, rows, first = false, children }: SheetProps) {
+export function Sheet({ id, label, rows, first = false, children }: Readonly<SheetProps>) {
   const sheet = useRef<HTMLDivElement>(null)
   useDevicePixel(sheet, "--sh-dp")
 
@@ -113,7 +113,7 @@ export function SheetTitle({
   index,
   as: Heading = "h2",
   children,
-}: SheetTitleProps) {
+}: Readonly<SheetTitleProps>) {
   return (
     <div
       // with nothing else in the strip, the title sits in the middle of it
@@ -143,7 +143,7 @@ type RevealProps = {
 }
 
 /** Fades its content up into place the first time it scrolls into view. */
-export function Reveal({ children, delay = 0, className }: RevealProps) {
+export function Reveal({ children, delay = 0, className }: Readonly<RevealProps>) {
   const reduce = useReducedMotion()
   return (
     <motion.div
@@ -166,7 +166,7 @@ type SheetRailsProps = {
 }
 
 /** The two 6% rails either side of the columns, dressed with one arrangement. */
-export function SheetRails({ span, art }: SheetRailsProps) {
+export function SheetRails({ span, art }: Readonly<SheetRailsProps>) {
   return (
     <>
       <div
@@ -186,7 +186,7 @@ export function SheetRails({ span, art }: SheetRailsProps) {
 }
 
 /** Swaps its content with a short rise, so a change of state is seen. */
-export function Swap({ id, children }: { id: string; children: ReactNode }) {
+export function Swap({ id, children }: Readonly<{ id: string; children: ReactNode }>) {
   const reduce = useReducedMotion()
   return (
     <AnimatePresence mode="wait" initial={false}>

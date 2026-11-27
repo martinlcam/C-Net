@@ -45,7 +45,7 @@ const nudge =
   "ml-auto size-6 text-gc-faint transition-transform duration-150 ease-snap group-hover/row:translate-x-0.5 group-hover/row:-translate-y-0.5 group-hover/row:text-gc-ink"
 
 /* the count turns red as it nears the limit */
-function Count({ used, max }: { used: number; max: number }) {
+function Count({ used, max }: Readonly<{ used: number; max: number }>) {
   return (
     <span
       className={`text-xs tabular-nums transition-colors duration-150 ease-snap ${

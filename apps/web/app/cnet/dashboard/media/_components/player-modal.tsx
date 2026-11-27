@@ -68,11 +68,11 @@ export function PlayerModal({
   queue,
   startIndex = 0,
   onClose,
-}: {
+}: Readonly<{
   queue: Playable[]
   startIndex?: number
   onClose: () => void
-}) {
+}>) {
   // The play queue lives in state so the in-player episode selector can swap it (e.g.
   // jumping to another season) while keeping auto-advance ("Up next") working.
   const [list, setList] = useState<Playable[]>(queue)

@@ -24,7 +24,7 @@ type BayProps = {
 }
 
 /** One hot-swap drive caddie in the backplane grid. */
-export function Bay({ bay, status, live, selected, onSelect }: BayProps) {
+export function Bay({ bay, status, live, selected, onSelect }: Readonly<BayProps>) {
   const tone = TONE_STYLES[status.tone]
   const standby = live?.spin === "standby"
 

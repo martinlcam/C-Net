@@ -18,11 +18,11 @@ export function EpisodeCard({
   episode,
   index = 0,
   onPlay,
-}: {
+}: Readonly<{
   episode: Episode
   index?: number
   onPlay: (e: Episode) => void
-}) {
+}>) {
   const pct = progressPercent(episode)
   const tag =
     episode.seasonNumber != null && episode.episodeNumber != null

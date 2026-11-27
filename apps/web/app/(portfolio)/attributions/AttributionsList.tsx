@@ -15,7 +15,7 @@ export type Attribution = {
 }
 
 /* one package: its license text opens in place, the row's height animating */
-function Package({ pkg }: { pkg: Attribution }) {
+function Package({ pkg }: Readonly<{ pkg: Attribution }>) {
   const [open, setOpen] = useState(false)
   const reduce = useReducedMotion()
 
@@ -80,7 +80,7 @@ function Package({ pkg }: { pkg: Attribution }) {
 }
 
 /** The packages, with a box that narrows them down as you type. */
-export function AttributionsList({ attributions }: { attributions: Attribution[] }) {
+export function AttributionsList({ attributions }: Readonly<{ attributions: Attribution[] }>) {
   const [query, setQuery] = useState("")
   const term = query.trim().toLowerCase()
   const shown = term

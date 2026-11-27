@@ -7,7 +7,7 @@ type PseudocodePanelProps = {
   className?: string
 }
 
-export function PseudocodePanel({ highlight, className }: PseudocodePanelProps) {
+export function PseudocodePanel({ highlight, className }: Readonly<PseudocodePanelProps>) {
   const isLit = (id: string) => highlight.includes(id)
 
   return (

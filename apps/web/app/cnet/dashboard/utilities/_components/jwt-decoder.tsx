@@ -24,7 +24,7 @@ function decode(token: string): { header: Claims; payload: Claims } | null {
   }
 }
 
-function Json({ label, data }: { label: string; data: Claims }) {
+function Json({ label, data }: Readonly<{ label: string; data: Claims }>) {
   return (
     <div>
       <p className={`${caption} mb-1`}>{label}</p>

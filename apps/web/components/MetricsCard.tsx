@@ -30,7 +30,7 @@ export function MetricsCard({
   unit = "",
   subtitle,
   variant = "default",
-}: MetricsCardProps) {
+}: Readonly<MetricsCardProps>) {
   const reduce = useReducedMotion()
   const percent = unit === "%" ? Math.max(0, Math.min(100, value)) : null
 

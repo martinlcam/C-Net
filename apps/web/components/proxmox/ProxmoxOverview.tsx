@@ -199,7 +199,7 @@ export function ProxmoxOverview() {
   )
 }
 
-function Shell({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+function Shell({ tone, children }: Readonly<{ tone: Tone; children: React.ReactNode }>) {
   const still = useReducedMotion()
   const breathing = !still && tone !== "none"
   return (
@@ -254,7 +254,7 @@ function NodeStrip({
   range,
   onRange,
   rrd,
-}: {
+}: Readonly<{
   data: OverviewData
   frames: LiveFrame[]
   latest: LiveFrame | null
@@ -265,7 +265,7 @@ function NodeStrip({
   range: Range
   onRange: (r: Range) => void
   rrd: RrdPoint[] | null
-}) {
+}>) {
   const n = data.node
   const node = latest?.node
   const cpuPercent = node ? node.cpu * 100 : n.cpuPercent
@@ -391,7 +391,7 @@ function Gauge({
   detail,
   series,
   seriesLabel,
-}: {
+}: Readonly<{
   label: string
   value: number
   /** A second share drawn after the first, in amber: CPU time waiting on disk. */
@@ -399,7 +399,7 @@ function Gauge({
   detail: string
   series?: number[]
   seriesLabel?: string
-}) {
+}>) {
   return (
     <div>
       <div className="flex items-baseline justify-between text-sm">
@@ -419,7 +419,11 @@ function Gauge({
   )
 }
 
-function Bar({ value, secondary = 0, tone }: { value: number; secondary?: number; tone: Tone }) {
+function Bar({
+  value,
+  secondary = 0,
+  tone,
+}: Readonly<{ value: number; secondary?: number; tone: Tone }>) {
   const still = useReducedMotion()
   const v = Math.max(0, Math.min(100, value))
   const s = Math.max(0, Math.min(100 - v, secondary))
@@ -443,7 +447,7 @@ function Bar({ value, secondary = 0, tone }: { value: number; secondary?: number
   )
 }
 
-function Band({ title, children }: { title: string; children: React.ReactNode }) {
+function Band({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   return (
     <section className="border-gc-surface-hover border-b">
       <h3 className="px-6 pt-4 pb-1 font-medium text-gc-ink-soft text-sm">{title}</h3>
@@ -452,7 +456,7 @@ function Band({ title, children }: { title: string; children: React.ReactNode })
   )
 }
 
-function GuestRow({ guest, frames }: { guest: OverviewGuest; frames: LiveFrame[] }) {
+function GuestRow({ guest, frames }: Readonly<{ guest: OverviewGuest; frames: LiveFrame[] }>) {
   const [open, setOpen] = useState(false)
   const still = useReducedMotion()
   const latest = frames[frames.length - 1]
@@ -580,7 +584,7 @@ function GuestRow({ guest, frames }: { guest: OverviewGuest; frames: LiveFrame[]
   )
 }
 
-function Cell({ label, value, text }: { label: string; value: number; text: string }) {
+function Cell({ label, value, text }: Readonly<{ label: string; value: number; text: string }>) {
   return (
     <span className="hidden sm:block">
       <span className="flex justify-between text-gc-faint text-xs">
@@ -599,13 +603,13 @@ function Trace({
   values,
   secondary,
   srLabel,
-}: {
+}: Readonly<{
   label: string
   text: string
   values: number[]
   secondary?: number[]
   srLabel: string
-}) {
+}>) {
   return (
     <span className="hidden sm:block">
       <span className="flex justify-between text-gc-faint text-xs">
@@ -617,7 +621,7 @@ function Trace({
   )
 }
 
-function Fact({ k, v }: { k: string; v: string }) {
+function Fact({ k, v }: Readonly<{ k: string; v: string }>) {
   return (
     <div>
       <dt className="text-gc-faint text-xs">{k}</dt>
@@ -626,7 +630,10 @@ function Fact({ k, v }: { k: string; v: string }) {
   )
 }
 
-function StorageRow({ storage, frames }: { storage: OverviewStorage; frames: LiveFrame[] }) {
+function StorageRow({
+  storage,
+  frames,
+}: Readonly<{ storage: OverviewStorage; frames: LiveFrame[] }>) {
   const used = percent(storage.used, storage.total)
   const pool = storage.pool
   const tone: Tone = !storage.active ? "none" : pool ? poolTone(pool.state) : usageTone(used)

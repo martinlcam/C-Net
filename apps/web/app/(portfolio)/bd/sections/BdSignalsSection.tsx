@@ -16,7 +16,7 @@ type Props = {
   status: BdStatusFrame
 }
 
-export function BdSignalsSection({ buffer, status }: Props) {
+export function BdSignalsSection({ buffer, status }: Readonly<Props>) {
   const live = status.connected
   return (
     <section className="border-b border-bd-rule px-6 sm:px-10 md:px-12 lg:px-20 py-10 md:py-14">

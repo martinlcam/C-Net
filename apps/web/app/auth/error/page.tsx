@@ -23,7 +23,7 @@ const REASONS: Record<string, { code: string; title: string }> = {
 
 const FALLBACK = { code: "401", title: "Sign-in didn't go through" }
 
-export default async function AuthErrorPage({ searchParams }: Props) {
+export default async function AuthErrorPage({ searchParams }: Readonly<Props>) {
   const { error } = await searchParams
   const name = Array.isArray(error) ? error[0] : error
   const reason = (name && REASONS[name]) || FALLBACK

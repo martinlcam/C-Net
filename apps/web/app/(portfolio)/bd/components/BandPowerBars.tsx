@@ -53,7 +53,7 @@ function averageChannels(abs: number[][]): number[] {
 
 type Props = { buffer: BdRingBuffer }
 
-export function BandPowerBars({ buffer }: Props) {
+export function BandPowerBars({ buffer }: Readonly<Props>) {
   const [values, setValues] = useState<number[]>(() => BANDS.map(() => 0))
   const [hasData, setHasData] = useState(false)
   const [mode, setMode] = useState<Mode>("rel")

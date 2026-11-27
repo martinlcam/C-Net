@@ -148,7 +148,7 @@ export function NetworkTopology({
   height = 500,
   className,
   bleed = false,
-}: NetworkTopologyProps) {
+}: Readonly<NetworkTopologyProps>) {
   const reduce = useReducedMotion()
   const gridId = React.useId()
 

@@ -399,13 +399,13 @@ export function PanoramaToolbar({
   gyroSupported,
   onToggleGyro,
   className,
-}: {
+}: Readonly<{
   onRecenter: () => void
   gyro: boolean
   gyroSupported: boolean
   onToggleGyro: () => void
   className?: string
-}) {
+}>) {
   const button =
     "flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition-colors duration-150 ease-snap hover:bg-black/75"
   return (

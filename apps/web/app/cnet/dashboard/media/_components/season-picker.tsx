@@ -23,12 +23,12 @@ export function SeasonPicker({
   value,
   onChange,
   tone = "light",
-}: {
+}: Readonly<{
   seasons: Season[]
   value: string | null
   onChange: (id: string) => void
   tone?: "light" | "dark"
-}) {
+}>) {
   const [open, setOpen] = useState(false)
   const current = seasons.find((s) => s.id === value)
 

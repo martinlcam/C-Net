@@ -19,14 +19,14 @@ export function SelectionBar({
   onMove,
   onDownload,
   onClear,
-}: {
+}: Readonly<{
   files: VaultFile[]
   busy: boolean
   onBulk: (op: BulkOp) => void
   onMove: () => void
   onDownload: () => void
   onClear: () => void
-}) {
+}>) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [colors, setColors] = useState(false)
   const n = files.length

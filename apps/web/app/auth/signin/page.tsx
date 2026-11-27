@@ -19,7 +19,7 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
  * (`error`) is said in plain words above the Google button, and `callbackUrl`
  * is where they go once signed in.
  */
-export default async function SignInPage({ searchParams }: Props) {
+export default async function SignInPage({ searchParams }: Readonly<Props>) {
   const { callbackUrl, error } = await searchParams
 
   return (

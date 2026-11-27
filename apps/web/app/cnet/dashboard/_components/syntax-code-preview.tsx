@@ -66,11 +66,11 @@ export function SyntaxCodePreview({
   url,
   filename,
   contentType,
-}: {
+}: Readonly<{
   url: string
   filename: string
   contentType: string | null
-}) {
+}>) {
   const [content, setContent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)

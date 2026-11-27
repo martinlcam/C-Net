@@ -26,7 +26,7 @@ export function RecordScoreForm({
   pegsRemaining,
   timeMs,
   onRecorded,
-}: RecordScoreFormProps) {
+}: Readonly<RecordScoreFormProps>) {
   const [firstName, setFirstName] = useState("")
   const [initial, setInitial] = useState("")
   const [status, setStatus] = useState<Status>("idle")

@@ -21,7 +21,7 @@ export function FolderPickerDialog({
   startIn = null,
   onPick,
   onClose,
-}: {
+}: Readonly<{
   open: boolean
   title: string
   confirmLabel: string
@@ -29,7 +29,7 @@ export function FolderPickerDialog({
   startIn?: string | null
   onPick: (directoryId: string | null) => void
   onClose: () => void
-}) {
+}>) {
   const [dirId, setDirId] = useState<string | null>(startIn)
   useEffect(() => {
     if (open) setDirId(startIn)

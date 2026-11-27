@@ -17,7 +17,7 @@ type ToolCardProps = {
   children: ReactNode
 }
 
-export function ToolCard({ icon: Icon, tint, title, blurb, children }: ToolCardProps) {
+export function ToolCard({ icon: Icon, tint, title, blurb, children }: Readonly<ToolCardProps>) {
   return (
     <section className={`${card} p-6`}>
       <div className="mb-4 flex items-center gap-3">
@@ -42,7 +42,7 @@ type FileDropProps = {
 }
 
 /** A dashed box that takes one file, dropped or picked. */
-export function FileDrop({ accept, onFile, children }: FileDropProps) {
+export function FileDrop({ accept, onFile, children }: Readonly<FileDropProps>) {
   const [over, setOver] = useState(false)
   return (
     <label
@@ -90,7 +90,7 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
-}: SegmentedProps<T>) {
+}: Readonly<SegmentedProps<T>>) {
   const group = useId()
   return (
     <fieldset className="inline-flex rounded-lg bg-gc-paper p-1">
@@ -126,7 +126,7 @@ export function Segmented<T extends string>({
 }
 
 /** A value in mono that copies itself when pressed. */
-export function CopyChip({ value }: { value: string }) {
+export function CopyChip({ value }: Readonly<{ value: string }>) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     await navigator.clipboard.writeText(value)

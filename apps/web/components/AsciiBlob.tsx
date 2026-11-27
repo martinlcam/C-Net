@@ -63,7 +63,7 @@ function radius(angle: number, time: number) {
  * `lookAt` names), and he blinks now and then. He shuts his eyes while a
  * hidden password is typed, and on error pages they are crossed out.
  */
-export function AsciiBlob({ mood = "watching", lookAt = null, className }: Props) {
+export function AsciiBlob({ mood = "watching", lookAt = null, className }: Readonly<Props>) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const moodRef = useRef(mood)
   const lookAtRef = useRef(lookAt)
