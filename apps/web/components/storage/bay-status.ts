@@ -43,47 +43,49 @@ export function deriveBayStatus(bay: BayInfo, pool?: PoolStatus, live?: BayLiveS
   return { tone: "ok", label: z ?? "Online" }
 }
 
+/* Healthy drives stay plain white so anything that is not healthy is what stands out. */
 export const TONE_STYLES: Record<BayTone, { caddie: string; led: string; text: string }> = {
   empty: {
-    caddie: "border-neutral-80 bg-neutral-100/40 border-dashed",
-    led: "bg-neutral-70",
-    text: "text-neutral-60",
+    caddie: "border border-gc-bevel-light border-dashed",
+    led: "bg-gc-bevel-light",
+    text: "text-gc-faint",
   },
+  // Seated but dark: powered down on purpose, or not linking.
   offline: {
-    caddie: "border-amber-600/70 bg-amber-950/30",
-    led: "bg-amber-500 animate-pulse",
-    text: "text-amber-300",
+    caddie: "bg-amber-50",
+    led: "bg-amber-500",
+    text: "text-amber-800",
   },
   ok: {
-    caddie: "border-accent-green-70/60 bg-accent-green-100/20",
-    led: "bg-accent-green-50",
-    text: "text-accent-green-40",
+    caddie: "bg-gc-paper",
+    led: "bg-accent-green-60",
+    text: "text-gc-faint",
   },
   warn: {
-    caddie: "border-amber-500/70 bg-amber-950/30",
-    led: "bg-amber-400 animate-pulse",
-    text: "text-amber-300",
+    caddie: "bg-amber-50 ring-1 ring-amber-400 ring-inset",
+    led: "bg-amber-500 animate-pulse",
+    text: "text-amber-800",
   },
   fault: {
-    caddie: "border-accent-red-60 bg-accent-red-100/30",
+    caddie: "bg-accent-red-10 ring-1 ring-accent-red-50 ring-inset",
     led: "bg-accent-red-60 animate-pulse",
-    text: "text-accent-red-40",
+    text: "text-accent-red-80",
   },
   resilver: {
-    caddie: "border-secondary-blue-60 bg-secondary-blue-100/30",
-    led: "bg-secondary-blue-50 animate-pulse",
-    text: "text-secondary-blue-40",
+    caddie: "bg-secondary-blue-10 ring-1 ring-secondary-blue-40 ring-inset",
+    led: "bg-secondary-blue-60 animate-pulse",
+    text: "text-secondary-blue-80",
   },
-  // Spun down — yellow, calm (no pulse): it's healthy, just parked.
+  // Spun down: healthy, just parked, so it is calm (no pulse).
   standby: {
-    caddie: "border-yellow-500/70 bg-yellow-950/30",
-    led: "bg-yellow-400",
-    text: "text-yellow-300",
+    caddie: "bg-gc-paper",
+    led: "bg-amber-400",
+    text: "text-amber-700",
   },
   // Hardware renders ledctl locate as a fast RED blink on this SGPIO backplane.
   locate: {
-    caddie: "border-accent-red-50 bg-accent-red-90/40 ring-2 ring-accent-red-50",
-    led: "bg-accent-red-50 animate-ping",
-    text: "text-accent-red-30",
+    caddie: "bg-accent-red-10 ring-2 ring-accent-red-60 ring-inset",
+    led: "bg-accent-red-60 animate-ping",
+    text: "text-accent-red-80",
   },
 }
