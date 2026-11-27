@@ -33,7 +33,7 @@ export function TimestampConverter() {
   return (
     <ToolCard
       icon={Clock}
-      tint="bg-gc-blue/10 text-gc-blue"
+      tint="bg-gc-blue/25 text-gc-blue"
       title="Timestamp Converter"
       blurb="Unix time to a date, or a date to Unix time"
     >

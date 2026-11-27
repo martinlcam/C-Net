@@ -13,14 +13,19 @@ export default function UtilitiesPage() {
     <DashPage title="Utilities" note="Tools">
       <div className="space-y-3 pb-6">
         <YtConverter />
+        {/* two stacks, not a grid: a card that grows must not leave a gap beside it */}
         <div className="grid items-start gap-3 lg:grid-cols-2">
-          <QrGenerator />
-          <PasswordGenerator />
-          <HashComparator />
-          <ImageCompressor />
-          <TimestampConverter />
-          <ColorConverter />
-          <JwtDecoder />
+          <div className="space-y-3">
+            <QrGenerator />
+            <HashComparator />
+            <TimestampConverter />
+            <JwtDecoder />
+          </div>
+          <div className="space-y-3">
+            <PasswordGenerator />
+            <ImageCompressor />
+            <ColorConverter />
+          </div>
         </div>
       </div>
     </DashPage>

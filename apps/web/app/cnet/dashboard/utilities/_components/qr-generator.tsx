@@ -26,7 +26,7 @@ export function QrGenerator() {
   return (
     <ToolCard
       icon={QrCode}
-      tint="bg-gc-violet/10 text-gc-violet"
+      tint="bg-gc-violet/25 text-gc-violet"
       title="QR Code Generator"
       blurb="Turn a link or some text into a QR code"
     >

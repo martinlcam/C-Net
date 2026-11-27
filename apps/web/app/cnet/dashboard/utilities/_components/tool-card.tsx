@@ -10,7 +10,7 @@ export const field =
 
 type ToolCardProps = {
   icon: LucideIcon
-  /** Background and text colour of the icon tile, e.g. "bg-gc-blue/10 text-gc-blue". */
+  /** Background and text colour of the icon tile, e.g. "bg-gc-blue/25 text-gc-blue". */
   tint: string
   title: string
   blurb: string
@@ -22,7 +22,8 @@ export function ToolCard({ icon: Icon, tint, title, blurb, children }: ToolCardP
     <section className={`${card} p-6`}>
       <div className="mb-4 flex items-center gap-3">
         <div className={`flex size-10 flex-none items-center justify-center rounded-lg ${tint}`}>
-          <Icon className="size-5" aria-hidden="true" />
+          {/* the palette is bright; the icon is the same hue taken darker so it reads on its tile */}
+          <Icon className="size-5 brightness-[0.6] saturate-150" aria-hidden="true" />
         </div>
         <div>
           <h2 className="font-semibold text-gc-ink">{title}</h2>
