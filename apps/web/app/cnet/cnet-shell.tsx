@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react"
+import { ArrowLeft, ChevronsLeft, ChevronsRight, Menu, X } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { SignOutButton } from "@/components/SignOutButton"
@@ -41,6 +41,18 @@ export function CnetShell({ role, defaultCollapsed, children }: Props) {
     document.cookie = `cnet-sidebar=${collapsed ? "open" : "collapsed"}; path=/cnet; max-age=31536000; samesite=lax`
     setCollapsed(!collapsed)
   }
+
+  // Ctrl+B (Cmd+B on a Mac): the rail on a desktop, the drawer on a phone.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "b" || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+      e.preventDefault()
+      if (window.matchMedia("(min-width: 768px)").matches) toggleCollapsed()
+      else setMenuOpen((open) => !open)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  })
 
   // The phone drawer is always full width; only the desktop rail can go narrow.
   const sidebar = (narrow: boolean, heading: React.ReactNode) => (
@@ -112,13 +124,14 @@ export function CnetShell({ role, defaultCollapsed, children }: Props) {
                 onClick={toggleCollapsed}
                 aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                 aria-expanded={!collapsed}
-                title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                aria-keyshortcuts="Control+B Meta+B"
+                title={`${collapsed ? "Expand" : "Collapse"} sidebar (Ctrl+B)`}
                 className="rounded-lg p-2 text-gc-faint transition-colors duration-150 ease-snap hover:bg-gc-surface hover:text-gc-ink"
               >
                 {collapsed ? (
-                  <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                  <ChevronsRight className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+                  <ChevronsLeft className="h-4 w-4" aria-hidden="true" />
                 )}
               </button>
             </div>
