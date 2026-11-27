@@ -20,6 +20,11 @@ type Props = {
 export function CnetShell({ role, defaultCollapsed, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
+  // The shortcut as this machine spells it; only known in the browser.
+  const [shortcut, setShortcut] = useState("Ctrl B")
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.userAgent)) setShortcut("⌘B")
+  }, [])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -125,9 +130,14 @@ export function CnetShell({ role, defaultCollapsed, children }: Props) {
                 aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                 aria-expanded={!collapsed}
                 aria-keyshortcuts="Control+B Meta+B"
-                title={`${collapsed ? "Expand" : "Collapse"} sidebar (Ctrl+B)`}
-                className="rounded-lg p-2 text-gc-faint transition-colors duration-150 ease-snap hover:bg-gc-surface hover:text-gc-ink"
+                title={`${collapsed ? "Expand" : "Collapse"} sidebar (${shortcut})`}
+                className="flex items-center gap-1.5 rounded-lg p-2 text-gc-faint transition-colors duration-150 ease-snap hover:bg-gc-surface hover:text-gc-ink"
               >
+                {collapsed ? null : (
+                  <kbd className="rounded-md bg-gc-surface px-1.5 py-0.5 font-mono text-[10px] leading-none">
+                    {shortcut}
+                  </kbd>
+                )}
                 {collapsed ? (
                   <ChevronsRight className="h-4 w-4" aria-hidden="true" />
                 ) : (
