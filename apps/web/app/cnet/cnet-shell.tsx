@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Menu, X } from "lucide-react"
+import { ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { SignOutButton } from "@/components/SignOutButton"
@@ -10,8 +10,28 @@ import { Button } from "@/stories/button/button"
 import { CnetNav } from "./nav"
 import { QuotaBar } from "./quota-bar"
 
+function useSidebarCollapsed() {
+  const [collapsed, setCollapsed] = useState(false)
+
+  useEffect(() => {
+    const stored = localStorage.getItem("cnet-sidebar-collapsed")
+    if (stored === "true") setCollapsed(true)
+  }, [])
+
+  const toggle = () => {
+    setCollapsed((prev) => {
+      const next = !prev
+      localStorage.setItem("cnet-sidebar-collapsed", String(next))
+      return next
+    })
+  }
+
+  return [collapsed, toggle] as const
+}
+
 export function CnetShell({ role, children }: { role?: string; children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed()
 
   useEffect(() => {
     if (!menuOpen) return
@@ -28,7 +48,7 @@ export function CnetShell({ role, children }: { role?: string; children: React.R
 
   const closeMenu = () => setMenuOpen(false)
 
-  const sidebar = (
+  const mobileSidebar = (
     <>
       <h2 className="mb-6 font-bold text-2xl text-gc-ink">C-Net</h2>
       <CnetNav role={role} onNavigate={closeMenu} />
@@ -43,6 +63,41 @@ export function CnetShell({ role, children }: { role?: string; children: React.R
           </Link>
         </Button>
         <SignOutButton />
+      </div>
+    </>
+  )
+
+  const desktopSidebar = (
+    <>
+      <div className={`mb-6 flex items-center ${collapsed ? "justify-center" : "justify-between"}`}>
+        {collapsed ? null : <h2 className="font-bold text-2xl text-gc-ink">C-Net</h2>}
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          className="rounded-lg p-1.5 text-gc-faint transition-colors duration-150 ease-snap hover:bg-gc-surface hover:text-gc-ink"
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {collapsed ? (
+            <PanelLeftOpen className="h-4 w-4" />
+          ) : (
+            <PanelLeftClose className="h-4 w-4" />
+          )}
+        </button>
+      </div>
+      <CnetNav role={role} collapsed={collapsed} />
+      <div className="mt-auto">{collapsed ? null : <QuotaBar />}</div>
+      <div className="space-y-2 border-gc-surface-hover border-t pt-4">
+        <Button
+          asChild
+          variant="ghost"
+          className={`w-full gap-2 ${collapsed ? "justify-center px-0" : "justify-start"}`}
+        >
+          <Link href="/" title={collapsed ? "Back to martin.cam" : undefined}>
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {collapsed ? null : "Back to martin.cam"}
+          </Link>
+        </Button>
+        <SignOutButton collapsed={collapsed} />
       </div>
     </>
   )
@@ -71,16 +126,16 @@ export function CnetShell({ role, children }: { role?: string; children: React.R
             onClick={closeMenu}
           />
           <aside className="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col overflow-y-auto border-gc-surface-hover border-r bg-gc-paper p-4 md:hidden">
-            {sidebar}
+            {mobileSidebar}
           </aside>
         </>
       ) : null}
 
-      {/* On the desk the shell is exactly one viewport tall: the sidebar never moves and only
-          the main pane scrolls. Phones keep the plain page scroll under the sticky header. */}
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-gc-surface-hover border-r bg-gc-paper p-4 md:flex">
-          {sidebar}
+        <aside
+          className={`hidden shrink-0 flex-col overflow-y-auto border-gc-surface-hover border-r bg-gc-paper p-4 transition-[width] duration-200 ease-snap md:flex ${collapsed ? "w-16" : "w-64"}`}
+        >
+          {desktopSidebar}
         </aside>
         <main className="min-w-0 flex-1 p-4 md:overflow-y-auto md:p-8">{children}</main>
       </div>
