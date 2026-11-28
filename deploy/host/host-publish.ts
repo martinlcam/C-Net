@@ -236,15 +236,44 @@ async function cpuMhz(): Promise<number | null> {
 
 type PveGuest = Record<string, unknown>
 
+let tickNo = 0
+
+/*
+ * pvesh is a Perl program that burns most of a second of CPU just starting. Three of them
+ * on every tick kept more than one core busy around the clock and the CPU hot at idle. What
+ * they report (the guest list, memory, disk) moves slowly, so it is read on a slower beat
+ * and reused in between. The fast figures, CPU and network, never came from pvesh.
+ */
+const PVE_EVERY = Number(process.env.HOST_PUBLISH_PVE_EVERY || 5)
+
+function onSlowBeat<T>(read: () => Promise<T>): () => Promise<T> {
+  let last: { value: T; tick: number } | undefined
+  return async () => {
+    if (last && tickNo - last.tick < PVE_EVERY) return last.value
+    try {
+      last = { value: await read(), tick: tickNo }
+    } catch (e) {
+      // One failed read should not blank the dashboard while an older answer exists.
+      if (!last) throw e
+    }
+    return last.value
+  }
+}
+
+const pve = <T>(path: string) =>
+  onSlowBeat(() =>
+    run(["pvesh", "get", `/nodes/${NODE}/${path}`, "--output-format", "json"]).then(
+      (s) => JSON.parse(s) as T
+    )
+  )
+
+const pveLxc = pve<PveGuest[]>("lxc")
+const pveQemu = pve<PveGuest[]>("qemu")
+// biome-ignore lint/suspicious/noExplicitAny: Proxmox's node status is read field by field
+const pveStatus = pve<any>("status")
+
 async function guests(at: number) {
-  const [lxc, qemu] = await Promise.all([
-    run(["pvesh", "get", `/nodes/${NODE}/lxc`, "--output-format", "json"]).then(
-      (s) => JSON.parse(s) as PveGuest[]
-    ),
-    run(["pvesh", "get", `/nodes/${NODE}/qemu`, "--output-format", "json"])
-      .then((s) => JSON.parse(s) as PveGuest[])
-      .catch(() => [] as PveGuest[]),
-  ])
+  const [lxc, qemu] = await Promise.all([pveLxc(), pveQemu().catch(() => [] as PveGuest[])])
   const map = async (g: PveGuest, type: "lxc" | "qemu") => {
     const vmid = Number(g.vmid)
     const cores = num(g.cpus) ?? 1
@@ -277,7 +306,7 @@ async function guests(at: number) {
 
 async function nodeStatus() {
   const [s, cpu, load, net, mhz, psi] = await Promise.all([
-    run(["pvesh", "get", `/nodes/${NODE}/status`, "--output-format", "json"]).then(JSON.parse),
+    pveStatus(),
     nodeCpu(),
     loadavg(),
     nicCounters(),
@@ -300,7 +329,6 @@ async function nodeStatus() {
   }
 }
 
-let tickNo = 0
 async function tick(): Promise<void> {
   tickNo++
   const at = Date.now()
