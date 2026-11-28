@@ -54,9 +54,13 @@ publisher.on("ready", () => console.log("[bayd] redis ready"))
 
 const subscriber = new Redis(REDIS_URL, redisOpts)
 subscriber.on("error", (e) => console.error("[bayd] cmd sub error:", e.message))
-subscriber.subscribe(BAY_CMD_CHANNEL, (err) => {
-  if (err) console.error("[bayd] cmd subscribe failed:", err.message)
-  else console.log(`[bayd] listening for commands on ${BAY_CMD_CHANNEL}`)
+// Subscribing has to wait for the connection: with no offline queue, a subscribe sent
+// before "ready" is refused, and the agent would run on deaf to every command.
+subscriber.on("ready", () => {
+  subscriber.subscribe(BAY_CMD_CHANNEL, (err) => {
+    if (err) console.error("[bayd] cmd subscribe failed:", err.message)
+    else console.log(`[bayd] listening for commands on ${BAY_CMD_CHANNEL}`)
+  })
 })
 subscriber.on("message", (_ch, raw) => {
   let cmd: BayCommand
