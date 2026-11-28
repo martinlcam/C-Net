@@ -36,6 +36,8 @@ export interface BayCommandReply {
   ok: boolean
   output?: string
   error?: string
+  /** Accepted and running, but not finished when the agent answered. */
+  pending?: boolean
 }
 
 function canonical(c: Omit<BayCommand, "sig">): string {

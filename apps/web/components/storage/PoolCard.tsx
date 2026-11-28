@@ -1,12 +1,12 @@
 "use client"
 
 import type { DiskSmart, PoolStatus } from "@cnet/engine"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Activity, Power, RefreshCw } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { caption } from "@/app/cnet/dashboard/_components/dash-page"
 import { Spinner } from "@/components/Spinner"
-import { storageAction } from "./storage-actions"
+import { type ActionResult, storageAction } from "./storage-actions"
 import { btn, Chip, Meter, type Tone } from "./ui"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
@@ -21,6 +21,17 @@ const STATE_TONE: Record<string, Tone> = {
 }
 
 type PoolSmartRow = DiskSmart | { serial: string; error: string }
+
+type Note = { tone: "done" | "waiting" | "failed"; text: string; about: "scrub" | "spindown" }
+
+const NOTE_TONE: Record<Note["tone"], string> = {
+  done: "text-gc-faint",
+  waiting: "text-secondary-blue-80",
+  failed: "text-accent-red-80",
+}
+
+/** "03:23:52" out of ZFS's scan text, when it has worked out an estimate. */
+const timeLeft = (raw: string) => /(\d+(?::\d+)+|\d+ days \S+) to go/.exec(raw)?.[1]
 
 function Figure({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
   return (
@@ -38,23 +49,42 @@ export function PoolCard({ pool }: Readonly<{ pool: PoolStatus }>) {
   const scan = pool.scan
   const healthy = !pool.errors || pool.errors === "No known data errors"
 
-  const [msg, setMsg] = useState<string | null>(null)
+  // An exported pool has nothing to scrub or spin down; the host does not know its drives.
+  const imported = sized || pool.state === "ONLINE" || pool.state === "DEGRADED"
+  const left = scan.inProgress ? timeLeft(scan.raw) : undefined
+
+  const [note, setNote] = useState<Note | null>(null)
   const [confirmSpin, setConfirmSpin] = useState(false)
   const [smartOpen, setSmartOpen] = useState(false)
 
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["storage"] })
+  const told = (about: Note["about"], fallback: string) => (r: ActionResult) =>
+    setNote({ tone: r.pending ? "waiting" : "done", text: r.output ?? fallback, about })
+  const failed = (about: Note["about"]) => (e: unknown) =>
+    setNote({ tone: "failed", text: e instanceof Error ? e.message : "failed", about })
+
   const scrubMut = useMutation({
     mutationFn: () => storageAction("zpool", { action: "scrub", pool: pool.name }),
-    onSuccess: (r) => setMsg(r.output ?? "scrub started"),
-    onError: (e) => setMsg(e instanceof Error ? e.message : "failed"),
+    onSuccess: told("scrub", "scrub started"),
+    onError: failed("scrub"),
+    onSettled: refresh,
   })
   const spindownMut = useMutation({
     mutationFn: () => storageAction("spindown", { pool: pool.name }),
     onSuccess: (r) => {
-      setMsg(r.output ?? "spun down")
+      told("spindown", "spun down")(r)
       setConfirmSpin(false)
     },
-    onError: (e) => setMsg(e instanceof Error ? e.message : "failed"),
+    onError: failed("spindown"),
+    onSettled: refresh,
   })
+
+  // The pool is the authority on whether a scrub is running. Once it says so, a note that
+  // the request was slow or unconfirmed is no longer true.
+  useEffect(() => {
+    if (scan.inProgress) setNote((n) => (n?.about === "scrub" && n.tone !== "done" ? null : n))
+  }, [scan.inProgress])
   return (
     <section className="flex min-w-0 flex-col rounded-lg bg-gc-surface p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
@@ -104,9 +134,10 @@ export function PoolCard({ pool }: Readonly<{ pool: PoolStatus }>) {
         <div className="mt-4">
           <div className="mb-2 flex justify-between text-secondary-blue-80 text-sm">
             <span className="capitalize">{scan.kind} in progress</span>
-            {scan.percent !== undefined ? (
-              <span className="font-mono">{scan.percent.toFixed(1)}%</span>
-            ) : null}
+            <span className="font-mono">
+              {scan.percent === undefined ? "" : `${scan.percent.toFixed(1)}%`}
+              {left ? ` · ${left} left` : ""}
+            </span>
           </div>
           <Meter percent={scan.percent ?? 100} tone="info" busy />
         </div>
@@ -119,7 +150,8 @@ export function PoolCard({ pool }: Readonly<{ pool: PoolStatus }>) {
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
         <button
           type="button"
-          disabled={scan.inProgress || scrubMut.isPending}
+          disabled={!imported || scan.inProgress || scrubMut.isPending}
+          title={imported ? undefined : "This pool is not imported"}
           onClick={() => scrubMut.mutate()}
           className={btn}
         >
@@ -156,14 +188,22 @@ export function PoolCard({ pool }: Readonly<{ pool: PoolStatus }>) {
             </button>
           </>
         ) : (
-          <button type="button" onClick={() => setConfirmSpin(true)} className={btn}>
+          <button
+            type="button"
+            disabled={!imported}
+            title={imported ? undefined : "This pool is not imported"}
+            onClick={() => setConfirmSpin(true)}
+            className={btn}
+          >
             <Power className="size-4 text-gc-faint" aria-hidden="true" />
             Spin down
           </button>
         )}
       </div>
 
-      {msg ? <p className="mt-3 text-gc-faint text-sm">{msg}</p> : null}
+      {note ? (
+        <output className={`mt-3 block text-sm ${NOTE_TONE[note.tone]}`}>{note.text}</output>
+      ) : null}
 
       {smartOpen ? <SmartTable pool={pool.name} /> : null}
     </section>
@@ -175,9 +215,13 @@ function SmartTable({ pool }: Readonly<{ pool: string }>) {
   const smartQuery = useQuery({
     queryKey: ["storage", "poolsmart", pool],
     queryFn: (): Promise<PoolSmartRow[]> =>
-      fetch(`${API_BASE}/proxmox/storage/pools/${pool}/smart`, { credentials: "include" })
-        .then((r) => r.json())
-        .then((d) => d.data),
+      fetch(`${API_BASE}/proxmox/storage/pools/${pool}/smart`, { credentials: "include" }).then(
+        async (r) => {
+          const body = await r.json().catch(() => ({}))
+          if (!r.ok) throw new Error(body.message || body.error || `Request failed (${r.status})`)
+          return body.data
+        }
+      ),
   })
 
   return (
@@ -188,7 +232,9 @@ function SmartTable({ pool }: Readonly<{ pool: string }>) {
           Reading SMART
         </p>
       ) : smartQuery.error ? (
-        <p className="text-accent-red-80 text-sm">Failed to load SMART</p>
+        <p className="text-accent-red-80 text-sm">
+          Could not read SMART: {smartQuery.error.message}
+        </p>
       ) : (
         <table className="w-full text-left text-sm">
           <thead className={caption}>

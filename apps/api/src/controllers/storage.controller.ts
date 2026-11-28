@@ -30,6 +30,8 @@ interface ZpoolBody {
 interface ActionResult {
   ok: boolean
   output?: string
+  /** The agent accepted the command but it had not finished when it answered. */
+  pending?: boolean
 }
 
 const DESTRUCTIVE = new Set(["replace", "offline"])
@@ -232,7 +234,7 @@ export class StorageController extends Controller {
         this.setStatus(400)
         return { error: action, message: reply.error }
       }
-      return { ok: true, output: reply.output }
+      return { ok: true, output: reply.output, pending: reply.pending }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error"
       await logAuditAction({

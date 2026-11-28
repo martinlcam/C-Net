@@ -73,10 +73,13 @@ subscriber.on("message", (_ch, raw) => {
     console.error(`[bayd] rejected command ${cmd?.id} (bad signature/stale)`)
     return
   }
-  const reply = executeCommand(cmd)
-  const outcome = reply.ok ? "ok" : `ERR: ${reply.error}`
-  console.log(`[bayd] cmd ${cmd.verb} ${outcome}`)
-  publisher.publish(BAY_CMD_REPLY_CHANNEL, JSON.stringify(reply)).catch(() => {})
+  void executeCommand(cmd).then((reply) => {
+    const done = reply.pending ? "accepted, still applying" : "ok"
+    console.log(`[bayd] cmd ${cmd.verb} ${reply.ok ? done : `ERR: ${reply.error}`}`)
+    publisher.publish(BAY_CMD_REPLY_CHANNEL, JSON.stringify(reply)).catch((e) => {
+      console.error("[bayd] reply publish failed:", (e as Error).message)
+    })
+  })
 })
 
 // Current port→drive inventory (rebuilt each slow tick).
@@ -85,7 +88,21 @@ let spinByDev = new Map<string, SpinState>()
 let lastIo = new Map<string, number>()
 let resilver: BayLiveFrame["resilver"]
 
-function slowTick(): void {
+let slowTickRunning = false
+
+async function slowTick(): Promise<void> {
+  if (slowTickRunning) return
+  slowTickRunning = true
+  try {
+    await refresh()
+  } catch (e) {
+    console.error("[bayd] slow tick failed:", (e as Error).message)
+  } finally {
+    slowTickRunning = false
+  }
+}
+
+async function refresh(): Promise<void> {
   const dts = devToSerialMap()
   inventory = PROXBOX_BAY_MAP.map((slot) => {
     const r = resolveByPath(slot.byPath)
@@ -98,13 +115,8 @@ function slowTick(): void {
     }
   })
 
-  const spin = new Map<string, SpinState>()
-  for (const e of inventory) {
-    if (e.devPath) spin.set(e.devPath.replace("/dev/", ""), spinState(e.devPath))
-  }
-  spinByDev = spin
-  resilver = resilverStatus()
-
+  // Which drive sits in which bay goes out first: it must not wait on a drive that is
+  // slow to say whether it is spinning.
   const payload: BayInventory = { ts: Date.now(), bays: inventory }
   publisher
     .set(BAY_INVENTORY_KEY, JSON.stringify(payload))
@@ -114,6 +126,14 @@ function slowTick(): void {
     .catch((e) => {
       console.error("[bayd] inventory publish failed:", (e as Error).message)
     })
+
+  const seated = inventory.flatMap((e) => (e.devPath ? [e.devPath] : []))
+  const [states, resilvering] = await Promise.all([
+    Promise.all(seated.map(spinState)),
+    resilverStatus(),
+  ])
+  spinByDev = new Map(seated.map((devPath, i) => [devPath.replace("/dev/", ""), states[i]]))
+  resilver = resilvering
 }
 
 let lastInventoryOk = Date.now()
@@ -155,10 +175,10 @@ function ioTick(): void {
 }
 
 console.log(`[bayd] starting — bays=${PROXBOX_BAY_MAP.length} channel=${CHANNEL}`)
-slowTick()
+void slowTick()
 ioTick()
 const ioTimer = setInterval(ioTick, IO_TICK_MS)
-const slowTimer = setInterval(slowTick, SLOW_TICK_MS)
+const slowTimer = setInterval(() => void slowTick(), SLOW_TICK_MS)
 const watchdogTimer = setInterval(watchdogTick, SLOW_TICK_MS)
 
 async function shutdown(sig: string): Promise<void> {

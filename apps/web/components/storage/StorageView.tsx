@@ -8,7 +8,7 @@ import { ErrorNote, Loading } from "@/app/cnet/dashboard/_components/dash-page"
 import { Backplane } from "./Backplane"
 import { DriveDetail } from "./DriveDetail"
 import { PoolCard } from "./PoolCard"
-import { useBayLive } from "./use-bay-live"
+import { type BayLive, useBayLive } from "./use-bay-live"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
 
@@ -23,7 +23,7 @@ async function fetchJson<T>(path: string): Promise<T> {
 }
 
 /** Banner-only alerting (Phase 1): summarize any pool/drive faults at the top. */
-function faultMessages(bays: BayInfo[], pools: PoolStatus[]): string[] {
+function faultMessages(bays: BayInfo[], pools: PoolStatus[], live: BayLive): string[] {
   const msgs: string[] = []
   for (const p of pools) {
     if (p.state !== "ONLINE") msgs.push(`Pool ${p.name} is ${p.state}`)
@@ -33,11 +33,24 @@ function faultMessages(bays: BayInfo[], pools: PoolStatus[]): string[] {
     }
   }
   for (const b of bays) {
-    if (b.retired) msgs.push(`Bay ${b.bayIndex} (${b.serial}) powered down on purpose`)
+    const attached = b.serial ? live.bySerial.has(b.serial) : false
+    if (b.retired && attached) {
+      msgs.push(`Bay ${b.bayIndex} (${b.serial}) is retired but attached to the host again`)
+    } else if (b.retired) {
+      msgs.push(`Bay ${b.bayIndex} (${b.serial}) powered down on purpose`)
+    }
     if (b.offline) msgs.push(`Bay ${b.bayIndex} (${b.serial}) seated but offline - reseat`)
     if (b.smartHealth === "FAILED") msgs.push(`Bay ${b.bayIndex} (${b.serial}) SMART FAILED`)
   }
   return msgs
+}
+
+/** "20 seconds ago", for a reading that could not be refreshed. */
+function ago(at: number): string {
+  const seconds = Math.max(0, Math.round((Date.now() - at) / 1000))
+  if (seconds < 90) return `${seconds} seconds ago`
+  if (seconds < 5400) return `${Math.round(seconds / 60)} minutes ago`
+  return `${Math.round(seconds / 3600)} hours ago`
 }
 
 export function StorageView() {
@@ -57,21 +70,24 @@ export function StorageView() {
 
   if (baysQuery.isLoading || poolsQuery.isLoading) return <Loading label="Reading the pools" />
 
-  const error = baysQuery.error || poolsQuery.error
-  if (error) {
-    return (
-      <ErrorNote>
-        Error loading storage: {error instanceof Error ? error.message : "Unknown error"}
-      </ErrorNote>
-    )
-  }
-
+  // A failed refresh keeps the last good reading, and one half failing leaves the other up.
   const bays = baysQuery.data ?? []
   const pools = poolsQuery.data ?? []
-  const faults = faultMessages(bays, pools)
+  const faults = faultMessages(bays, pools, live)
+  const problems = [
+    { what: "the bays", query: baysQuery },
+    { what: "the pools", query: poolsQuery },
+  ].filter(({ query }) => query.error)
 
   return (
     <div className="space-y-3 pb-6">
+      {problems.map(({ what, query }) => (
+        <ErrorNote key={what}>
+          Could not read {what}: {query.error instanceof Error ? query.error.message : "unknown"}
+          {query.data ? `. Showing the reading from ${ago(query.dataUpdatedAt)}.` : ""}
+        </ErrorNote>
+      ))}
+
       {faults.length > 0 ? (
         <div className="flex gap-3 rounded-lg bg-amber-50 px-4 py-3 text-amber-900 text-sm">
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
@@ -91,13 +107,15 @@ export function StorageView() {
         </div>
       ) : null}
 
-      <Backplane
-        bays={bays}
-        pools={pools}
-        live={live}
-        selectedBay={selected?.bayIndex}
-        onSelect={(b) => setSelected(b)}
-      />
+      {baysQuery.data ? (
+        <Backplane
+          bays={bays}
+          pools={pools}
+          live={live}
+          selectedBay={selected?.bayIndex}
+          onSelect={(b) => setSelected(b)}
+        />
+      ) : null}
 
       {selected ? (
         <DriveDetail
