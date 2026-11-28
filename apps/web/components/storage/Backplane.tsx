@@ -46,7 +46,7 @@ export function Backplane({ bays, pools, live, selectedBay, onSelect }: Readonly
           <h3 className="font-semibold text-gc-ink text-lg leading-none tracking-tight">Bays</h3>
           <p className={`${caption} mt-2`}>{ordered.length} bay chassis · front view</p>
         </div>
-        <Chip tone={live?.connected ? "ok" : "idle"}>{live?.connected ? "Live" : "Polling"}</Chip>
+        <LiveChip live={live} />
       </div>
 
       <div className="flex items-stretch gap-2 sm:gap-3">
@@ -97,6 +97,13 @@ export function Backplane({ bays, pools, live, selectedBay, onSelect }: Readonly
       </ul>
     </section>
   )
+}
+
+/* Whether the lamps are being fed: live, live but the agent has stalled, or polled only. */
+function LiveChip({ live }: Readonly<{ live?: BayLive }>) {
+  if (!live?.connected) return <Chip tone="idle">Polling</Chip>
+  if (live.silent) return <Chip tone="warn">Agent silent</Chip>
+  return <Chip tone="ok">Live</Chip>
 }
 
 /* The chassis' rack ear: a dark rail with its two screws. */

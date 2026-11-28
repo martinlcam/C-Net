@@ -23,7 +23,13 @@ export interface BayStatus {
 export function deriveBayStatus(bay: BayInfo, pool?: PoolStatus, live?: BayLiveState): BayStatus {
   if (live?.locate) return { tone: "locate", label: "Locating" }
   if (!bay.occupied) return { tone: "empty", label: "Empty" }
-  if (bay.retired) return { tone: "offline", label: "Powered down" }
+  if (bay.retired) {
+    // The agent only reports drives the host can see, so hearing about a retired one
+    // means it is attached after all (a reboot brings detached drives back).
+    if (!live) return { tone: "offline", label: "Powered down" }
+    const spin = live.spin === "standby" ? "spun down" : "still spinning"
+    return { tone: "offline", label: `Retired · ${live.spin === "unknown" ? "attached" : spin}` }
+  }
   if (bay.offline) return { tone: "offline", label: "Offline · no link" }
 
   const z = bay.zfsState

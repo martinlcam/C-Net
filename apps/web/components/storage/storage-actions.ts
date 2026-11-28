@@ -3,6 +3,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
 export interface ActionResult {
   ok: boolean
   output?: string
+  /** Accepted by the agent, but the pool had not finished applying it yet. */
+  pending?: boolean
 }
 
 /** POST a storage action (locate/spindown/zpool). Throws with the server message. */

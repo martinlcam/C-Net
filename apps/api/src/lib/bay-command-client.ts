@@ -29,6 +29,8 @@ function ensure(): void {
   if (pub) return
   pub = new Redis(REDIS_URL)
   sub = new Redis(REDIS_URL)
+  pub.on("error", (e) => console.error("[bay-cmd] redis error:", e.message))
+  sub.on("error", (e) => console.error("[bay-cmd] redis subscriber error:", e.message))
   sub.subscribe(BAY_CMD_REPLY_CHANNEL)
   sub.on("message", (_ch, raw) => {
     try {
@@ -61,6 +63,16 @@ export async function getBayInventory(): Promise<BayInventory | null> {
 
 export class BayCommandError extends Error {}
 
+/**
+ * What to say when no reply came. An agent that is still publishing its inventory is
+ * alive and busy, which is a different problem from one that has stopped.
+ */
+export function noReplyMessage(agentReporting: boolean): string {
+  return agentReporting
+    ? "The storage agent is busy and has not confirmed the command yet. It may still be applying; this page will show it when it does."
+    : "The storage agent (cnet-bayd on the host) is not reporting, so the command did not go through."
+}
+
 export async function sendBayCommand(
   verb: BayVerb,
   args: Record<string, unknown>,
@@ -75,7 +87,9 @@ export async function sendBayCommand(
   return new Promise<BayCommandReply>((resolve, reject) => {
     const timer = setTimeout(() => {
       pending.delete(cmd.id)
-      reject(new BayCommandError("agent did not reply (is cnet-bayd running on the host?)"))
+      getBayInventory()
+        .then((inv) => reject(new BayCommandError(noReplyMessage(inv !== null))))
+        .catch(() => reject(new BayCommandError(noReplyMessage(false))))
     }, timeoutMs)
     pending.set(cmd.id, (r) => {
       clearTimeout(timer)

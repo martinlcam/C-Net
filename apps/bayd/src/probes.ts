@@ -1,6 +1,6 @@
-import { spawnSync } from "node:child_process"
 import { readdirSync, readFileSync, realpathSync } from "node:fs"
 import type { SpinState } from "@cnet/engine"
+import { exec } from "./exec"
 
 /** Resolve a drive serial to its current /dev/sdX via /dev/disk/by-id. */
 export function devForSerial(serial: string): string | undefined {
@@ -93,20 +93,25 @@ export function readDiskstats(): Map<string, number> {
  * `-n standby` guard makes smartctl exit WITHOUT waking a drive that's spun down,
  * so it's safe to poll. Modes: ACTIVE/IDLE_* = spinning; STANDBY/SLEEP = spun down.
  */
-export function spinState(devPath: string): SpinState {
-  try {
-    const r = spawnSync("smartctl", ["-n", "standby", "-i", devPath], {
-      encoding: "utf8",
-      timeout: 6000,
-    })
-    const text = `${r.stdout ?? ""}`.toLowerCase()
-    if (/standby|sleep/.test(text)) return "standby"
-    if (/active|idle/.test(text)) return "active"
-    return "unknown"
-  } catch {
+export async function spinState(devPath: string): Promise<SpinState> {
+  // A failing drive can hold smartctl in the kernel for minutes. Asking again every tick
+  // would pile up stuck processes, so a drive that has not answered is left alone a while.
+  if (probing.has(devPath)) return "unknown"
+  probing.add(devPath)
+  const r = await exec("smartctl", ["-n", "standby", "-i", devPath], 6000)
+  if (r.timedOut) {
+    setTimeout(() => probing.delete(devPath), STUCK_PROBE_RETRY_MS)
     return "unknown"
   }
+  probing.delete(devPath)
+  const text = r.out.toLowerCase()
+  if (/standby|sleep/.test(text)) return "standby"
+  if (/active|idle/.test(text)) return "active"
+  return "unknown"
 }
+
+const probing = new Set<string>()
+const STUCK_PROBE_RETRY_MS = 5 * 60_000
 
 export interface ResilverInfo {
   pool: string
@@ -117,28 +122,23 @@ export interface ResilverInfo {
  * Parse `zpool status` for any pool currently resilvering. ZFS prints a multi-line
  * scan block; we track the current pool and look for "resilver in progress" + "% done".
  */
-export function resilverStatus(): ResilverInfo | undefined {
-  try {
-    const r = spawnSync("zpool", ["status"], { encoding: "utf8", timeout: 8000 })
-    const text = r.stdout ?? ""
-    let currentPool = ""
-    let inResilver = false
-    for (const raw of text.split("\n")) {
-      const line = raw.trim()
-      const poolMatch = line.match(/^pool:\s+(\S+)/)
-      if (poolMatch) {
-        currentPool = poolMatch[1]
-        inResilver = false
-        continue
-      }
-      if (/resilver in progress/i.test(line)) inResilver = true
-      if (inResilver) {
-        const pct = line.match(/([\d.]+)%\s*done/i)
-        if (pct) return { pool: currentPool, percent: Number.parseFloat(pct[1]) }
-      }
+export async function resilverStatus(): Promise<ResilverInfo | undefined> {
+  const r = await exec("zpool", ["status"], 8000)
+  let currentPool = ""
+  let inResilver = false
+  for (const raw of r.out.split("\n")) {
+    const line = raw.trim()
+    const poolMatch = line.match(/^pool:\s+(\S+)/)
+    if (poolMatch) {
+      currentPool = poolMatch[1]
+      inResilver = false
+      continue
     }
-  } catch {
-    // zpool unavailable
+    if (/resilver in progress/i.test(line)) inResilver = true
+    if (inResilver) {
+      const pct = line.match(/([\d.]+)%\s*done/i)
+      if (pct) return { pool: currentPool, percent: Number.parseFloat(pct[1]) }
+    }
   }
   return undefined
 }

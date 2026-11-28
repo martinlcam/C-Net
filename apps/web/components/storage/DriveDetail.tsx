@@ -1,7 +1,7 @@
 "use client"
 
 import type { BayInfo, BayLiveState, DiskSmart } from "@cnet/engine"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Lightbulb, Power, X } from "lucide-react"
 import { useState } from "react"
 import { caption } from "@/app/cnet/dashboard/_components/dash-page"
@@ -48,7 +48,11 @@ export function DriveDetail({
   onClose: () => void
 }>) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const onDone = (r: ActionResult) => setMsg({ ok: true, text: r.output ?? "done" })
+  const queryClient = useQueryClient()
+  const onDone = (r: ActionResult) => {
+    setMsg({ ok: true, text: r.output ?? "done" })
+    void queryClient.invalidateQueries({ queryKey: ["storage"] })
+  }
   const onErr = (e: unknown) =>
     setMsg({ ok: false, text: e instanceof Error ? e.message : "failed" })
 
