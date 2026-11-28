@@ -20,9 +20,11 @@ git fetch origin
 # fast-forward below. Box edits are never the source of truth, so discard them first.
 git checkout -- .
 git checkout "$REF"
-# Fast-forward only when on a branch; a detached SHA (rollback to an old commit) has nothing to pull.
+# On a branch, move to exactly what the remote has. A reset, not a fast-forward, so the box
+# follows the remote even when its history was rewritten; nothing is ever committed here.
+# A detached SHA (rollback to an old commit) has nothing to follow.
 if git symbolic-ref -q HEAD >/dev/null; then
-  git pull --ff-only
+  git reset --hard "origin/$REF"
 fi
 
 echo "==> Installing dependencies"

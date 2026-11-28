@@ -8,8 +8,6 @@
 
 **Tech Stack:** Bun, Turborepo, Express 5 + tsoa, Drizzle ORM (Postgres), `node:fs`/`node:crypto`, Biome. Tests: `bun test`.
 
-**Spec:** `docs/superpowers/specs/2026-06-14-per-user-tank-storage-vault-design.md`
-
 **Verification gate (every task ends here):**
 - `bunx biome check .` (lint/format) — fix findings in touched files.
 - `bunx turbo build` (tsoa spec-and-routes + tsc across the graph) — the type-check gate.

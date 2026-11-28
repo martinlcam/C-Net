@@ -8,8 +8,6 @@
 
 **Tech Stack:** BullMQ, Drizzle, `@cnet/engine` FilesystemAdapter, `sharp` (images), `ffmpeg` + `pdftoppm` via `node:child_process` (guarded).
 
-**Spec:** `docs/superpowers/specs/2026-06-14-per-user-tank-storage-vault-design.md` §6–8.
-
 **Gate per task:** `bunx biome check .` + per-package `bun run build` + `bun test` where added.
 
 ---
