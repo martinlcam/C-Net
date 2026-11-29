@@ -4,6 +4,9 @@ import { useEffect, useRef } from "react"
 
 type Point = { x: number; y: number }
 
+/* an ear as the body sees it: where its tip is, which way it points, how long it is */
+type Ear = { tipX: number; tipY: number; dirX: number; dirY: number; length: number }
+
 export type BlobMood = "watching" | "shut" | "sorry"
 
 type Props = {
@@ -17,7 +20,7 @@ type Props = {
 /* a terminal's grid: characters about 0.6 as wide as they are tall, set at
    their natural spacing so they read as letters, not as a dot screen */
 const COLS = 44
-const ROWS = 23
+const ROWS = 26
 const GLYPH = 0.6
 const CELL_W = 2 / COLS
 const CELL_H = CELL_W / GLYPH
@@ -34,10 +37,21 @@ const BLINK_S = 0.12
 /* frames stop while the tab is hidden; the time away is not played back */
 const MAX_FRAME_S = 0.1
 
-const CENTRE_Y = 0
-const FLOOR_Y = 0.72
+/* he sits low in the grid, leaving the rows above him for his ears */
+const CENTRE_Y = 0.11
+const FLOOR_Y = 0.83
 const EYE_X = 0.25
-const EYE_Y = -0.18
+const EYE_Y = -0.07
+/* each ear is a triangle leaning out from the top of his head, its base buried in the body */
+const EAR_LEAN = 0.56
+const EAR_HEIGHT = 0.3
+const EAR_HALF_WIDTH = 0.3
+const EAR_ROOT = 0.45
+/* when he is sorry they fold out and down; the fold takes about a quarter of a second */
+const EAR_DROOP_LEAN = 0.3
+const EAR_DROOP_TAU = 0.075
+/* his mouth hangs this far under the eyes */
+const MOUTH_Y = 0.19
 /* how far the eyes travel, and how near the pointer may come before they ease off */
 const LOOK_X = 0.12
 const LOOK_Y = 0.1
@@ -58,10 +72,11 @@ function radius(angle: number, time: number) {
 }
 
 /**
- * C-Net's mascot: an amorphous blob with two eyes, drawn as characters on a
- * canvas. His outline drifts, his eyes follow the pointer (or whatever
- * `lookAt` names), and he blinks now and then. He shuts his eyes while a
- * hidden password is typed, and on error pages they are crossed out.
+ * C-Net's mascot: Bugcat as an amorphous blob with two ears, two eyes and a
+ * small mouth, drawn as characters on a canvas. His outline drifts, his eyes
+ * follow the pointer (or whatever `lookAt` names), and he blinks now and then.
+ * He shuts his eyes while a hidden password is typed, and on error pages they
+ * are crossed out and his ears fold down.
  */
 export function AsciiBlob({ mood = "watching", lookAt = null, className }: Readonly<Props>) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -118,6 +133,8 @@ export function AsciiBlob({ mood = "watching", lookAt = null, className }: Reado
     let blinkIn = 2.5
     let blinkLeft = 0
     let wasHiding = false
+    let droop = moodRef.current === "sorry" ? 1 : 0
+    let ears: Ear[] = []
 
     // the eyes turn all the way toward anything further off than LOOK_NEAR
     const turnEyes = (dt: number, sorry: boolean) => {
@@ -151,17 +168,57 @@ export function AsciiBlob({ mood = "watching", lookAt = null, className }: Reado
       lid += (lidTarget - lid) * (still ? 1 : 1 - Math.exp(-dt / lidTau))
     }
 
+    // the ears ride the outline, so they sway with the rest of him
+    const placeEars = (dt: number, sorry: boolean) => {
+      droop += ((sorry ? 1 : 0) - droop) * (still ? 1 : 1 - Math.exp(-dt / EAR_DROOP_TAU))
+      ears = [-1, 1].map((side) => {
+        const lean = side * (EAR_LEAN + EAR_DROOP_LEAN * droop)
+        const dirX = Math.sin(lean)
+        const dirY = -Math.cos(lean)
+        const reach = radius(Math.atan2(dirY, dirX), time) + EAR_HEIGHT * (1 - 0.2 * droop)
+        return {
+          tipX: dirX * reach,
+          tipY: CENTRE_Y + dirY * reach,
+          dirX,
+          dirY,
+          length: reach - EAR_ROOT,
+        }
+      })
+    }
+
+    // how deep a point is inside the nearer ear: 0 at its edge, negative outside
+    const earDepth = (x: number, y: number) => {
+      let deepest = -1
+      for (const ear of ears) {
+        const dx = x - ear.tipX
+        const dy = y - ear.tipY
+        const along = -(dx * ear.dirX + dy * ear.dirY) / ear.length
+        if (along < 0 || along > 1) continue
+        const across = Math.abs(dx * ear.dirY - dy * ear.dirX)
+        deepest = Math.max(deepest, (EAR_HALF_WIDTH * along - across) * 3)
+      }
+      return deepest
+    }
+
     // the character for one cell of the body, or nothing outside it and in the eye pockets
     const bodyChar = (x: number, y: number, eyeY: number) => {
       const reach = radius(Math.atan2(y - CENTRE_Y, x), time)
       // depth runs from 0 at the outline (or the floor he sits on) to 1 at the middle
-      const depth = Math.min(1 - Math.hypot(x, y - CENTRE_Y) / reach, (FLOOR_Y - y) / reach + 0.12)
+      const depth = Math.min(
+        Math.max(1 - Math.hypot(x, y - CENTRE_Y) / reach, earDepth(x, y)),
+        (FLOOR_Y - y) / reach + 0.12
+      )
       if (depth <= 0) return null
 
       // the pocket closes with the lids, so the body fills in over the eye
       const ex = (Math.abs(x) - EYE_X - lookX * Math.sign(x)) / (CELL_W * 2.3)
       const ey = (y - eyeY) / (CELL_H * (0.6 + 1.3 * lid))
       if (ex * ex + ey * ey < 1) return null
+
+      // and a smaller pocket for the mouth, which follows the eyes
+      const mx = (x - lookX) / (CELL_W * 1.6)
+      const my = (y - eyeY - MOUTH_Y) / (CELL_H * 0.75)
+      if (mx * mx + my * my < 1) return null
 
       return RAMP[Math.min(RAMP.length - 1, Math.floor((depth / 0.45) * RAMP.length))]
     }
@@ -204,12 +261,14 @@ export function AsciiBlob({ mood = "watching", lookAt = null, className }: Reado
       turnEyes(dt, sorry)
       if (!still && !sorry) blink(dt)
       moveLids(dt)
+      placeEars(dt, sorry)
 
       const eyeY = EYE_Y + lookY
       ctx.clearRect(0, 0, el.clientWidth, cellH * ROWS)
       drawBody(eyeY)
       ctx.fillStyle = ink
       for (const side of [-1, 1]) drawEye(px(side * EYE_X + lookX), py(eyeY), sorry)
+      ctx.fillText(sorry ? "^" : "w", px(lookX), py(eyeY + MOUTH_Y))
 
       frame = requestAnimationFrame(draw)
     }
@@ -228,7 +287,7 @@ export function AsciiBlob({ mood = "watching", lookAt = null, className }: Reado
       className={className}
       style={{ aspectRatio: `${COLS * GLYPH} / ${ROWS}` }}
       role="img"
-      aria-label="A small blue blob, the C-Net mascot"
+      aria-label="Bugcat, the C-Net mascot, as a small blue blob with cat ears"
     />
   )
 }

@@ -24,7 +24,7 @@ const statusSecondary =
 
 /*
  * The one layout for pages where something went wrong (a failed sign-in, a
- * missing page, a crash): the sign-in page's blob, with his eyes
+ * missing page, a crash): the sign-in page's Bugcat blob, with his eyes
  * crossed out, over a short explanation and one or two ways on.
  */
 export function StatusPage({
