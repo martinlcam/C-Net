@@ -51,15 +51,18 @@ type Props = {
   lineClassName: string
   /** Shown in his place until the page is live in the browser. */
   children: ReactNode
+  /** A note beside his starting spot; it fades for good the first time he is picked up. */
+  hint?: ReactNode
 }
 
-export function BugcatPet({ lineClassName, children }: Readonly<Props>) {
+export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
   const anchor = useRef<HTMLSpanElement>(null)
   const cat = useRef<HTMLDivElement>(null)
   const sprite = useRef<HTMLImageElement>(null)
   // He is drawn over the whole page, which only exists in the browser.
   const [live, setLive] = useState(false)
   useEffect(() => setLive(true), [])
+  const [carried, setCarried] = useState(false)
 
   useEffect(() => {
     const body = cat.current
@@ -236,6 +239,7 @@ export function BugcatPet({ lineClassName, children }: Readonly<Props>) {
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return
       e.preventDefault()
+      setCarried(true)
       body.setPointerCapture(e.pointerId)
       grab = { dx: e.pageX - cx, dy: e.pageY - y }
       const now = performance.now()
@@ -318,6 +322,11 @@ export function BugcatPet({ lineClassName, children }: Readonly<Props>) {
   return (
     <>
       <span ref={anchor} data-catline="start" className={lineClassName} aria-hidden="true" />
+      {hint ? (
+        <span className={styles.hint} data-gone={carried || undefined}>
+          {hint}
+        </span>
+      ) : null}
       {live
         ? createPortal(
             <div className={styles.layer} aria-hidden="true">

@@ -8,6 +8,25 @@ import { BugcatPet } from "../components/BugcatPet"
 import { ContributionsGraph } from "../components/ContributionsGraph"
 import styles from "./HeroSection.module.css"
 
+/* "FLICK HIM", lettered by hand in single strokes, with an arrow down to where bugcat stands */
+function FlickHint() {
+  return (
+    <svg viewBox="0 0 200 90" className={styles.midHint} aria-hidden="true">
+      <g transform="rotate(-5 100 20)">
+        <path d="M5 32 L6 8 L19 9 M6 20 L15 19" />
+        <path d="M24 8 L23 31 L36 32" />
+        <path d="M42 9 L41 32" />
+        <path d="M64 12 C58 6 49 10 50 21 C51 31 60 34 65 28" />
+        <path d="M72 8 L71 32 M84 9 L72 22 L85 33" />
+        <path d="M100 9 L99 32 M113 8 L114 32 M100 21 L113 20" />
+        <path d="M121 9 L120 32" />
+        <path d="M128 33 L129 9 L137 24 L145 8 L147 32" />
+      </g>
+      <path d="M150 38 C172 40 184 54 186 78 M186 78 L177 68 M186 78 L193 66" />
+    </svg>
+  )
+}
+
 /* two arcs around a ring: the arcs part on hover and turn half a revolution
    per click, and the ring pulses (see .targetBox in the stylesheet) */
 function Target({ turns }: Readonly<{ turns: number }>) {
@@ -130,7 +149,7 @@ export function HeroSection() {
           </p>
         </div>
         <div className={`${styles.box} ${styles.mid}`} aria-hidden="true">
-          <BugcatPet lineClassName={styles.midLine}>
+          <BugcatPet lineClassName={styles.midLine} hint={<FlickHint />}>
             {/* biome-ignore lint/performance/noImgElement: an animated gif, which next/image would not optimise */}
             <img src="/images/bugcat-dance.gif" alt="" className={styles.midCat} loading="lazy" />
           </BugcatPet>

@@ -65,3 +65,11 @@
     pointer-events: none;
   }
 }
+
+/* the note beside his starting spot: gone, softly, once he has been picked up */
+.hint {
+  transition: opacity 300ms var(--ease-snap);
+}
+.hint[data-gone] {
+  opacity: 0;
+}
