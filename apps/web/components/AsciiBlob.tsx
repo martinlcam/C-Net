@@ -50,7 +50,7 @@ const EAR_ROOT = 0.45
 /* when he is sorry they fold out and down; the fold takes about a quarter of a second */
 const EAR_DROOP_LEAN = 0.3
 const EAR_DROOP_TAU = 0.075
-/* his mouth hangs this far under the eyes */
+/* his mouth, which only shows when he is sorry, hangs this far under the eyes */
 const MOUTH_Y = 0.19
 /* how far the eyes travel, and how near the pointer may come before they ease off */
 const LOOK_X = 0.12
@@ -72,11 +72,10 @@ function radius(angle: number, time: number) {
 }
 
 /**
- * C-Net's mascot: Bugcat as an amorphous blob with two ears, two eyes and a
- * small mouth, drawn as characters on a canvas. His outline drifts, his eyes
+ * C-Net's mascot: Bugcat as an amorphous blob with two ears and two eyes, drawn as characters on a canvas. His outline drifts, his eyes
  * follow the pointer (or whatever `lookAt` names), and he blinks now and then.
  * He shuts his eyes while a hidden password is typed, and on error pages they
- * are crossed out and his ears fold down.
+ * are crossed out, his ears fold down and a small mouth turns down.
  */
 export function AsciiBlob({ mood = "watching", lookAt = null, className }: Readonly<Props>) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -215,10 +214,12 @@ export function AsciiBlob({ mood = "watching", lookAt = null, className }: Reado
       const ey = (y - eyeY) / (CELL_H * (0.6 + 1.3 * lid))
       if (ex * ex + ey * ey < 1) return null
 
-      // and a smaller pocket for the mouth, which follows the eyes
-      const mx = (x - lookX) / (CELL_W * 1.6)
-      const my = (y - eyeY - MOUTH_Y) / (CELL_H * 0.75)
-      if (mx * mx + my * my < 1) return null
+      // when he is sorry, a smaller pocket for his mouth
+      if (moodRef.current === "sorry") {
+        const mx = (x - lookX) / (CELL_W * 1.6)
+        const my = (y - eyeY - MOUTH_Y) / (CELL_H * 0.75)
+        if (mx * mx + my * my < 1) return null
+      }
 
       return RAMP[Math.min(RAMP.length - 1, Math.floor((depth / 0.45) * RAMP.length))]
     }
@@ -268,7 +269,7 @@ export function AsciiBlob({ mood = "watching", lookAt = null, className }: Reado
       drawBody(eyeY)
       ctx.fillStyle = ink
       for (const side of [-1, 1]) drawEye(px(side * EYE_X + lookX), py(eyeY), sorry)
-      ctx.fillText(sorry ? "^" : "w", px(lookX), py(eyeY + MOUTH_Y))
+      if (sorry) ctx.fillText("^", px(lookX), py(eyeY + MOUTH_Y))
 
       frame = requestAnimationFrame(draw)
     }
