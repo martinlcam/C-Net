@@ -4,6 +4,7 @@ import { Text } from "@radix-ui/themes"
 import { type CSSProperties, useRef, useState } from "react"
 import { requestFact, useFactTicker } from "@/lib/fact-ticker"
 import { useDevicePixel } from "@/lib/use-device-pixel"
+import { BugcatPet } from "../components/BugcatPet"
 import { ContributionsGraph } from "../components/ContributionsGraph"
 import styles from "./HeroSection.module.css"
 
@@ -55,7 +56,13 @@ export function HeroSection() {
 
   return (
     <div className={styles.shell}>
-      <section id="home" ref={sheet} className={styles.sheet} aria-labelledby="hero-name">
+      <section
+        id="home"
+        ref={sheet}
+        className={styles.sheet}
+        aria-labelledby="hero-name"
+        data-catwalk="lines"
+      >
         {/* rails */}
         <div className={`${styles.box} ${styles.lrail}`}>
           {/* the target box drops a random fact into the masthead's ticker */}
@@ -123,8 +130,10 @@ export function HeroSection() {
           </p>
         </div>
         <div className={`${styles.box} ${styles.mid}`} aria-hidden="true">
-          {/* biome-ignore lint/performance/noImgElement: an animated gif, which next/image would not optimise */}
-          <img src="/images/bugcat-dance.gif" alt="" className={styles.midCat} loading="lazy" />
+          <BugcatPet lineClassName={styles.midLine}>
+            {/* biome-ignore lint/performance/noImgElement: an animated gif, which next/image would not optimise */}
+            <img src="/images/bugcat-dance.gif" alt="" className={styles.midCat} loading="lazy" />
+          </BugcatPet>
         </div>
         <div className={`${styles.box} ${styles.cta}`}>
           <div className={styles.panelWrap}>

@@ -400,7 +400,17 @@
   background: var(--color-gc-ink);
 }
 
-/* bugcat dances on that line */
+/* an invisible box that ends on that line: bugcat starts on its bottom edge (see BugcatPet) */
+.midLine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 55%;
+  pointer-events: none;
+}
+
+/* bugcat dances on that line; this still picture stands in until the page is live */
 .midCat {
   position: absolute;
   bottom: 45%;
@@ -603,6 +613,9 @@
     bottom: 0;
     height: 60px;
     translate: -50% 6%;
+  }
+  .midLine {
+    height: 100%;
   }
 
   /* stacked, the box under the panel is laid over the panel's own box; the
