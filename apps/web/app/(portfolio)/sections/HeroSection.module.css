@@ -400,7 +400,32 @@
   background: var(--color-gc-ink);
 }
 
-/* bugcat dances on that line */
+/* an invisible box that ends on that line: bugcat starts on its bottom edge (see BugcatPet) */
+.midLine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 55%;
+  pointer-events: none;
+}
+
+/* the hand-lettered note in the box's top corner, its arrow ending at bugcat's head */
+.midHint {
+  position: absolute;
+  top: 10px;
+  left: calc(50% - 150px);
+  width: 130px;
+  height: auto;
+  fill: none;
+  stroke: var(--color-gc-heat-3);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* bugcat dances on that line; this still picture stands in until the page is live */
 .midCat {
   position: absolute;
   bottom: 45%;
@@ -603,6 +628,16 @@
     bottom: 0;
     height: 60px;
     translate: -50% 6%;
+  }
+  .midLine {
+    height: 100%;
+  }
+  /* stacked, the box is a short row: the note sits to his left */
+  .midHint {
+    top: auto;
+    bottom: 6px;
+    left: calc(50% - 150px);
+    width: 110px;
   }
 
   /* stacked, the box under the panel is laid over the panel's own box; the
