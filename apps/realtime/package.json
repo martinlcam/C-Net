@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --hot src/server.ts",
+    "dev": "NODE_ENV=development bun --hot src/server.ts",
     "start": "bun src/server.ts",
     "build": "tsc --noEmit"
   },

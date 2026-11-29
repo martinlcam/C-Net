@@ -15,7 +15,7 @@ Reads from the root `.env` (loaded by turbo via `globalEnv`):
 | ---------------------------- | ------------------------ | --------------------------------------- |
 | `REALTIME_PORT`              | `4002`                   | TCP port for HTTP + WS                  |
 | `REDIS_URL`                  | `redis://localhost:6380` | Same Redis the rest of C-Net uses       |
-| `BD_INGEST_KEY`              | `dev-insecure-key`       | Required `?token=` for `/bd/ingest`     |
+| `BD_INGEST_KEY`              | `dev-insecure-key`, only when `NODE_ENV=development` | Required `?token=` for `/bd/ingest`     |
 | `BD_REDIS_CHANNEL_SAMPLES`   | `bd:samples`             | Pub/sub channel for sample frames       |
 | `BD_REDIS_CHANNEL_STATUS`    | `bd:status`              | Pub/sub channel for status frames       |
 

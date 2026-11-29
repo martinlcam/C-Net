@@ -11,8 +11,12 @@ import { registerVaultZip } from "./vault/zip"
 
 const defaultDevOrigins = ["http://localhost:3001", "http://127.0.0.1:3001"]
 
+// The loose rules below are for development only, and only when the process says so
+// explicitly: a server whose NODE_ENV is missing or misspelt gets the strict ones.
+const isDev = () => process.env.NODE_ENV === "development"
+
 function isPrivateLanDevOrigin(origin: string): boolean {
-  if (process.env.NODE_ENV === "production") return false
+  if (!isDev()) return false
   try {
     const u = new URL(origin)
     if (u.port !== "3001") return false
@@ -67,12 +71,11 @@ export function createApp(): express.Express {
   const app = express()
 
   // CORS must run before body parsers so OPTIONS preflight gets headers reliably (Express 5 + fetch preflight).
-  const isProd = process.env.NODE_ENV === "production"
   app.use(
     cors({
       ...corsOptions,
       // In dev, reflect any request Origin (avoids mismatched CORS_ORIGIN vs actual dev URL).
-      origin: isProd ? corsOriginCallback : true,
+      origin: isDev() ? true : corsOriginCallback,
     })
   )
   app.use(express.json())

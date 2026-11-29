@@ -6,7 +6,7 @@
   "scripts": {
     "api:generate": "tsoa spec-and-routes",
     "build": "tsoa spec-and-routes && tsc",
-    "dev": "bun run src/index.ts --watch",
+    "dev": "NODE_ENV=development bun run src/index.ts --watch",
     "start": "bun dist/index.js",
     "test:bdd": "bun --bun cucumber-js"
   },

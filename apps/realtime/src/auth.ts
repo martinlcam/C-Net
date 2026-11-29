@@ -13,10 +13,11 @@ export function tokensMatch(a: string, b: string): boolean {
   return diff === 0
 }
 
-// The dev defaults are public (they are in this file), so production never falls back to
-// them: with the variable missing the endpoint turns everyone away instead of opening up.
+// The dev defaults are public (they are in this file), so they apply only when the process is
+// explicitly told it is in development. Anything else, including NODE_ENV not being set at
+// all, gets no default: with the variable missing the endpoint turns everyone away.
 function keyFor(name: string, devDefault: string): string {
-  return process.env[name] || (process.env.NODE_ENV === "production" ? "" : devDefault)
+  return process.env[name] || (process.env.NODE_ENV === "development" ? devDefault : "")
 }
 
 export function ingestKey(): string {
