@@ -61,10 +61,12 @@ const spriteFor = (mode: Mode): Sprite => (mode in SPRITES ? (mode as Sprite) : 
 const WALK_SPEED = 30 // px a second
 const GRAVITY = 2600 // px a second, each second
 const MAX_FALL = 1800
-const MAX_THROW = 900
+const MAX_THROW = 1400
 const EDGE = 8 // how close to a line's end he goes
 const DIZZY_AFTER = 320 // a fall longer than this leaves him spinning
-const HARD_THROW = 700 // px a second: faster than this and he lands cross
+// A flick is the whole point, so one hard throw is taken in good humour. He only lands cross
+// when really hurled, twice within a short while.
+const HARD_THROW = { speed: 1100, twiceWithin: 20_000 } // px a second; ms
 const LONG_CARRY = 4000 // ms in the hand before it frightens him
 const FED_UP = { pickups: 3, within: 30_000 } // this many pickups this quickly and he sulks
 const PAT_AGAIN = 4000 // a second pat this soon after the first wins his heart
@@ -187,6 +189,7 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
     let reaction: Sprite = "sit"
     let pickups: number[] = []
     let lastPat = 0
+    let lastHurl = Number.NEGATIVE_INFINITY
     const react = () => {
       const mood = reaction
       reaction = "sit"
@@ -338,8 +341,10 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       if (pickups.length >= FED_UP.pickups) {
         reaction = "sulk"
         pickups = []
-      } else if (Math.hypot(vx, vy) > HARD_THROW) reaction = "angry"
-      else if (now - pressed.t > LONG_CARRY) reaction = "shiver"
+      } else if (Math.hypot(vx, vy) > HARD_THROW.speed) {
+        reaction = now - lastHurl < HARD_THROW.twiceWithin ? "angry" : "sit"
+        lastHurl = reaction === "angry" ? Number.NEGATIVE_INFINITY : now
+      } else if (now - pressed.t > LONG_CARRY) reaction = "shiver"
       else reaction = "sit"
       fellFrom = y
       line = null
