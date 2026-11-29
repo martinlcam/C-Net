@@ -6,32 +6,57 @@ import styles from "./BugcatPet.module.css"
 
 /*
  * Bugcat lives on the page's hairlines. Left alone he dances on the line he is on, wanders
- * along it, sits, blinks and dozes off. He can be picked up and dropped: he falls until his
+ * along it, sits, blinks, looks about, eats and dozes off. How he is handled changes his mood. He can be picked up and dropped: he falls until his
  * feet meet a line and carries on from there. A line is the bottom edge of any box of a sheet
  * (`data-catwalk` on the grid) or of any element marked `data-catline`.
  */
 
-type Sprite = "walk" | "sit" | "snooze" | "dance" | "spin"
-/* sizes in px before scaling to the box he starts in; every sticker's feet are on its bottom edge */
-const SPRITES: Record<Sprite, { src: string; w: number; h: number }> = {
-  walk: { src: "/images/bugcat-walk.gif", w: 54, h: 40 },
-  sit: { src: "/images/bugcat-sit.gif", w: 40, h: 46 },
-  snooze: { src: "/images/bugcat-snooze.gif", w: 46, h: 36 },
-  dance: { src: "/images/bugcat-dance.gif", w: 61, h: 46 },
-  spin: { src: "/images/bugcat-loaf-spin.gif", w: 55, h: 34 },
+type Sprite =
+  | "walk"
+  | "sit"
+  | "doze"
+  | "snooze"
+  | "dance"
+  | "eat"
+  | "turn"
+  | "spin"
+  | "angry"
+  | "sulk"
+  | "shiver"
+  | "glare"
+  | "love"
+/*
+ * Sizes in px before scaling to the box he starts in; every sticker's feet are on its bottom
+ * edge. `loop` is how long one run of the sticker takes, for the moods that play it through.
+ */
+const SPRITES: Record<Sprite, { src: string; w: number; h: number; loop: number }> = {
+  walk: { src: "/images/bugcat-walk.gif", w: 54, h: 40, loop: 1920 },
+  sit: { src: "/images/bugcat-sit.gif", w: 40, h: 46, loop: 2970 },
+  // nodding off: played once, on the way from sitting to asleep
+  doze: { src: "/images/bugcat-doze.gif", w: 55, h: 46, loop: 1600 },
+  snooze: { src: "/images/bugcat-snooze.gif", w: 46, h: 36, loop: 1000 },
+  dance: { src: "/images/bugcat-dance.gif", w: 61, h: 46, loop: 1000 },
+  // a bowl of ramen, start to finish
+  eat: { src: "/images/bugcat-eat.gif", w: 62, h: 56, loop: 12180 },
+  // looking about: he turns on the spot
+  turn: { src: "/images/bugcat-turn.gif", w: 51, h: 36, loop: 900 },
+  // dizzy after a long fall
+  spin: { src: "/images/bugcat-loaf-spin.gif", w: 55, h: 34, loop: 960 },
+  // thrown hard: he huffs and turns his back
+  angry: { src: "/images/bugcat-angry.gif", w: 50, h: 42, loop: 950 },
+  // picked up once too often: arms folded, one eye on you
+  sulk: { src: "/images/bugcat-sulk.gif", w: 45, h: 44, loop: 1700 },
+  // carried about for a long time
+  shiver: { src: "/images/bugcat-shiver.gif", w: 56, h: 38, loop: 1200 },
+  // woken up
+  glare: { src: "/images/bugcat-glare.gif", w: 43, h: 36, loop: 1840 },
+  // patted twice, or patted out of a bad mood
+  love: { src: "/images/bugcat-love.gif", w: 72, h: 54, loop: 3000 },
 }
 
 type Mode = Sprite | "held" | "fall" | "land"
-const SPRITE_FOR: Record<Mode, Sprite> = {
-  walk: "walk",
-  sit: "sit",
-  snooze: "snooze",
-  dance: "dance",
-  spin: "spin",
-  held: "sit",
-  fall: "sit",
-  land: "sit",
-}
+/* in the hand and in the air he is drawn sitting */
+const spriteFor = (mode: Mode): Sprite => (mode in SPRITES ? (mode as Sprite) : "sit")
 
 const WALK_SPEED = 30 // px a second
 const GRAVITY = 2600 // px a second, each second
@@ -39,6 +64,10 @@ const MAX_FALL = 1800
 const MAX_THROW = 900
 const EDGE = 8 // how close to a line's end he goes
 const DIZZY_AFTER = 320 // a fall longer than this leaves him spinning
+const HARD_THROW = 700 // px a second: faster than this and he lands cross
+const LONG_CARRY = 4000 // ms in the hand before it frightens him
+const FED_UP = { pickups: 3, within: 30_000 } // this many pickups this quickly and he sulks
+const PAT_AGAIN = 4000 // a second pat this soon after the first wins his heart
 const STILL = "(prefers-reduced-motion: reduce)"
 
 type Line = { el: HTMLElement | null; left: number; right: number; y: number }
@@ -120,7 +149,7 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       mode = next
       until = performance.now() + ms
       body.dataset.mode = next
-      const name = SPRITE_FOR[next]
+      const name = spriteFor(next)
       if (name !== shown) {
         shown = name
         img.src = SPRITES[name].src
@@ -138,19 +167,37 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       dir = Math.random() < 0.5 ? -1 : 1
       enter("walk", between(4000, 9000))
     }
+    const loops = (name: Sprite, times: number) => enter(name, SPRITES[name].loop * times)
     const idle = () => {
       const roll = Math.random()
+      // nodding off always ends asleep
+      if (mode === "doze") return enter("snooze", between(8000, 14000))
       if (mode === "sit") {
-        if (roll < 0.15) return enter("snooze", between(8000, 14000))
-        if (roll < 0.6) return enter("dance", between(4000, 9000))
+        if (roll < 0.12) return loops("doze", 1)
+        if (roll < 0.5) return enter("dance", between(4000, 9000))
+        if (roll < 0.62) return loops("eat", 1)
+        if (roll < 0.74) return loops("turn", 3 + Math.floor(Math.random() * 3))
         return stroll()
       }
       if (mode === "dance" && roll < 0.4) return stroll()
       enter("sit", between(2000, 5000))
     }
 
+    // How he takes being put down, decided as he is let go and shown once he has landed.
+    let reaction: Sprite = "sit"
+    let pickups: number[] = []
+    let lastPat = 0
+    const react = () => {
+      const mood = reaction
+      reaction = "sit"
+      if (mood === "sulk") return loops("sulk", 3)
+      if (mood === "angry") return loops("angry", 3)
+      if (mood === "shiver") return loops("shiver", 2)
+      enter("sit", between(1200, 2500))
+    }
+
     const draw = () => {
-      const { w, h } = size(SPRITE_FOR[mode])
+      const { w, h } = size(spriteFor(mode))
       body.style.transform = `translate3d(${cx - w / 2}px, ${y - h - 1}px, 0)`
       body.style.setProperty("--flip", mode === "walk" && dir > 0 ? "-1" : "1")
       body.style.setProperty("--tilt", `${tilt.toFixed(1)}deg`)
@@ -200,7 +247,7 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
         at = measure(home)
       }
       y = at.y
-      const half = size(SPRITE_FOR[mode]).w / 2
+      const half = size(spriteFor(mode)).w / 2
       const lo = at.left + EDGE + half
       const hi = at.right - EDGE - half
       if (mode === "walk") {
@@ -212,9 +259,11 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       cx = hi > lo ? clamp(cx, lo, hi) : middle(at)
       if (now < until) return
       if (mode === "land") {
-        if (y - fellFrom > DIZZY_AFTER) return enter("spin", 1920)
-        return enter("sit", between(1200, 2500))
+        if (y - fellFrom > DIZZY_AFTER) return loops("spin", 2)
+        return react()
       }
+      // the dizziness passes first, then he tells you what he thought of it
+      if (mode === "spin") return react()
       idle()
     }
 
@@ -240,7 +289,12 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       if (e.button !== 0) return
       e.preventDefault()
       setCarried(true)
-      body.setPointerCapture(e.pointerId)
+      try {
+        // keeps the drag his even when the pointer outruns him
+        body.setPointerCapture(e.pointerId)
+      } catch {
+        // a pointer the browser has already let go of: he can still be dragged while under it
+      }
       grab = { dx: e.pageX - cx, dy: e.pageY - y }
       const now = performance.now()
       pressed = { x: e.pageX, y: e.pageY, t: now, line, mode }
@@ -263,24 +317,44 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       const now = performance.now()
       const moved = Math.hypot(e.pageX - pressed.x, e.pageY - pressed.y)
       if (moved < 6 && now - pressed.t < 400) {
-        // a pat: he is put back where he was, woken if asleep, and dances
+        // A pat: he is put back where he was. Woken, he glares; patted out of a bad mood,
+        // or patted twice running, he is won over; otherwise he dances.
         line = pressed.line
         tilt = 0
-        return enter(pressed.mode === "snooze" ? "sit" : "dance", 2000)
+        const again = now - lastPat < PAT_AGAIN
+        lastPat = now
+        if (pressed.mode === "snooze" || pressed.mode === "doze") return loops("glare", 2)
+        const cross = pressed.mode === "sulk" || pressed.mode === "angry"
+        if (cross || again) return loops("love", 1)
+        return loops("dance", 2)
       }
+      pickups = [...pickups.filter((t) => now - t < FED_UP.within), now]
       // Thrown with the speed of the hand over its last tenth of a second; a hand that had
       // already stopped just lets go.
       const from = trail.find((p) => now - p.t <= 100)
       const span = from ? Math.max(16, now - from.t) / 1000 : 1
       vx = from ? clamp((e.pageX - from.x) / span, -MAX_THROW, MAX_THROW) : 0
       vy = from ? clamp((e.pageY - from.y) / span, -MAX_THROW, MAX_THROW) : 0
+      if (pickups.length >= FED_UP.pickups) {
+        reaction = "sulk"
+        pickups = []
+      } else if (Math.hypot(vx, vy) > HARD_THROW) reaction = "angry"
+      else if (now - pressed.t > LONG_CARRY) reaction = "shiver"
+      else reaction = "sit"
       fellFrom = y
       line = null
       linesAt = 0
       enter("fall", Number.POSITIVE_INFINITY)
     }
 
-    for (const { src } of Object.values(SPRITES)) new Image().src = src
+    // Fetch the stickers ahead of their first use so no mood starts on a blank; the ramen
+    // one is large, so it waits until the page has been open a few seconds.
+    for (const [name, { src }] of Object.entries(SPRITES)) {
+      if (name !== "eat") new Image().src = src
+    }
+    const ramen = window.setTimeout(() => {
+      new Image().src = SPRITES.eat.src
+    }, 5000)
 
     if (window.matchMedia(STILL).matches) {
       // No pacing and no carrying for readers who asked for stillness: he just sits there.
@@ -295,7 +369,10 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       }
       settle()
       window.addEventListener("resize", settle)
-      return () => window.removeEventListener("resize", settle)
+      return () => {
+        window.clearTimeout(ramen)
+        window.removeEventListener("resize", settle)
+      }
     }
 
     const refit = () => {
@@ -311,6 +388,7 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
     frame = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(frame)
+      window.clearTimeout(ramen)
       window.removeEventListener("resize", refit)
       body.removeEventListener("pointerdown", onDown)
       body.removeEventListener("pointermove", onMove)
