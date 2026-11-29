@@ -1,5 +1,7 @@
 # Code of Conduct
 
+<img src="https://raw.githubusercontent.com/martinlcam/C-Net/main/apps/web/public/images/bugcat-blink.gif" alt="Bugcat, blinking" width="120" align="right">
+
 C-Net is a small project. The rules for taking part in it are short.
 
 ## Expected
