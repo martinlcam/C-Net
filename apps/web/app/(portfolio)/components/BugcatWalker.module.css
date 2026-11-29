@@ -1,48 +1,76 @@
-/* he paces the strip end to end and back; the sticker is drawn facing left,
-   so it is mirrored for the trip to the right */
-.track {
+/* marks, in the title strip, the line bugcat starts on; it draws nothing */
+.anchor {
   position: absolute;
-  right: 24px;
   bottom: 0;
-  left: 42%;
-  height: 40px;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+/* he lives in page coordinates, over everything, so he can be carried from one line to
+   another; the layer itself takes no clicks */
+.layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
   pointer-events: none;
 }
 
 .cat {
   position: absolute;
-  bottom: 2px;
+  top: 0;
   left: 0;
-  width: 54px;
-  height: auto;
-  animation: pace 22s linear infinite;
+  z-index: 30;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  will-change: transform;
 }
 
-@keyframes pace {
+.cat[data-mode="held"] {
+  cursor: grabbing;
+}
+
+/* the walking sticker is drawn facing left, so --flip mirrors it for the trip right */
+.sprite {
+  display: block;
+  /* the layer has no width of its own, so the usual max-width: 100% would shrink him to nothing */
+  max-width: none;
+  transform: scaleX(var(--flip, 1));
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+/* held by the scruff: he hangs a little long and swings with the hand */
+.cat[data-mode="held"] .sprite {
+  transform: rotate(var(--tilt, 0deg)) scale(0.95, 1.07);
+  transform-origin: 50% 12%;
+}
+
+.cat[data-mode="fall"] .sprite {
+  transform: rotate(var(--tilt, 0deg)) scale(0.93, 1.09);
+  transform-origin: 50% 50%;
+}
+
+.cat[data-mode="land"] .sprite {
+  animation: land 240ms var(--ease-snap);
+}
+
+@keyframes land {
   0% {
-    left: 0;
-    transform: scaleX(-1);
-  }
-  49.9% {
-    left: calc(100% - 54px);
-    transform: scaleX(-1);
-  }
-  50% {
-    left: calc(100% - 54px);
-    transform: scaleX(1);
-  }
-  99.9% {
-    left: 0;
-    transform: scaleX(1);
+    transform: scale(1.25, 0.7);
   }
   100% {
-    left: 0;
-    transform: scaleX(-1);
+    transform: scale(1, 1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cat {
-    animation: none;
+    cursor: default;
+    pointer-events: none;
   }
 }

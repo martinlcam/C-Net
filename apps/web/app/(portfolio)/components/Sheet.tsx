@@ -48,6 +48,7 @@ export function Sheet({ id, label, rows, first = false, children }: Readonly<She
   const sheet = useRef<HTMLDivElement>(null)
   useDevicePixel(sheet, "--sh-dp")
 
+  // data-catwalk: each box's bottom edge is a line bugcat can stand on (see BugcatWalker)
   return (
     <section
       id={id}
@@ -58,6 +59,7 @@ export function Sheet({ id, label, rows, first = false, children }: Readonly<She
       <div
         ref={sheet}
         style={tracks}
+        data-catwalk="lines"
         className={`relative grid gap-(--sh-dp) border-b border-gc-ink bg-gc-ink text-gc-ink lg:grid-cols-[var(--sh-rail)_repeat(4,var(--sh-col))_auto] ${rows}`}
       >
         {first && (
