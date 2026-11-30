@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import styles from "./BugcatPet.module.css"
-import { bugcatSound, hushBugcat, loadBugcatSounds, wakeBugcatSounds } from "./bugcat-sounds"
+import { bugcatSound } from "./bugcat-sounds"
 
 /*
  * Bugcat lives on the page's hairlines. Left alone he dances on the line he is on, wanders
@@ -149,8 +149,6 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
     let linesAt = 0
 
     const enter = (next: Mode, ms: number) => {
-      // the purr belongs to the mood and ends with it
-      if (mode === "love" && next !== "love") hushBugcat()
       mode = next
       until = performance.now() + ms
       body.dataset.mode = next
@@ -268,7 +266,10 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       cx = hi > lo ? clamp(cx, lo, hi) : middle(at)
       if (now < until) return
       if (mode === "land") {
-        if (y - fellFrom > DIZZY_AFTER) return loops("spin", 2)
+        if (y - fellFrom > DIZZY_AFTER) {
+          bugcatSound("dizzy")
+          return loops("spin", 2)
+        }
         return react()
       }
       // the dizziness passes first, then he tells you what he thought of it
@@ -304,7 +305,6 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return
       e.preventDefault()
-      wakeBugcatSounds()
       setCarried(true)
       try {
         // keeps the drag his even when the pointer outruns him
@@ -336,7 +336,6 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
     }
     const onUp = (e: PointerEvent) => {
       if (mode !== "held") return
-      wakeBugcatSounds()
       const now = performance.now()
       const moved = Math.hypot(e.pageX - pressed.x, e.pageY - pressed.y)
       if (moved < 6 && now - pressed.t < 400) {
@@ -382,7 +381,6 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
     }
     const ramen = window.setTimeout(() => {
       new Image().src = SPRITES.eat.src
-      loadBugcatSounds()
     }, 5000)
 
     if (window.matchMedia(STILL).matches) {
@@ -417,7 +415,6 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
     frame = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(frame)
-      hushBugcat()
       window.clearTimeout(ramen)
       window.removeEventListener("resize", refit)
       body.removeEventListener("pointerdown", onDown)

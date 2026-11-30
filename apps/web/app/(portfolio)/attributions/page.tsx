@@ -29,55 +29,6 @@ const ASSETS: { name: string; use: string; owner: string; terms: string; href?: 
     owner: "Joseph K. Barker and Richard E. Korf, AAAI 2012",
     terms: "Copyright the authors and AAAI",
   },
-  {
-    name: "GettingOutImpatient",
-    use: "Bugcat's mew when he is picked up, and his hmph when he sulks",
-    owner: "Heismark, on Wikimedia Commons",
-    terms: "Public domain",
-    href: "https://commons.wikimedia.org/wiki/File:GettingOutImpatient.ogg",
-  },
-  {
-    name: "Meow of a pleading cat",
-    use: "Bugcat's whimper after a long carry",
-    owner: "Heismark, on Wikimedia Commons",
-    terms: "Public domain",
-    href: "https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga",
-  },
-  {
-    name: "Νιάου, noise reduced",
-    use: "Bugcat's chirp when he is patted",
-    owner: "Tsester, on Wikimedia Commons",
-    terms: "CC0",
-    href: "https://commons.wikimedia.org/wiki/File:2015-11-24.%CE%BD%CE%B9%CE%B1%CE%BF%CF%8D%CF%81%CE%B9%CF%83%CE%BC%CE%B1.%CE%9D%CE%B9%CE%AC%CE%BF%CF%85.noise_reduced.flac",
-  },
-  {
-    name: "Meow of a Siamese cat",
-    use: "Bugcat's grumble when he is woken",
-    owner: "freemaster2, on Wikimedia Commons",
-    terms: "CC0",
-    href: "https://commons.wikimedia.org/wiki/File:Meow_of_a_Siamese_cat_-_freemaster2.wav",
-  },
-  {
-    name: "Cat hissing",
-    use: "Bugcat's hiss when he is angry",
-    owner: "Zabuhailo, on Wikimedia Commons",
-    terms: "CC0",
-    href: "https://commons.wikimedia.org/wiki/File:Cat_hissing_-_Zabuhailo.wav",
-  },
-  {
-    name: "Purring cat",
-    use: "Bugcat's purr",
-    owner: "Mysid, on Wikimedia Commons",
-    terms: "Public domain",
-    href: "https://commons.wikimedia.org/wiki/File:Purring_cat.oga",
-  },
-  {
-    name: "Dull thud",
-    use: "The thud when Bugcat lands",
-    owner: "gregoryweir, on Wikimedia Commons",
-    terms: "Public domain",
-    href: "https://commons.wikimedia.org/wiki/File:Dull_thud.ogg",
-  },
 ]
 
 export default function AttributionsPage() {
