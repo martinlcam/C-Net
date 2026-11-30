@@ -1,0 +1,35 @@
+/*
+ * Runs the unit tests of every workspace that has them, with coverage, and gathers the reports
+ * under coverage/ for SonarCloud. Bun writes file paths relative to the workspace it ran in;
+ * Sonar wants them from the repo root, so they are rewritten on the way.
+ *
+ * apps/api is left out: its tests need a running Postgres.
+ */
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { join, relative, resolve } from "node:path"
+
+const WORKSPACES = ["packages/core", "packages/engine", "apps/web", "apps/workers"]
+const root = resolve(import.meta.dir, "..")
+const out = join(root, "coverage")
+
+rmSync(out, { recursive: true, force: true })
+mkdirSync(out, { recursive: true })
+
+let failed = false
+for (const workspace of WORKSPACES) {
+  const cwd = join(root, workspace)
+  const run = Bun.spawnSync(
+    ["bun", "test", "--coverage", "--coverage-reporter=lcov", "--coverage-dir=coverage"],
+    { cwd, stdout: "inherit", stderr: "inherit" }
+  )
+  if (run.exitCode !== 0) failed = true
+
+  const report = readFileSync(join(cwd, "coverage", "lcov.info"), "utf8").replace(
+    /^SF:(.+)$/gm,
+    (_line, file: string) => `SF:${relative(root, resolve(cwd, file))}`
+  )
+  writeFileSync(join(out, `${workspace.replace("/", "-")}.lcov`), report)
+}
+
+// A failing test still leaves a usable report, so say so loudly but let the upload go ahead.
+if (failed) console.log("::warning::Some unit tests failed; coverage was still collected.")
