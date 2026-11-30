@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import styles from "./BugcatPet.module.css"
+import { bugcatSound } from "./bugcat-sounds"
 
 /*
  * Bugcat lives on the page's hairlines. Left alone he dances on the line he is on, wanders
@@ -193,6 +194,7 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
     const react = () => {
       const mood = reaction
       reaction = "sit"
+      if (mood !== "sit") bugcatSound(mood as "sulk" | "angry" | "shiver")
       if (mood === "sulk") return loops("sulk", 3)
       if (mood === "angry") return loops("angry", 3)
       if (mood === "shiver") return loops("shiver", 2)
@@ -218,6 +220,7 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       cx += vx * dt
       if (cx < half || cx > width - half) {
         cx = clamp(cx, half, width - half)
+        bugcatSound("bounce", Math.abs(vx) / MAX_THROW)
         vx *= -0.4
       }
       const before = y
@@ -236,6 +239,7 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       if (!hit) return
       line = hit.el
       y = hit.y
+      bugcatSound("land", (y - fellFrom) / (DIZZY_AFTER * 2))
       vx = 0
       vy = 0
       tilt = 0
@@ -262,7 +266,10 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       cx = hi > lo ? clamp(cx, lo, hi) : middle(at)
       if (now < until) return
       if (mode === "land") {
-        if (y - fellFrom > DIZZY_AFTER) return loops("spin", 2)
+        if (y - fellFrom > DIZZY_AFTER) {
+          bugcatSound("dizzy")
+          return loops("spin", 2)
+        }
         return react()
       }
       // the dizziness passes first, then he tells you what he thought of it
@@ -285,7 +292,14 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
 
     // Picking him up. A press that barely moves is a pat, not a carry.
     let grab = { dx: 0, dy: 0 }
-    let pressed = { x: 0, y: 0, t: 0, line: null as HTMLElement | null, mode: "sit" as Mode }
+    let pressed = {
+      x: 0,
+      y: 0,
+      t: 0,
+      line: null as HTMLElement | null,
+      mode: "sit" as Mode,
+      lifted: false,
+    }
     let trail: { x: number; y: number; t: number }[] = []
 
     const onDown = (e: PointerEvent) => {
@@ -300,7 +314,7 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       }
       grab = { dx: e.pageX - cx, dy: e.pageY - y }
       const now = performance.now()
-      pressed = { x: e.pageX, y: e.pageY, t: now, line, mode }
+      pressed = { x: e.pageX, y: e.pageY, t: now, line, mode, lifted: false }
       trail = [{ x: e.pageX, y: e.pageY, t: now }]
       enter("held", Number.POSITIVE_INFINITY)
     }
@@ -312,6 +326,11 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
       y = e.pageY - grab.dy
       trail.push({ x: e.pageX, y: e.pageY, t: now })
       trail = trail.filter((p) => now - p.t <= 100)
+      // he mews once it is plainly a carry and not a pat
+      if (!pressed.lifted && Math.hypot(e.pageX - pressed.x, e.pageY - pressed.y) >= 6) {
+        pressed.lifted = true
+        bugcatSound("pickup")
+      }
       const swing = prev ? ((e.pageX - prev.x) / Math.max(1, now - prev.t)) * 40 : 0
       tilt = clamp(tilt * 0.8 + swing * 0.2, -30, 30)
     }
@@ -326,10 +345,13 @@ export function BugcatPet({ lineClassName, children, hint }: Readonly<Props>) {
         tilt = 0
         const again = now - lastPat < PAT_AGAIN
         lastPat = now
-        if (pressed.mode === "snooze" || pressed.mode === "doze") return loops("glare", 2)
+        const woken = pressed.mode === "snooze" || pressed.mode === "doze"
         const cross = pressed.mode === "sulk" || pressed.mode === "angry"
-        if (cross || again) return loops("love", 1)
-        return loops("dance", 2)
+        const won = !woken && (cross || again)
+        if (woken) bugcatSound("glare")
+        else bugcatSound(won ? "love" : "pat")
+        if (woken) return loops("glare", 2)
+        return won ? loops("love", 1) : loops("dance", 2)
       }
       pickups = [...pickups.filter((t) => now - t < FED_UP.within), now]
       // Thrown with the speed of the hand over its last tenth of a second; a hand that had
