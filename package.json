@@ -36,6 +36,7 @@
     "typescript": "5.9.3"
   },
   "overrides": {
+    "cross-spawn": "7.1.2",
     "@xmldom/xmldom": "0.8.15",
     "node-forge": "1.4.2",
     "ts-deepmerge": "8.0.0",
