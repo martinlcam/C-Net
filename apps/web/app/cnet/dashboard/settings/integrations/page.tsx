@@ -82,7 +82,7 @@ export default function IntegrationsPage() {
 
   // Fetch credentials on mount
   useEffect(() => {
-    fetchCredentials()
+    void fetchCredentials()
   }, [fetchCredentials])
 
   const handleServiceChange = (service: "pi-hole" | "plex" | "minecraft" | "nas" | "") => {

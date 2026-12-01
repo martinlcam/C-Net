@@ -31,7 +31,9 @@ function ensure(): void {
   sub = new Redis(REDIS_URL)
   pub.on("error", (e) => console.error("[bay-cmd] redis error:", e.message))
   sub.on("error", (e) => console.error("[bay-cmd] redis subscriber error:", e.message))
-  sub.subscribe(BAY_CMD_REPLY_CHANNEL)
+  sub
+    .subscribe(BAY_CMD_REPLY_CHANNEL)
+    .catch((e: Error) => console.error("[bay-cmd] subscribe failed:", e.message))
   sub.on("message", (_ch, raw) => {
     try {
       const r = JSON.parse(raw) as BayCommandReply

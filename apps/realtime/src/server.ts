@@ -170,7 +170,8 @@ console.log(
 const shutdown = async (sig: string) => {
   console.log(`[rt] ${sig} — closing`)
   await bus.close()
-  server.stop()
+  // not awaited: stop() waits for every viewer to leave, and the process is exiting anyway
+  void server.stop()
   process.exit(0)
 }
 process.on("SIGINT", () => void shutdown("SIGINT"))

@@ -123,14 +123,15 @@ async function zpool(args: Record<string, unknown>): Promise<Outcome> {
 
   const work = exec("zpool", plan.argv, ZPOOL_GIVE_UP_MS)
   applying.set(key, work)
-  work.then((r) => {
+  // exec never rejects: a failed command settles with ok false
+  void work.then((r) => {
     applying.delete(key)
     if (!r.ok) console.error(`[bayd] zpool ${key} failed: ${failure(r, "zpool")}`)
   })
 
   const r = await within(work, ANSWER_MS)
   if (r === null) {
-    work.then((late) => {
+    void work.then((late) => {
       if (late.ok) console.log(`[bayd] zpool ${key} applied after the reply`)
     })
     return { output: `zpool ${key} sent; the pool is busy and still applying it`, pending: true }

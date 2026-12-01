@@ -158,7 +158,7 @@ export function SonarFindingsPanel() {
   const sync = useMutation({
     mutationFn: syncFindings,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sonar", "findings"] })
+      void queryClient.invalidateQueries({ queryKey: ["sonar", "findings"] })
     },
   })
 
@@ -181,7 +181,7 @@ export function SonarFindingsPanel() {
     const last = virtualItems[virtualItems.length - 1]
     if (!last) return
     if (last.index >= findings.length && hasNextPage && !isFetchingNextPage) {
-      fetchNextPage()
+      void fetchNextPage()
     }
   }, [virtualItems, findings.length, hasNextPage, isFetchingNextPage, fetchNextPage])
 

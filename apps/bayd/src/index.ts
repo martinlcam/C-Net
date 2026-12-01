@@ -57,7 +57,8 @@ subscriber.on("error", (e) => console.error("[bayd] cmd sub error:", e.message))
 // Subscribing has to wait for the connection: with no offline queue, a subscribe sent
 // before "ready" is refused, and the agent would run on deaf to every command.
 subscriber.on("ready", () => {
-  subscriber.subscribe(BAY_CMD_CHANNEL, (err) => {
+  // the callback takes the error, so the promise ioredis also returns has nothing left to say
+  void subscriber.subscribe(BAY_CMD_CHANNEL, (err) => {
     if (err) console.error("[bayd] cmd subscribe failed:", err.message)
     else console.log(`[bayd] listening for commands on ${BAY_CMD_CHANNEL}`)
   })
