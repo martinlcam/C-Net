@@ -199,6 +199,10 @@ jobs:
           bun-version: latest
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      # The API's routes are generated, not committed; its tests import them.
+      - name: Generate API routes
+        run: bun run api:generate
+        working-directory: apps/api
       - name: Apply database migrations
         run: bun run db:migrate
         working-directory: packages/db
