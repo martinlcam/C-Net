@@ -1,6 +1,7 @@
 "use client"
 
 import { Text } from "@radix-ui/themes"
+import Image from "next/image"
 import { type CSSProperties, useRef, useState } from "react"
 import { requestFact, useFactTicker } from "@/lib/fact-ticker"
 import { useDevicePixel } from "@/lib/use-device-pixel"
@@ -123,6 +124,14 @@ export function HeroSection() {
           <h1 id="hero-name" className={styles.name}>
             Martin Cam
           </h1>
+          <Image
+            src="/images/low-poly-cat.webp"
+            alt=""
+            width={214}
+            height={316}
+            className={styles.nameCat}
+            aria-hidden="true"
+          />
         </div>
 
         {/* bio, split box, accent panel, caption box */}

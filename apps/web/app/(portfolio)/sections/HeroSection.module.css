@@ -363,6 +363,17 @@
   overflow-wrap: anywhere;
 }
 
+/* a cat sitting on the box's bottom line, to the right of the name */
+.nameCat {
+  position: absolute;
+  right: 5%;
+  bottom: 0;
+  width: auto;
+  height: clamp(60px, 8.4vw, 132px);
+  pointer-events: none;
+  user-select: none;
+}
+
 /* ---------- row three: tagline, split box, accent panel ---------- */
 
 .tag {
