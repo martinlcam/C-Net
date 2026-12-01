@@ -208,7 +208,9 @@ jobs:
         working-directory: packages/db
       - name: Unit tests and Gherkin scenarios with coverage
         run: bun run test:coverage
+      # Runs even when a test failed, so the analysis and coverage are still uploaded.
       - name: SonarQube Scan
+        if: ${{ !cancelled() }}
         uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602  # v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

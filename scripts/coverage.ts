@@ -34,5 +34,8 @@ for (const workspace of WORKSPACES) {
   writeFileSync(join(out, `${workspace.replace("/", "-")}.lcov`), report)
 }
 
-// A failing test still leaves a usable report, so say so loudly but let the upload go ahead.
-if (failed) console.log("::warning::Some unit tests failed; coverage was still collected.")
+// A failing test still leaves a usable report, which CI uploads before the job is failed.
+if (failed) {
+  console.log("::error::Some tests failed; coverage was still collected.")
+  process.exit(1)
+}
