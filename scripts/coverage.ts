@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
 
-const WORKSPACES = ["packages/core", "packages/engine", "apps/web", "apps/workers"]
+const WORKSPACES = ["packages/core", "packages/engine", "apps/web", "apps/workers", "apps/bayd"]
 const root = resolve(import.meta.dir, "..")
 const out = join(root, "coverage")
 

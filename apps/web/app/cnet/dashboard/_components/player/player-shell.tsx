@@ -210,8 +210,8 @@ export const PlayerShell = forwardRef<PlayerShellHandle, Props>(function PlayerS
 
       {/* Controls overlay. Its rows span the full width, so a press that lands on a row
           but not on a control bubbles up here and counts as a press on the picture. */}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: forwards presses on empty overlay space to the picture */}
       {/* It is presentation only: keyboard playback control belongs to the owning player. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: forwards presses on empty overlay space to the picture */}
       <div
         role="presentation"
         className={`pointer-events-none absolute inset-0 flex flex-col justify-between bg-gradient-to-b from-black/70 via-transparent to-black/80 transition-[opacity,visibility] duration-300 ${
