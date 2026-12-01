@@ -39,11 +39,17 @@ export function exec(cmd: string, args: string[], timeoutMs: number): Promise<Ex
 
 /** The result if it arrives within `ms`, otherwise null while the work carries on. */
 export function within<T>(work: Promise<T>, ms: number): Promise<T | null> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const timer = setTimeout(() => resolve(null), ms)
-    work.then((value) => {
-      clearTimeout(timer)
-      resolve(value)
-    })
+    work.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error) => {
+        clearTimeout(timer)
+        reject(error)
+      }
+    )
   })
 }

@@ -54,7 +54,7 @@ export function Scoreboard({
     const last = virtualItems[virtualItems.length - 1]
     if (!last) return
     if (last.index >= scores.length && hasNextPage && !isFetchingNextPage) {
-      fetchNextPage()
+      void fetchNextPage()
     }
   }, [virtualItems, scores.length, hasNextPage, isFetchingNextPage, fetchNextPage])
 

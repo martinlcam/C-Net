@@ -169,7 +169,7 @@ export function InviteClient({ eventId }: Readonly<{ eventId: string }>) {
         onClose={() => setSelected(null)}
         onAnswered={(id, attending) => {
           if (attending === null) {
-            invite.refetch()
+            void invite.refetch()
             return
           }
           setAnswered((prev) => new Map(prev).set(id, attending ? "yes" : "no"))

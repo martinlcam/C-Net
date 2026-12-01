@@ -39,7 +39,8 @@ export function startBus(
   publisher.on("ready", () => console.log("[bd:bus] publisher ready"))
   subscriber.on("ready", () => console.log("[bd:bus] subscriber ready"))
 
-  subscriber.subscribe(...channels, (err, count) => {
+  // the callback takes the error, so the promise ioredis also returns has nothing left to say
+  void subscriber.subscribe(...channels, (err, count) => {
     if (err) console.error("[bd:bus] subscribe error:", err.message)
     else console.log(`[bd:bus] subscribed to ${count} channel(s):`, channels.join(", "))
   })

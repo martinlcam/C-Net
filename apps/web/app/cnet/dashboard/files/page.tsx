@@ -86,7 +86,7 @@ export default function FilesPage() {
           error: err instanceof Error ? err.message : "Upload failed",
         })
       } finally {
-        invalidate()
+        void invalidate()
       }
     }
     if (fileInputRef.current) fileInputRef.current.value = ""
@@ -160,7 +160,7 @@ export default function FilesPage() {
           : undefined,
       })
     } finally {
-      invalidate()
+      void invalidate()
       if (folderInputRef.current) folderInputRef.current.value = ""
     }
   }
