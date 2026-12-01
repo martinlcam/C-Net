@@ -3,12 +3,15 @@
  * under coverage/ for SonarCloud. Bun writes file paths relative to the workspace it ran in;
  * Sonar wants them from the repo root, so they are rewritten on the way.
  *
- * apps/api is left out: its tests need a running Postgres.
+ * apps/api's tests, which include the Gherkin scenarios, need Postgres and Redis. They are run
+ * when DATABASE_URL is set (CI, or locally after `bun run db:start`) and skipped otherwise.
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
 
 const WORKSPACES = ["packages/core", "packages/engine", "apps/web", "apps/workers", "apps/bayd"]
+if (process.env.DATABASE_URL) WORKSPACES.push("apps/api")
+else console.log("DATABASE_URL is not set: skipping apps/api, whose tests need a database.")
 const root = resolve(import.meta.dir, "..")
 const out = join(root, "coverage")
 
@@ -31,5 +34,8 @@ for (const workspace of WORKSPACES) {
   writeFileSync(join(out, `${workspace.replace("/", "-")}.lcov`), report)
 }
 
-// A failing test still leaves a usable report, so say so loudly but let the upload go ahead.
-if (failed) console.log("::warning::Some unit tests failed; coverage was still collected.")
+// A failing test still leaves a usable report, which CI uploads before the job is failed.
+if (failed) {
+  console.log("::error::Some tests failed; coverage was still collected.")
+  process.exit(1)
+}
