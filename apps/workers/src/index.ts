@@ -8,6 +8,7 @@ import { db } from "@cnet/db"
 import { createBackupRunnerWorker } from "./workers/backup-runner"
 import { createCleanupWorker } from "./workers/cleanup"
 import { createHealthCheckerWorker } from "./workers/health-checker"
+import { createLowpolyCutoutsWorker } from "./workers/lowpoly-cutouts"
 import { createMetricsCollectorWorker } from "./workers/metrics-collector"
 import { createNotificationSenderWorker } from "./workers/notification-sender"
 import { createServiceIntegrationsWorker } from "./workers/service-integrations"
@@ -29,6 +30,7 @@ export async function initializeWorkers(): Promise<void> {
     const integrationWorker = createServiceIntegrationsWorker()
     const vaultThumbnailsWorker = createVaultThumbnailsWorker()
     const vaultMaintenanceWorker = createVaultMaintenanceWorker()
+    const lowpolyCutoutsWorker = createLowpolyCutoutsWorker()
 
     workers = [
       { name: "metrics", worker: metricsWorker },
@@ -39,6 +41,7 @@ export async function initializeWorkers(): Promise<void> {
       { name: "service-integrations", worker: integrationWorker },
       { name: "vault-thumbnails", worker: vaultThumbnailsWorker },
       { name: "vault-maintenance", worker: vaultMaintenanceWorker },
+      { name: "lowpoly-cutouts", worker: lowpolyCutoutsWorker },
     ]
 
     // Set up scheduled/repeatable jobs

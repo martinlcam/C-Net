@@ -4,8 +4,9 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
 import type { Request as ExpressRequest } from "express"
-import { Body, Controller, Get, Post, Request, Route, Security } from "tsoa"
+import { Body, Controller, Get, Path, Post, Request, Route, Security } from "tsoa"
 import { HttpError } from "../middleware/error.middleware"
+import { type CutoutStatus, cutoutStatus, MAX_PHOTO_BYTES, queueCutout } from "../utilities/cutouts"
 import {
   addJob,
   allJobs,
@@ -129,6 +130,20 @@ function runYtDlp(job: YtJob) {
   )
 }
 
+/** Read a raw request body, refusing it once it passes `max` bytes. */
+async function readPhoto(req: ExpressRequest, max: number): Promise<Buffer> {
+  const chunks: Buffer[] = []
+  let total = 0
+  for await (const c of req) {
+    total += (c as Buffer).length
+    // keep draining a body that is too big, so the client still gets an answer
+    if (total > max) chunks.length = 0
+    else chunks.push(c as Buffer)
+  }
+  if (total > max) throw new HttpError(413, `Photos can be at most ${max / 1024 / 1024} MB`)
+  return Buffer.concat(chunks)
+}
+
 @Route("utilities")
 @Security("jwt")
 export class UtilitiesController extends Controller {
@@ -170,5 +185,30 @@ export class UtilitiesController extends Controller {
         .reverse()
         .map(toDTO),
     }
+  }
+
+  /** Low Poly Pets: queue a photo (the raw image is the body) for background removal. */
+  @Post("cutouts")
+  public async queueCutout(@Request() req: ExpressRequest): Promise<{ id: string }> {
+    const actor = actorFrom(req)
+    const type = (req.headers["content-type"] ?? "").split(";")[0].trim()
+    if (!type.startsWith("image/")) throw new HttpError(415, "Only pictures can be cut out")
+    const photo = await readPhoto(req, MAX_PHOTO_BYTES)
+    if (photo.length === 0) throw new HttpError(400, "The photo was empty")
+    const id = await queueCutout(actor.id, type, photo)
+    this.setStatus(201)
+    return { id }
+  }
+
+  /** Where a queued photo is; a finished cut-out is handed over once, then deleted. */
+  @Get("cutouts/{id}")
+  public async getCutout(
+    @Request() req: ExpressRequest,
+    @Path() id: string
+  ): Promise<CutoutStatus> {
+    const actor = actorFrom(req)
+    const status = await cutoutStatus(actor.id, id)
+    if (!status) throw new HttpError(404, "No such cut-out")
+    return status
   }
 }

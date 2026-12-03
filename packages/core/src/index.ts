@@ -18,6 +18,7 @@ export {
   getBackupsQueue,
   getCleanupQueue,
   getHealthChecksQueue,
+  getLowpolyCutoutsQueue,
   getMetricsQueue,
   getNotificationsQueue,
   getQueue,

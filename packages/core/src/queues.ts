@@ -11,6 +11,7 @@ export const QUEUE_NAMES = {
   SERVICE_INTEGRATIONS: "service-integrations",
   VAULT_THUMBNAILS: "vault-thumbnails",
   VAULT_MAINTENANCE: "vault-maintenance",
+  LOWPOLY_CUTOUTS: "lowpoly-cutouts",
 } as const
 
 // Queue instances (singletons)
@@ -129,6 +130,13 @@ export function getVaultThumbnailsQueue(): Queue {
  */
 export function getVaultMaintenanceQueue(): Queue {
   return getQueue(QUEUE_NAMES.VAULT_MAINTENANCE)
+}
+
+/*
+ * Get the Low Poly Pets queue: one photo per job, background removed by a worker.
+ */
+export function getLowpolyCutoutsQueue(): Queue {
+  return getQueue(QUEUE_NAMES.LOWPOLY_CUTOUTS)
 }
 
 /*
