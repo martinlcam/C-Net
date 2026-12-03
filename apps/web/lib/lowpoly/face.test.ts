@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import {
   checkFace,
   darkFurHighlights,
@@ -9,6 +11,7 @@ import {
   snapToDark,
   withFace,
 } from "./face"
+import { FACE_KITS } from "./face-kit"
 import type { Stroke } from "./saved"
 
 const face: FacePoints = { leftEye: [200, 200], rightEye: [300, 200], nose: [250, 270] }
@@ -144,5 +147,52 @@ describe("darkFurHighlights", () => {
   it("adds nothing on light fur", () => {
     const { photo } = flat(500, 500, 220)
     expect(darkFurHighlights(photo, 500, 500, face, "fluffy")).toEqual([])
+  })
+})
+
+describe("FACE_KITS", () => {
+  const presets = JSON.parse(
+    readFileSync(join(import.meta.dir, "../../public/tools/lowpoly-pets/presets.json"), "utf8")
+  ) as { versions: { name: string; strokes: Stroke[] }[] }
+  const sampleFor = (name: string) => {
+    // macOS puts a narrow no-break space before "PM" in screenshot names
+    const v = presets.versions.find((x) => x.name.replace(/\s/g, " ") === name)
+    if (!v) throw new Error(`no sample called ${name}`)
+    return v
+  }
+
+  it("comes in the order fluffy, pom, tongue", () => {
+    expect(FACE_KITS.map((k) => k.style)).toEqual(["fluffy", "pom", "tongue"])
+  })
+
+  it("each face kit re-creates her sample face", () => {
+    for (const kit of FACE_KITS) {
+      const hers = sampleFor(kit.thumb.sample).strokes
+      let next = 0
+      for (const placed of placeKit(kit, kit.anchors)) {
+        // her face strokes, in the order she painted them, each within half a pixel
+        const close = (s: Stroke) =>
+          s.color === placed.color &&
+          s.pts.length === placed.pts.length &&
+          Math.abs(s.size - placed.size) < 0.5 &&
+          Math.abs(s.soft - placed.soft) < 0.5 &&
+          s.pts.every(
+            (p, i) =>
+              Math.abs(p[0] - placed.pts[i][0]) < 0.5 && Math.abs(p[1] - placed.pts[i][1]) < 0.5
+          )
+        while (next < hers.length && !close(hers[next])) next++
+        expect(next).toBeLessThan(hers.length)
+        next++
+      }
+    }
+  })
+
+  it("the fluffy kit has no paw or erase strokes", () => {
+    const fluffy = FACE_KITS.find((k) => k.style === "fluffy")
+    if (!fluffy) throw new Error("no fluffy kit")
+    const placed = placeKit(fluffy, fluffy.anchors)
+    expect(placed.some((s) => s.erase)).toBe(false)
+    // her white paw strokes sit at y 472–524 on the sample
+    expect(placed.some((s) => s.pts.some((p) => p[1] > 400))).toBe(false)
   })
 })
