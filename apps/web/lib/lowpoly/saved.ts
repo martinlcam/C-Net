@@ -46,7 +46,16 @@ export type Stroke = {
   soft: number
   color: string
   erase: boolean
+  /** Set on strokes of a painted-on face, so a new face can replace them without touching other paint. */
+  face?: FaceStyle
 }
+
+/** The three face styles, one per sample pet by @jeanxcrj. */
+export const FACE_STYLES = ["fluffy", "pom", "tongue"] as const
+export type FaceStyle = (typeof FACE_STYLES)[number]
+
+/** Where the eyes and nose are, in the pet's own pixels. */
+export type FacePoints = { leftEye: Point; rightEye: Point; nose: Point }
 
 export type SavedPet = {
   id: string
@@ -69,6 +78,8 @@ export type SavedPet = {
   pos?: [number, number]
   size?: number
   z?: number
+  /** The face found on the photo; null when it was looked for and not found. */
+  face?: FacePoints | null
 }
 
 export type BoardSpot = { petId: string; pos?: [number, number]; size?: number; z?: number }
@@ -78,6 +89,20 @@ export const APP = "lowpoly-pets"
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v)
 const isStr = (v: unknown): v is string => typeof v === "string"
 const isPngUrl = (v: unknown): v is string => isStr(v) && v.startsWith("data:image/")
+const isPoint = (v: unknown): v is Point => Array.isArray(v) && isNum(v[0]) && isNum(v[1])
+const isFaceStyle = (v: unknown): v is FaceStyle => FACE_STYLES.includes(v as FaceStyle)
+
+function parseFace(raw: unknown): FacePoints | null | undefined {
+  if (raw === null) return null
+  if (!raw || typeof raw !== "object") return undefined
+  const { leftEye, rightEye, nose } = raw as Record<string, unknown>
+  if (!isPoint(leftEye) || !isPoint(rightEye) || !isPoint(nose)) return undefined
+  return {
+    leftEye: [leftEye[0], leftEye[1]],
+    rightEye: [rightEye[0], rightEye[1]],
+    nose: [nose[0], nose[1]],
+  }
+}
 
 /** Fill any missing or broken parameter from the defaults. */
 export function withDefaults(params: unknown): Params {
@@ -106,6 +131,7 @@ function parseStrokes(raw: unknown): Stroke[] {
         soft: isNum(o.soft) ? o.soft : 0,
         color: o.color,
         erase: o.erase === true,
+        ...(isFaceStyle(o.face) ? { face: o.face } : {}),
       },
     ]
   })
@@ -138,6 +164,7 @@ export function parseSavedPet(raw: unknown): SavedPet | null {
     pos,
     size: isNum(o.size) ? o.size : undefined,
     z: isNum(o.z) ? o.z : undefined,
+    face: parseFace(o.face),
   }
 }
 

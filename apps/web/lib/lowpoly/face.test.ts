@@ -1,0 +1,148 @@
+import { describe, expect, it } from "bun:test"
+import {
+  checkFace,
+  darkFurHighlights,
+  type FaceKit,
+  type FacePoints,
+  orderEyes,
+  placeKit,
+  snapToDark,
+  withFace,
+} from "./face"
+import type { Stroke } from "./saved"
+
+const face: FacePoints = { leftEye: [200, 200], rightEye: [300, 200], nose: [250, 270] }
+
+/** A w×h photo of one grey level, with a fully kept cut-out. */
+function flat(w: number, h: number, grey: number) {
+  const photo = new Uint8ClampedArray(w * h * 4)
+  for (let i = 0; i < w * h; i++) {
+    photo[i * 4] = photo[i * 4 + 1] = photo[i * 4 + 2] = grey
+    photo[i * 4 + 3] = 255
+  }
+  return { photo, alpha: new Uint8Array(w * h).fill(255) }
+}
+
+describe("orderEyes", () => {
+  it("orders eyes so the nose is on the kit's side", () => {
+    const swapped = { ...face, leftEye: face.rightEye, rightEye: face.leftEye }
+    expect(orderEyes(swapped)).toEqual(face)
+    expect(orderEyes(face)).toEqual(face)
+  })
+})
+
+describe("snapToDark", () => {
+  it("snaps to a dark spot near the point", () => {
+    const { photo, alpha } = flat(100, 100, 255)
+    for (let y = 0; y < 100; y++)
+      for (let x = 0; x < 100; x++)
+        if ((x - 52) ** 2 + (y - 40) ** 2 <= 9)
+          photo.fill(0, (y * 100 + x) * 4, (y * 100 + x) * 4 + 3)
+    const [x, y] = snapToDark(photo, alpha, 100, 100, [47, 44], 30)
+    expect(Math.abs(x - 52)).toBeLessThanOrEqual(1)
+    expect(Math.abs(y - 40)).toBeLessThanOrEqual(1)
+  })
+
+  it("keeps the point when nothing is clearly darker", () => {
+    const { photo, alpha } = flat(100, 100, 128)
+    expect(snapToDark(photo, alpha, 100, 100, [47, 44], 30)).toEqual([47, 44])
+  })
+})
+
+describe("checkFace", () => {
+  const { alpha } = flat(500, 500, 200)
+
+  it("accepts a sensible face", () => {
+    expect(checkFace(face, alpha, 500, 500)).toBeNull()
+  })
+
+  it("rejects eyes closer than 4% of the pet", () => {
+    const close = { leftEye: [240, 200], rightEye: [255, 200], nose: [247, 210] } as FacePoints
+    expect(checkFace(close, alpha, 500, 500)).not.toBeNull()
+  })
+
+  it("rejects eyes further apart than 60% of the pet", () => {
+    const wide = { leftEye: [10, 200], rightEye: [490, 200], nose: [250, 500] } as FacePoints
+    expect(checkFace(wide, alpha, 500, 500)).not.toBeNull()
+  })
+
+  it("rejects a point outside the cut-out", () => {
+    const holed = new Uint8Array(alpha)
+    holed[270 * 500 + 250] = 0
+    expect(checkFace(face, holed, 500, 500)).not.toBeNull()
+  })
+
+  it("rejects a nose on the eye line or too far from it", () => {
+    expect(checkFace({ ...face, nose: [250, 215] }, alpha, 500, 500)).not.toBeNull()
+    expect(checkFace({ ...face, nose: [250, 360] }, alpha, 500, 500)).not.toBeNull()
+    expect(checkFace({ ...face, nose: [320, 270] }, alpha, 500, 500)).not.toBeNull()
+  })
+
+  it("accepts a face turned 90 degrees", () => {
+    const turned = { leftEye: [100, 100], rightEye: [100, 200], nose: [40, 150] } as FacePoints
+    expect(checkFace(turned, alpha, 500, 500)).toBeNull()
+  })
+})
+
+describe("placeKit", () => {
+  const kit: FaceKit = {
+    style: "pom",
+    label: "Pom",
+    strokes: [
+      {
+        pts: [
+          [0, 0],
+          [1, 0],
+          [0.5, 1],
+        ],
+        size: 0.1,
+        soft: 0.05,
+        color: "#2a1a14",
+      },
+    ],
+    thumb: { sample: "x", box: [0, 0, 1, 1] },
+  }
+
+  it("maps the kit's anchors onto the found points", () => {
+    const wide = { leftEye: [100, 100], rightEye: [300, 100], nose: [200, 220] } as FacePoints
+    const [s] = placeKit(kit, wide)
+    expect(s.pts).toEqual([
+      [100, 100],
+      [300, 100],
+      [200, 220],
+    ])
+    expect(s.size).toBeCloseTo(20)
+    expect(s.soft).toBeCloseTo(10)
+    expect(s.face).toBe("pom")
+    expect(s.erase).toBe(false)
+  })
+})
+
+describe("withFace", () => {
+  it("keeps the person's strokes and replaces only face strokes", () => {
+    const mine: Stroke = { pts: [[1, 1]], size: 3, soft: 0, color: "#f00", erase: false }
+    const oldFace: Stroke = { ...mine, color: "#000", face: "fluffy" }
+    const newFace: Stroke = { ...mine, color: "#111", face: "pom" }
+    expect(withFace([mine, oldFace], [newFace])).toEqual([mine, newFace])
+    expect(withFace([mine, oldFace], [])).toEqual([mine])
+  })
+})
+
+describe("darkFurHighlights", () => {
+  it("adds one soft white stroke under each eye on dark fur", () => {
+    const { photo } = flat(500, 500, 30)
+    const out = darkFurHighlights(photo, 500, 500, face, "fluffy")
+    expect(out).toHaveLength(2)
+    for (const s of out) {
+      expect(s.color).toBe("rgba(255,255,255,0.4)")
+      expect(s.face).toBe("fluffy")
+      // below its eye: the face's "down" is +y here
+      expect(s.pts[0][1]).toBeGreaterThan(200)
+    }
+  })
+
+  it("adds nothing on light fur", () => {
+    const { photo } = flat(500, 500, 220)
+    expect(darkFurHighlights(photo, 500, 500, face, "fluffy")).toEqual([])
+  })
+})

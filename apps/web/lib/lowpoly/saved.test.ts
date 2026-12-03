@@ -4,6 +4,7 @@ import { join } from "node:path"
 import {
   cleanName,
   DEFAULTS,
+  type FacePoints,
   isPetFileName,
   nextVersionName,
   parsePetFile,
@@ -101,5 +102,25 @@ describe("names", () => {
 
   it("fill unknown parameters from the defaults", () => {
     expect(withDefaults(undefined)).toEqual(DEFAULTS)
+  })
+})
+
+describe("face strokes and face points", () => {
+  it("keeps a stroke's face style and ignores an unknown one", () => {
+    const strokes = [
+      { pts: [[1, 2]], size: 4, soft: 1, color: "#000", erase: false, face: "pom" },
+      { pts: [[1, 2]], size: 4, soft: 1, color: "#000", erase: false, face: "sparkly" },
+    ]
+    const p = parseSavedPet({ ...pet, strokes })
+    expect(p?.strokes[0].face).toBe("pom")
+    expect(p?.strokes[1].face).toBeUndefined()
+  })
+
+  it("loads a pet with face points, and one without", () => {
+    const face: FacePoints = { leftEye: [10, 20], rightEye: [40, 20], nose: [25, 40] }
+    expect(parseSavedPet({ ...pet, face })?.face).toEqual(face)
+    expect(parseSavedPet({ ...pet, face: null })?.face).toBeNull()
+    expect(parseSavedPet(pet)?.face).toBeUndefined()
+    expect(parseSavedPet({ ...pet, face: { leftEye: [1] } })?.face).toBeUndefined()
   })
 })
