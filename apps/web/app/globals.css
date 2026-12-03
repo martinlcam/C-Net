@@ -362,3 +362,33 @@ body[data-bd="1"] ::-webkit-scrollbar-thumb:hover {
 .group:hover .player-range::-moz-range-thumb {
   opacity: 1;
 }
+
+/* Low Poly Pets: side-panel sections fold with the site's snap curve. */
+@keyframes lp-open {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+  }
+}
+@keyframes lp-close {
+  from {
+    height: var(--radix-collapsible-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+.lp-collapsible {
+  overflow: hidden;
+}
+.lp-collapsible[data-state="open"] {
+  animation: lp-open 200ms var(--ease-snap);
+}
+.lp-collapsible[data-state="closed"] {
+  animation: lp-close 200ms var(--ease-snap);
+}
+.lp-tip[data-state] {
+  animation: invite-fade-in 150ms var(--ease-snap);
+}
