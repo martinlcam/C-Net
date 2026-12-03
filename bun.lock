@@ -161,6 +161,9 @@
         "@imgly/background-removal-node": "1.4.5",
         "bullmq": "5.81.5",
         "drizzle-orm": "0.45.4",
+        "onnxruntime-common": "1.17.3",
+        "onnxruntime-node": "1.17.3",
+        "sharp": "0.35.5",
       },
       "devDependencies": {
         "typescript": "5.9.3",
