@@ -10,7 +10,7 @@ export default async function LowPolyPetsPage() {
   return (
     <DashPage
       title="Low Poly Pets"
-      note="Utilities · made by @jeanxcrj"
+      note="Utilities"
       actions={
         <Link href="/cnet/dashboard/utilities" className={btnSoft}>
           <ArrowLeft className="size-4" aria-hidden="true" />
@@ -19,6 +19,7 @@ export default async function LowPolyPetsPage() {
       }
     >
       <Studio />
+      <p className="pt-10 pb-2 text-center text-gc-faint text-xs">Made by @jeanxcrj</p>
     </DashPage>
   )
 }

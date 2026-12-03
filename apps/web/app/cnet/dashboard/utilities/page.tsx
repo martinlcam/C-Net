@@ -4,7 +4,6 @@ import { ColorConverter } from "./_components/color-converter"
 import { HashComparator } from "./_components/hash-comparator"
 import { ImageCompressor } from "./_components/image-compressor"
 import { JwtDecoder } from "./_components/jwt-decoder"
-import { LowPolyPetsCard } from "./_components/lowpoly-pets-card"
 import { PasswordGenerator } from "./_components/password-generator"
 import { QrGenerator } from "./_components/qr-generator"
 import { TimestampConverter } from "./_components/timestamp-converter"
@@ -28,7 +27,6 @@ export default async function UtilitiesPage() {
             <JwtDecoder />
           </div>
           <div className="space-y-3">
-            <LowPolyPetsCard />
             <PasswordGenerator />
             <ImageCompressor />
             <ColorConverter />

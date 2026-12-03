@@ -7,6 +7,7 @@ import {
   HardDrive,
   LayoutDashboard,
   Palette,
+  PawPrint,
   Settings,
   Shield,
   Star,
@@ -17,7 +18,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Button } from "@/stories/button/button"
 
-type Item = { href: string; label: string; icon: typeof FolderOpen }
+type Item = { href: string; label: string; icon: typeof FolderOpen; children?: Item[] }
 
 function NavLink({
   href,
@@ -25,8 +26,9 @@ function NavLink({
   icon: Icon,
   active,
   collapsed,
+  nested,
   onNavigate,
-}: Item & { active: boolean; collapsed?: boolean; onNavigate?: () => void }) {
+}: Item & { active: boolean; collapsed?: boolean; nested?: boolean; onNavigate?: () => void }) {
   return (
     <Link
       href={href}
@@ -36,7 +38,7 @@ function NavLink({
     >
       <Button
         variant="ghost"
-        className={`w-full gap-2 ${collapsed ? "justify-center px-0" : "justify-start"} ${active ? "bg-gc-surface" : ""}`}
+        className={`w-full gap-2 ${collapsed ? "justify-center px-0" : "justify-start"} ${nested && !collapsed ? "pl-9" : ""} ${active ? "bg-gc-surface" : ""}`}
       >
         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
         {collapsed ? null : label}
@@ -74,7 +76,14 @@ export function CnetNav({
     { href: "/cnet/dashboard/infrastructure/proxmox", label: "Storage", icon: HardDrive },
     { href: "/cnet/dashboard/monitoring", label: "Monitoring", icon: Activity },
     { href: "/cnet/dashboard/media", label: "Media", icon: Film },
-    { href: "/cnet/dashboard/utilities", label: "Utilities", icon: Wrench },
+    {
+      href: "/cnet/dashboard/utilities",
+      label: "Utilities",
+      icon: Wrench,
+      children: [
+        { href: "/cnet/dashboard/utilities/lowpoly-pets", label: "Low Poly Pets", icon: PawPrint },
+      ],
+    },
   ]
 
   const fileItems: Item[] = [
@@ -87,20 +96,25 @@ export function CnetNav({
 
   const isActive = (item: Item) => {
     if (item.href === "/cnet/dashboard") return pathname === "/cnet/dashboard"
+    // a parent lights up only when none of its own pages is the one open
+    if (item.children?.some((child) => pathname.startsWith(child.href))) return false
     return pathname.startsWith(item.href)
   }
 
   return (
     <nav className="space-y-2">
-      {topItems.map((it) => (
-        <NavLink
-          key={it.href}
-          {...it}
-          active={isActive(it)}
-          collapsed={collapsed}
-          onNavigate={onNavigate}
-        />
-      ))}
+      {topItems
+        .flatMap((it) => [it, ...(it.children ?? [])])
+        .map((it) => (
+          <NavLink
+            key={it.href}
+            {...it}
+            active={isActive(it)}
+            collapsed={collapsed}
+            nested={!topItems.includes(it)}
+            onNavigate={onNavigate}
+          />
+        ))}
 
       <SectionHeading label="Storage" collapsed={collapsed} />
       {fileItems.map((it) => (
