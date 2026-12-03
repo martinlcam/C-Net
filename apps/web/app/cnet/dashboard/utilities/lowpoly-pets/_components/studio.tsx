@@ -32,9 +32,10 @@ import {
   trimmed,
   withBackground,
 } from "@/lib/lowpoly/engine"
-import { darkFurHighlights, type FaceStyle, placeKit, withFace } from "@/lib/lowpoly/face"
+import { darkFurHighlights, type FaceStyle, faceOf, placeKit, withFace } from "@/lib/lowpoly/face"
 import { FACE_KITS } from "@/lib/lowpoly/face-kit"
 import { findFace } from "@/lib/lowpoly/find-face"
+import { replaceStrokes, undoStroke } from "@/lib/lowpoly/paint-undo"
 import {
   APP,
   type BoardSpot,
@@ -506,23 +507,21 @@ export function Studio() {
       try {
         let face: Stroke[] = []
         if (style) {
-          if (pet.face === undefined) pet.face = await findFace(pet, setStatus)
-          if (!pet.face) {
-            markDirty(pet)
+          const found = await faceOf(pet, () => findFace(pet, setStatus))
+          if (!found) {
             setStatus("Couldn't find a face. Paint one in the Paint section.")
             return
           }
           const kit = FACE_KITS.find((k) => k.style === style) ?? FACE_KITS[0]
           face = [
-            ...placeKit(kit, pet.face),
-            ...darkFurHighlights(pet.photo, pet.w, pet.h, pet.face, style),
+            ...placeKit(kit, found),
+            ...darkFurHighlights(pet.photo, pet.w, pet.h, found, style),
           ]
         }
-        const before = pet.strokes
-        pet.strokes = withFace(before, face)
-        pet.paintUndo.push({ before, after: pet.strokes.length })
-        render(pet)
-        markDirty(pet)
+        if (replaceStrokes(pet, withFace(pet.strokes, face))) {
+          render(pet)
+          markDirty(pet)
+        }
         setStatus(style ? "Painted a face" : "Took the face off")
       } catch (err) {
         setStatus(`Couldn't find a face: ${errText(err)}`)
@@ -661,21 +660,14 @@ export function Studio() {
   const undoPaint = () => {
     const pet = find(primary)
     if (!pet) return
-    // a face change comes back as one step, once the strokes painted after it are undone
-    const face = pet.paintUndo.at(-1)
-    if (face && face.after === pet.strokes.length) {
-      pet.strokes = face.before
-      pet.paintUndo.pop()
-    } else if (pet.strokes.length > 0) pet.strokes.pop()
-    else return
+    if (!undoStroke(pet)) return
     render(pet)
     markDirty(pet)
     bump()
   }
   const clearPaint = () => {
     const pet = find(primary)
-    if (!pet?.ready) return
-    pet.strokes = []
+    if (!pet?.ready || !replaceStrokes(pet, [])) return
     render(pet)
     markDirty(pet)
     bump()

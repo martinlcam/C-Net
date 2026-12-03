@@ -6,6 +6,7 @@ import {
   darkFurHighlights,
   type FaceKit,
   type FacePoints,
+  faceOf,
   orderEyes,
   placeKit,
   snapToDark,
@@ -57,6 +58,13 @@ describe("checkFace", () => {
 
   it("accepts a sensible face", () => {
     expect(checkFace(face, alpha, 500, 500)).toBeNull()
+  })
+
+  it("rejects a side-on face: eyes close together for the width of the face", () => {
+    // the eyes are 100 apart; a front-on face that wide is about 290 across
+    expect(checkFace(face, alpha, 500, 500, 290)).toBeNull()
+    // the same eyes on a face 600 across: one eye is hidden and the model guessed it
+    expect(checkFace(face, alpha, 500, 500, 600)).toBe("the face is turned side-on")
   })
 
   it("rejects eyes closer than 4% of the pet", () => {
@@ -200,5 +208,34 @@ describe("FACE_KITS", () => {
     expect(placed.some((s) => s.erase)).toBe(false)
     // her white paw strokes sit at y 472–524 on the sample
     expect(placed.some((s) => s.pts.some((p) => p[1] > 400))).toBe(false)
+  })
+})
+
+describe("faceOf", () => {
+  const points: FacePoints = { leftEye: [10, 10], rightEye: [30, 10], nose: [20, 20] }
+
+  it("asks again when no face was found before, even one saved as none", async () => {
+    let asked = 0
+    const find = async () => {
+      asked++
+      return null
+    }
+    const pet: { face?: FacePoints | null } = { face: null }
+    expect(await faceOf(pet, find)).toBeNull()
+    expect(await faceOf(pet, find)).toBeNull()
+    expect(asked).toBe(2)
+  })
+
+  it("asks only once when a face was found", async () => {
+    let asked = 0
+    const find = async () => {
+      asked++
+      return points
+    }
+    const pet: { face?: FacePoints | null } = {}
+    await faceOf(pet, find)
+    expect(await faceOf(pet, find)).toEqual(points)
+    expect(asked).toBe(1)
+    expect(pet.face).toEqual(points)
   })
 })

@@ -66,3 +66,20 @@ Trained 2026-12-03: 10 passes on a CPU, 1.25 hours. Pose mAP50 on the held-out p
 `MIN_SCORE` is 0.75. 0.65 is the lowest cut-off that meets the bar, but 0.75 gives up only
 1.3% of faces and has fewer false hits, which matters more here: a face painted in the wrong
 place is worse than no face.
+
+Black dogs should get a face as reliably as white ones. Split by how bright the fur is inside
+the face box (0 is black, 255 is white), at the 0.75 cut-off:
+
+| Fur | Photos | Faces found | Median error | Points > 0.5 gap off |
+|---|---|---|---|---|
+| Dark (under 80) | 279 | 93.5% | 0.106 | 2.7% |
+| Middle (80 to 160) | 5,048 | 96.3% | 0.098 | 2.6% |
+| Light (over 160) | 367 | 96.2% | 0.093 | 1.7% |
+
+Dark fur is found a little less often, but the points are just as accurate, and every group
+meets the bar.
+
+The app also turns a face away when the eyes are closer together than a fifth of the face's
+width. Front-on, they're about a third of it apart (the median in the labels is 0.345), and
+only 0.28% of labelled faces fall under a fifth. Under that, the pet is usually side-on, and
+the model has guessed where the hidden eye is.

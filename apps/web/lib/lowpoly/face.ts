@@ -90,11 +90,21 @@ export function snapToDark(
  * Whether the points make a believable face on this pet. Returns why not, or null when they do.
  * A wrong face is worse than none, so anything odd is refused.
  */
-export function checkFace(p: FacePoints, alpha: Uint8Array, w: number, h: number): string | null {
+export function checkFace(
+  p: FacePoints,
+  alpha: Uint8Array,
+  w: number,
+  h: number,
+  /** The width of the face box the model found, if known. */
+  faceWidth?: number
+): string | null {
   const size = Math.max(w, h)
   const d = sub(p.rightEye, p.leftEye)
   const gap = len(d)
   if (gap < size * 0.04) return "the eyes are too close together"
+  // The model always places both eyes, guessing one that's hidden. Front-on, the eyes are about
+  // a third of the face's width apart; under a fifth (0.28% of labelled faces) means side-on.
+  if (faceWidth && gap < faceWidth * 0.2) return "the face is turned side-on"
   if (gap > size * 0.6) return "the eyes are too far apart"
   for (const pt of [p.leftEye, p.rightEye, p.nose]) {
     const x = Math.round(pt[0])
@@ -182,4 +192,18 @@ export function darkFurHighlights(
 /** The person's own paint, with any earlier face swapped for this one. */
 export function withFace(strokes: Stroke[], face: Stroke[]): Stroke[] {
   return [...strokes.filter((s) => !s.face), ...face]
+}
+
+/**
+ * The pet's eyes and nose: the ones found before, or found now. Only a found face is kept, so a
+ * pet with none (maybe its cut-out was off at first) gets another look on the next pick.
+ */
+export async function faceOf(
+  pet: { face?: FacePoints | null },
+  find: () => Promise<FacePoints | null>
+): Promise<FacePoints | null> {
+  if (pet.face) return pet.face
+  const found = await find()
+  if (found) pet.face = found
+  return found
 }

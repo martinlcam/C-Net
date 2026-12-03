@@ -52,6 +52,43 @@ describe.skipIf(!haveData)("detectFace", async () => {
     }
   })
 
+  it("finds the face on dark-furred pets as reliably as the bar asks", async () => {
+    // the first 20 labelled photos whose face box averages darker than 80 out of 255
+    const dark: string[] = []
+    for (const name of readdirSync(join(DATA, "valid", "labels")).sort()) {
+      if (dark.length === 20) break
+      const lines = readFileSync(join(DATA, "valid", "labels", name), "utf8")
+        .trim()
+        .split("\n")
+      if (lines.length !== 1) continue
+      const v = lines[0].split(" ").map(Number)
+      const base = name.replace(/\.txt$/, "")
+      const image = readdirSync(join(DATA, "valid", "images")).find((f) => f.startsWith(`${base}.`))
+      if (!image) continue
+      const file = join(DATA, "valid", "images", image)
+      const { width = 0, height = 0 } = await sharp(file).metadata()
+      const left = Math.max(0, Math.round((v[1] - v[3] / 2) * width))
+      const top = Math.max(0, Math.round((v[2] - v[4] / 2) * height))
+      const box = {
+        left,
+        top,
+        width: Math.max(1, Math.min(width - left, Math.round(v[3] * width))),
+        height: Math.max(1, Math.min(height - top, Math.round(v[4] * height))),
+      }
+      const { channels } = await sharp(file).rotate().extract(box).stats()
+      const fur =
+        channels.length >= 3
+          ? 0.299 * channels[0].mean + 0.587 * channels[1].mean + 0.114 * channels[2].mean
+          : channels[0].mean
+      if (fur < 80) dark.push(file)
+    }
+    expect(dark.length).toBe(20)
+    let found = 0
+    for (const file of dark) if ((await detectFace(session, readFileSync(file))).found) found++
+    // the bar is 85%: 17 of 20
+    expect(found).toBeGreaterThanOrEqual(17)
+  }, 60_000) // it reads many photos to find 20 dark ones
+
   it("finds nothing on a photo with no pet", async () => {
     // the dataset's negatives are COCO photos without animals, named 000000….jpg
     const negative = readdirSync(join(DATA, "train", "images")).find((f) => f.startsWith("000000"))

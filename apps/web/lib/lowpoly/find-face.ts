@@ -9,7 +9,15 @@ import { checkFace, type FacePoints, orderEyes, snapToDark } from "./face"
 
 type FaceResult =
   | { found: false }
-  | { found: true; score: number; leftEye: number[]; rightEye: number[]; nose: number[] }
+  | {
+      found: true
+      score: number
+      /** x, y, width, height */
+      box: number[]
+      leftEye: number[]
+      rightEye: number[]
+      nose: number[]
+    }
 
 /** The pet's working photo as a JPEG, the same pixels its points will land on. */
 function photoJpeg(pet: Pet): Promise<Blob> {
@@ -46,5 +54,5 @@ export async function findFace(pet: Pet, progress: Progress): Promise<FacePoints
     rightEye: snap(face.rightEye),
     nose: snap(face.nose),
   })
-  return checkFace(points, pet.alphaEdit, pet.w, pet.h) ? null : points
+  return checkFace(points, pet.alphaEdit, pet.w, pet.h, face.box[2]) ? null : points
 }
