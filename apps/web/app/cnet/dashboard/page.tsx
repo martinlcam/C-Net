@@ -1,5 +1,6 @@
 import { ProxmoxOverview } from "@/components/proxmox/ProxmoxOverview"
 import { SonarFindingsPanel } from "@/components/SonarFindingsPanel"
+import { OwnerOnly } from "../role-context"
 
 export default function DashboardPage() {
   return (
@@ -12,7 +13,10 @@ export default function DashboardPage() {
         <ProxmoxOverview />
       </div>
 
-      <SonarFindingsPanel />
+      {/* Code-scanning findings name the site's weak spots, so they stay with the owner. */}
+      <OwnerOnly>
+        <SonarFindingsPanel />
+      </OwnerOnly>
     </div>
   )
 }

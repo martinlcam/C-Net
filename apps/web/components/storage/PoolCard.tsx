@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Activity, Power, RefreshCw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { caption } from "@/app/cnet/dashboard/_components/dash-page"
+import { useIsOwner } from "@/app/cnet/role-context"
 import { Spinner } from "@/components/Spinner"
 import { type ActionResult, storageAction } from "./storage-actions"
 import { btn, Chip, Meter, type Tone } from "./ui"
@@ -43,6 +44,8 @@ function Figure({ label, children }: Readonly<{ label: string; children: React.R
 }
 
 export function PoolCard({ pool }: Readonly<{ pool: PoolStatus }>) {
+  // Everyone may look; only the owner gets the buttons that act on the pool.
+  const isOwner = useIsOwner()
   // An exported pool reports no size at all; show a dash, not a row of zeros.
   const sized = pool.sizeBytes > 0
   const usedPct = sized ? (pool.allocBytes / pool.sizeBytes) * 100 : 0
@@ -148,16 +151,18 @@ export function PoolCard({ pool }: Readonly<{ pool: PoolStatus }>) {
       {healthy ? null : <p className="mt-2 text-accent-red-80 text-sm">{pool.errors}</p>}
 
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
-        <button
-          type="button"
-          disabled={!imported || scan.inProgress || scrubMut.isPending}
-          title={imported ? undefined : "This pool is not imported"}
-          onClick={() => scrubMut.mutate()}
-          className={btn}
-        >
-          <RefreshCw className="size-4 text-gc-faint" aria-hidden="true" />
-          {scrubMut.isPending ? "Starting…" : "Scrub"}
-        </button>
+        {isOwner ? (
+          <button
+            type="button"
+            disabled={!imported || scan.inProgress || scrubMut.isPending}
+            title={imported ? undefined : "This pool is not imported"}
+            onClick={() => scrubMut.mutate()}
+            className={btn}
+          >
+            <RefreshCw className="size-4 text-gc-faint" aria-hidden="true" />
+            {scrubMut.isPending ? "Starting…" : "Scrub"}
+          </button>
+        ) : null}
 
         <button
           type="button"
@@ -169,7 +174,7 @@ export function PoolCard({ pool }: Readonly<{ pool: PoolStatus }>) {
           {smartOpen ? "Hide SMART" : "SMART"}
         </button>
 
-        {confirmSpin ? (
+        {!isOwner ? null : confirmSpin ? (
           <>
             <button
               type="button"

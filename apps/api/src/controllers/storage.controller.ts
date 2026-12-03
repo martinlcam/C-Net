@@ -48,13 +48,14 @@ const ZPOOL_AUDIT: Record<ZpoolBody["action"], AuditAction> = {
 /*
  * Host-global ZFS / 12-bay storage view + actions for the proxbox node.
  * Read paths use the Proxmox REST API; live telemetry + action verbs go through
- * the cnet-bayd host agent over Redis (HMAC-signed). Gated to the allowlisted
- * superuser; destructive zpool ops additionally require the op password. See
+ * the cnet-bayd host agent over Redis (HMAC-signed). Any signed-in user may look;
+ * every action is gated to the allowlisted superuser, and destructive zpool ops
+ * additionally require the op password. See
  * docs/ZFS_BAY_GUI_PLAN.md.
  */
 @Route("proxmox/storage")
 @Tags("Storage")
-@Security("jwt", ["superuser"])
+@Security("jwt")
 export class StorageController extends Controller {
   private static getService(): ProxmoxService | null {
     const host = process.env.CNET_STORAGE_PVE_HOST
@@ -252,6 +253,7 @@ export class StorageController extends Controller {
   }
 
   /* POST /proxmox/storage/locate — blink (or clear) a bay's locate LED. */
+  @Security("jwt", ["superuser"])
   @Post("locate")
   @Response<StorageErrorResponse>(400, "Command failed")
   @Response<StorageErrorResponse>(503, "Agent unavailable")
@@ -269,6 +271,7 @@ export class StorageController extends Controller {
   }
 
   /* POST /proxmox/storage/spindown — spin a drive down (cold_tank/idle only). */
+  @Security("jwt", ["superuser"])
   @Post("spindown")
   @Response<StorageErrorResponse>(400, "Command failed")
   @Response<StorageErrorResponse>(503, "Agent unavailable")
@@ -286,6 +289,7 @@ export class StorageController extends Controller {
   }
 
   /* POST /proxmox/storage/zpool — zpool replace/offline/online/scrub. */
+  @Security("jwt", ["superuser"])
   @Post("zpool")
   @Response<StorageErrorResponse>(400, "Command failed")
   @Response<StorageErrorResponse>(403, "Password required/invalid")

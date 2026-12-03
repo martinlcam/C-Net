@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Lightbulb, Power, X } from "lucide-react"
 import { useState } from "react"
 import { caption } from "@/app/cnet/dashboard/_components/dash-page"
+import { useIsOwner } from "@/app/cnet/role-context"
 import { Spinner } from "@/components/Spinner"
 import { type ActionResult, storageAction } from "./storage-actions"
 import { btn, field } from "./ui"
@@ -47,6 +48,8 @@ export function DriveDetail({
   live?: BayLiveState
   onClose: () => void
 }>) {
+  // Everyone may look at a drive; only the owner gets the buttons that act on it.
+  const isOwner = useIsOwner()
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const queryClient = useQueryClient()
   const onDone = (r: ActionResult) => {
@@ -98,7 +101,7 @@ export function DriveDetail({
 
       <SmartStats bay={bay} />
 
-      {bay.occupied && !bay.offline ? (
+      {isOwner && bay.occupied && !bay.offline ? (
         <div className="mt-5 space-y-3">
           <div className="flex flex-wrap gap-2">
             {bay.ledCapable ? (

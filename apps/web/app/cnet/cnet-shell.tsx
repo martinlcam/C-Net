@@ -11,6 +11,7 @@ import { Button } from "@/stories/button/button"
 import { SNAP } from "./dashboard/_components/dash-page"
 import { CnetNav } from "./nav"
 import { QuotaBar } from "./quota-bar"
+import { RoleProvider } from "./role-context"
 
 type Props = {
   role?: string
@@ -178,7 +179,9 @@ export function CnetShell({ role, defaultCollapsed, children }: Readonly<Props>)
             </div>
           )}
         </aside>
-        <main className="min-w-0 flex-1 p-4 md:overflow-y-auto md:p-8">{children}</main>
+        <main className="min-w-0 flex-1 p-4 md:overflow-y-auto md:p-8">
+          <RoleProvider role={role}>{children}</RoleProvider>
+        </main>
       </div>
 
       <TransferStatus />

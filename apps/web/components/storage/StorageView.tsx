@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
 import { useState } from "react"
 import { ErrorNote, Loading } from "@/app/cnet/dashboard/_components/dash-page"
+import { useIsOwner } from "@/app/cnet/role-context"
 import { Backplane } from "./Backplane"
 import { DriveDetail } from "./DriveDetail"
 import { PoolCard } from "./PoolCard"
@@ -55,6 +56,7 @@ function ago(at: number): string {
 
 export function StorageView() {
   const [selected, setSelected] = useState<BayInfo | null>(null)
+  const isOwner = useIsOwner()
   const live = useBayLive()
 
   const baysQuery = useQuery({
@@ -81,6 +83,12 @@ export function StorageView() {
 
   return (
     <div className="space-y-3 pb-6">
+      {isOwner ? null : (
+        <p className="text-gc-faint text-sm">
+          View only. Scrubbing, spinning down and changing drives are left to the owner.
+        </p>
+      )}
+
       {problems.map(({ what, query }) => (
         <ErrorNote key={what}>
           Could not read {what}: {query.error instanceof Error ? query.error.message : "unknown"}

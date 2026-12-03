@@ -167,12 +167,13 @@ const AUDIT_ACTIONS = {
 } as const satisfies Record<ProxmoxGuestAction, string>
 
 /*
- * Guest inventory + power control for the proxbox node. Superuser-gated for the
- * same reason as the storage GUI: these verbs act on host-global infrastructure,
- * and the fallback credentials below are the host's own API token.
+ * Guest inventory + power control for the proxbox node. Reading is open to every
+ * signed-in user (the dashboard only shows things); the power verbs act on
+ * host-global infrastructure with the host's own API token, so only the superuser
+ * may call them.
  */
 @Route("proxmox")
-@Security("jwt", ["superuser"])
+@Security("jwt")
 export class ProxmoxController extends Controller {
   /*
    * Per-user credentials win when a row exists; otherwise fall back to the
@@ -352,6 +353,7 @@ export class ProxmoxController extends Controller {
   }
 
   /* POST /proxmox/vms/{vmid}/start */
+  @Security("jwt", ["superuser"])
   @Post("vms/{vmid}/start")
   @Response<ProxmoxErrorResponse>(404, "Config not found")
   @Response<ProxmoxErrorResponse>(500, "Server error")
@@ -363,6 +365,7 @@ export class ProxmoxController extends Controller {
   }
 
   /* POST /proxmox/vms/{vmid}/stop — hard power-off */
+  @Security("jwt", ["superuser"])
   @Post("vms/{vmid}/stop")
   @Response<ProxmoxErrorResponse>(404, "Config not found")
   @Response<ProxmoxErrorResponse>(500, "Server error")
@@ -374,6 +377,7 @@ export class ProxmoxController extends Controller {
   }
 
   /* POST /proxmox/vms/{vmid}/shutdown — graceful, guest may refuse */
+  @Security("jwt", ["superuser"])
   @Post("vms/{vmid}/shutdown")
   @Response<ProxmoxErrorResponse>(404, "Config not found")
   @Response<ProxmoxErrorResponse>(500, "Server error")
@@ -385,6 +389,7 @@ export class ProxmoxController extends Controller {
   }
 
   /* POST /proxmox/vms/{vmid}/restart */
+  @Security("jwt", ["superuser"])
   @Post("vms/{vmid}/restart")
   @Response<ProxmoxErrorResponse>(404, "Config not found")
   @Response<ProxmoxErrorResponse>(500, "Server error")
