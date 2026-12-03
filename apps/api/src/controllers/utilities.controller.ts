@@ -6,7 +6,15 @@ import { createInterface } from "node:readline"
 import type { Request as ExpressRequest } from "express"
 import { Body, Controller, Get, Path, Post, Request, Route, Security } from "tsoa"
 import { HttpError } from "../middleware/error.middleware"
-import { type CutoutStatus, cutoutStatus, MAX_PHOTO_BYTES, queueCutout } from "../utilities/cutouts"
+import {
+  type CutoutStatus,
+  cutoutStatus,
+  type FaceStatus,
+  faceStatus,
+  MAX_PHOTO_BYTES,
+  queueCutout,
+  queueFace,
+} from "../utilities/cutouts"
 import {
   addJob,
   allJobs,
@@ -209,6 +217,29 @@ export class UtilitiesController extends Controller {
     const actor = actorFrom(req)
     const status = await cutoutStatus(actor.id, id)
     if (!status) throw new HttpError(404, "No such cut-out")
+    return status
+  }
+
+  /** Low Poly Pets: queue a pet's photo (the raw image is the body) to find its eyes and nose. */
+  @Post("faces")
+  public async queueFace(@Request() req: ExpressRequest): Promise<{ id: string }> {
+    const actor = actorFrom(req)
+    const type = (req.headers["content-type"] ?? "").split(";")[0].trim()
+    if (!type.startsWith("image/"))
+      throw new HttpError(415, "Only pictures can be checked for a face")
+    const photo = await readPhoto(req, MAX_PHOTO_BYTES)
+    if (photo.length === 0) throw new HttpError(400, "The photo was empty")
+    const id = await queueFace(actor.id, type, photo)
+    this.setStatus(201)
+    return { id }
+  }
+
+  /** Where a face job is; the found points are handed over once, then deleted. */
+  @Get("faces/{id}")
+  public async getFace(@Request() req: ExpressRequest, @Path() id: string): Promise<FaceStatus> {
+    const actor = actorFrom(req)
+    const status = await faceStatus(actor.id, id)
+    if (!status) throw new HttpError(404, "No such face job")
     return status
   }
 }

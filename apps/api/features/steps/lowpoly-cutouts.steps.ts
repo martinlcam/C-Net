@@ -1,10 +1,7 @@
 import assert from "node:assert/strict"
-import { getLowpolyCutoutsQueue, getRedisConnectionOptions, QUEUE_NAMES } from "@cnet/core"
-import { db } from "@cnet/db"
-import { users } from "@cnet/db/schema"
+import { getLowpolyCutoutsQueue } from "@cnet/core"
 import { Given, Then, When } from "@cucumber/cucumber"
-import { Worker } from "bullmq"
-import jwt from "jsonwebtoken"
+import { becomeSomeoneElse, work } from "../support/lowpoly-queue"
 import { type InviteWorld, runtime } from "../support/world"
 
 type Created = { id: string }
@@ -44,26 +41,6 @@ async function status(world: InviteWorld, id: string): Promise<Status> {
   return res.body as Status
 }
 
-/** Act as the worker for one job: finish it with `run`, then stop. */
-async function work(run: () => Promise<{ png: string }>) {
-  const worker = new Worker(QUEUE_NAMES.LOWPOLY_CUTOUTS, run, {
-    connection: getRedisConnectionOptions(),
-  })
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("no cut-out job arrived")), 5000)
-      const done = () => {
-        clearTimeout(timer)
-        resolve()
-      }
-      worker.on("completed", done)
-      worker.on("failed", done)
-    })
-  } finally {
-    await worker.close()
-  }
-}
-
 Given("the cut-out queue is empty", async () => {
   await getLowpolyCutoutsQueue().obliterate({ force: true })
 })
@@ -96,16 +73,7 @@ When("the worker fails with {string}", async (why: string) => {
 
 When("someone else asks for my cut-out", async function (this: InviteWorld) {
   const id = lastId(this)
-  const email = "super@bdd.local"
-  const [row] = await db
-    .insert(users)
-    .values({ email, name: "BDD Super" })
-    .onConflictDoUpdate({ target: users.email, set: { name: "BDD Super" } })
-    .returning({ id: users.id })
-  const secret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? ""
-  this.token = jwt.sign({ id: row.id, sub: row.id, email, name: "BDD Super" }, secret, {
-    expiresIn: "1h",
-  })
+  await becomeSomeoneElse(this)
   await this.get(`/utilities/cutouts/${id}`)
 })
 
