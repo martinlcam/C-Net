@@ -5,7 +5,7 @@
 import { type Progress, sendToBox } from "./box"
 import type { Point } from "./core"
 import type { Pet } from "./engine"
-import { checkFace, type FacePoints, orderEyes, snapToDark } from "./face"
+import { type FacePoints, orderEyes, pickFace, snapToDark } from "./face"
 
 type FaceResult =
   | { found: false }
@@ -49,10 +49,15 @@ export async function findFace(pet: Pet, progress: Progress): Promise<FacePoints
   const pt = (p: number[]): Point => [p[0], p[1]]
   const gap = Math.hypot(face.rightEye[0] - face.leftEye[0], face.rightEye[1] - face.leftEye[1])
   const snap = (p: number[]) => snapToDark(pet.photo, pet.alphaEdit, pet.w, pet.h, pt(p), gap)
-  const points = orderEyes({
+  const model = orderEyes({
+    leftEye: pt(face.leftEye),
+    rightEye: pt(face.rightEye),
+    nose: pt(face.nose),
+  })
+  const nudged = orderEyes({
     leftEye: snap(face.leftEye),
     rightEye: snap(face.rightEye),
     nose: snap(face.nose),
   })
-  return checkFace(points, pet.alphaEdit, pet.w, pet.h, face.box[2]) ? null : points
+  return pickFace(model, nudged, pet.alphaEdit, pet.w, pet.h, face.box[2])
 }

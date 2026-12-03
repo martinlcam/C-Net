@@ -8,6 +8,7 @@ import {
   type FacePoints,
   faceOf,
   orderEyes,
+  pickFace,
   placeKit,
   snapToDark,
   withFace,
@@ -237,5 +238,26 @@ describe("faceOf", () => {
     expect(await faceOf(pet, find)).toEqual(points)
     expect(asked).toBe(1)
     expect(pet.face).toEqual(points)
+  })
+})
+
+describe("pickFace", () => {
+  const { alpha } = flat(500, 500, 200)
+  const nudgedWell: FacePoints = { leftEye: [202, 198], rightEye: [298, 202], nose: [251, 268] }
+  // the nudge pulled one eye inward and the nose sideways, onto shadows
+  const nudgedBadly: FacePoints = { leftEye: [240, 190], rightEye: [298, 202], nose: [330, 270] }
+
+  it("uses the nudged points when they pass the checks", () => {
+    expect(pickFace(face, nudgedWell, alpha, 500, 500, 290)).toEqual(nudgedWell)
+  })
+
+  it("falls back to the model's points when the nudge breaks the face", () => {
+    expect(checkFace(nudgedBadly, alpha, 500, 500, 290)).not.toBeNull()
+    expect(pickFace(face, nudgedBadly, alpha, 500, 500, 290)).toEqual(face)
+  })
+
+  it("gives no face when neither set passes", () => {
+    const sideOn: FacePoints = { leftEye: [200, 200], rightEye: [230, 200], nose: [215, 230] }
+    expect(pickFace(sideOn, sideOn, alpha, 500, 500, 290)).toBeNull()
   })
 })

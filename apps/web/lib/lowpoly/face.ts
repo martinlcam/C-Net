@@ -207,3 +207,20 @@ export async function faceOf(
   if (found) pet.face = found
   return found
 }
+
+/**
+ * The face to paint: the points nudged onto dark spots if they pass the checks, or else the
+ * model's own points if those pass. A nudge onto a shadow can break a good face; it should
+ * only ever help. Null when neither passes.
+ */
+export function pickFace(
+  model: FacePoints,
+  nudged: FacePoints,
+  alpha: Uint8Array,
+  w: number,
+  h: number,
+  faceWidth?: number
+): FacePoints | null {
+  for (const p of [nudged, model]) if (!checkFace(p, alpha, w, h, faceWidth)) return p
+  return null
+}
