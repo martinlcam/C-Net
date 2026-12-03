@@ -154,7 +154,8 @@ export function Board({ pets, selected, background, ...actions }: Readonly<Props
     return () => ro.disconnect()
   }, [])
 
-  let height = 520
+  // phones get a board that hugs its stickers; wide screens keep room to spread out
+  let height = width < 760 ? 0 : 520
   let right = 0
   for (const p of pets) {
     height = Math.max(height, p.pos[1] + p.size + 40)
@@ -173,7 +174,7 @@ export function Board({ pets, selected, background, ...actions }: Readonly<Props
         className="relative origin-top-left"
         style={{
           height: height * scale,
-          minHeight: width < 760 ? 360 : 520,
+          minHeight: width < 760 ? 240 : 520,
         }}
       >
         <div

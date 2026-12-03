@@ -53,8 +53,8 @@ type Props = {
 
 const MODES = [
   { id: "edit" as const, label: "Edit", icon: Pencil },
-  { id: "cut" as const, label: "Fix cut-out", icon: Scissors },
-  { id: "sticker" as const, label: "Sticker preview", icon: Sticker },
+  { id: "cut" as const, label: "Cut-out", icon: Scissors },
+  { id: "sticker" as const, label: "Sticker", icon: Sticker },
 ]
 
 export function Stage({
@@ -95,8 +95,12 @@ export function Stage({
     const sr = stage.getBoundingClientRect()
     if (!sr.width) return
     const { zoom, panX, panY } = view.current
+    // the picture sits below the toolbar, which grows to two or three rows on a phone
+    const bar = stage.querySelector<HTMLElement>("[data-toolbar]")
+    const top = bar ? bar.offsetTop + bar.offsetHeight + 8 : 60
+    const room = sr.height - top - 12
     const boxW = (split ? sr.width / 2 : sr.width) * 0.9 * zoom
-    const boxH = (sr.height - 110) * zoom
+    const boxH = room * zoom
     setZoomed(zoom > 1.01)
     const place = (cv: HTMLCanvasElement, cx: number) => {
       if (!cv.width || !cv.height) return
@@ -107,7 +111,7 @@ export function Stage({
         width: `${w}px`,
         height: `${h}px`,
         left: `${cx + panX - w / 2}px`,
-        top: `${sr.height / 2 + 24 + panY - h / 2}px`,
+        top: `${top + room / 2 + panY - h / 2}px`,
       })
     }
     place(big, split ? sr.width * 0.25 : sr.width / 2)
@@ -361,7 +365,7 @@ export function Stage({
         panning.current = null
       }}
       style={{ background }}
-      className="relative h-[min(62vh,640px)] overflow-hidden rounded-lg transition-colors duration-200 ease-snap max-md:h-[min(56vh,460px)]"
+      className="relative h-[min(62vh,640px)] overflow-hidden rounded-lg transition-colors duration-200 ease-snap max-md:h-[min(66vh,540px)]"
     >
       <canvas
         ref={bigRef}
@@ -402,9 +406,19 @@ export function Stage({
       )}
 
       <div data-toolbar className="absolute inset-x-3 top-3 flex flex-wrap items-start gap-2">
+        {/* on phones the modes take a row of their own, above the smaller buttons */}
+        <Segmented
+          label="Preview mode"
+          options={MODES}
+          value={mode}
+          onChange={onMode}
+          className="order-last max-md:order-first max-md:w-full [&>button]:max-md:flex-1"
+        />
         <button type="button" onClick={onHide} className={btn}>
           <EyeOff className="size-4" aria-hidden="true" />
-          Hide preview
+          <span>
+            Hide<span className="max-sm:hidden"> preview</span>
+          </span>
         </button>
         <div className="flex gap-1 rounded-lg bg-gc-paper p-1">
           {(
@@ -445,7 +459,6 @@ export function Stage({
               Photo
             </button>
           )}
-          <Segmented label="Preview mode" options={MODES} value={mode} onChange={onMode} />
           {mode === "sticker" && (
             <button
               type="button"
@@ -459,7 +472,7 @@ export function Stage({
           )}
         </div>
         {mode === "cut" && (
-          <div className="flex w-full flex-wrap items-center gap-3">
+          <div className="order-last flex w-full flex-wrap items-center gap-3">
             <Segmented
               label="Cut-out brush"
               options={[
@@ -481,7 +494,7 @@ export function Stage({
               />
             </label>
             <IconButton icon={Undo2} label="Undo" onClick={onUndoCut} />
-            <span className="rounded-lg bg-gc-paper/80 px-2 py-1 text-gc-faint text-xs">
+            <span className="rounded-lg bg-gc-paper/80 px-2 py-1 text-gc-faint text-xs max-md:hidden">
               Paint over the photo. Purple areas are cut away.
             </span>
           </div>

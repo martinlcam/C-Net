@@ -841,37 +841,46 @@ export function Studio() {
 
   return (
     <Tooltip.Provider delayDuration={300}>
-      <div className="grid items-start gap-3 pb-6 xl:grid-cols-[17rem_minmax(0,1fr)_18rem]">
-        <div className="space-y-3">
-          <AddPhotos onFiles={addFiles} dragging={dragging} />
-          <PetList
-            pets={pets.current}
-            selected={selected}
-            rev={rev}
-            onSelect={(p, add) => select(p, add)}
-            onDedupe={dedupe}
-          />
-          <VersionList
-            versions={versions}
-            canSave={canEdit && !!store.current}
-            saving={savingVersion}
-            onSave={saveVersion}
-            onExport={exportVersions}
-            onOpen={openVersion}
-            onDelete={deleteVersion}
-          />
-          <SaveLine
-            loading={loading}
-            save={save}
-            lock={lock}
-            vaultError={vaultError}
-            status={status}
-            onTakeOver={() => takeLock(true)}
-          />
+      <div className="grid grid-cols-1 items-start gap-3 pb-6 xl:grid-cols-[17rem_minmax(0,1fr)_18rem]">
+        {/* on phones the columns come apart: the preview first, the lists last */}
+        <div className="space-y-3 max-xl:contents">
+          <div className="max-xl:order-1">
+            <AddPhotos onFiles={addFiles} dragging={dragging} />
+          </div>
+          <div className="max-xl:order-5">
+            <PetList
+              pets={pets.current}
+              selected={selected}
+              rev={rev}
+              onSelect={(p, add) => select(p, add)}
+              onDedupe={dedupe}
+            />
+          </div>
+          <div className="max-xl:order-6">
+            <VersionList
+              versions={versions}
+              canSave={canEdit && !!store.current}
+              saving={savingVersion}
+              onSave={saveVersion}
+              onExport={exportVersions}
+              onOpen={openVersion}
+              onDelete={deleteVersion}
+            />
+          </div>
+          <div className="max-xl:order-2">
+            <SaveLine
+              loading={loading}
+              save={save}
+              lock={lock}
+              vaultError={vaultError}
+              status={status}
+              onTakeOver={() => takeLock(true)}
+            />
+          </div>
         </div>
 
         <div
-          className="min-w-0 space-y-3"
+          className="min-w-0 space-y-3 max-xl:order-3"
           ref={(el) => {
             if (el) boardWidth.current = el.clientWidth
           }}
@@ -916,7 +925,7 @@ export function Studio() {
           />
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-3 max-xl:order-4">
           <Section title="Shape">
             {SHAPE.map((s) => (
               <SliderRow

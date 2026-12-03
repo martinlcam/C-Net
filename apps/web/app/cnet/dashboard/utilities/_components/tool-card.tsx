@@ -82,6 +82,7 @@ type SegmentedProps<T extends string> = {
   options: { id: T; label: string; icon?: LucideIcon }[]
   value: T
   onChange: (id: T) => void
+  className?: string
 }
 
 /** A small either-or switch; the thumb slides to the chosen option. */
@@ -90,10 +91,11 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  className = "",
 }: Readonly<SegmentedProps<T>>) {
   const group = useId()
   return (
-    <fieldset className="inline-flex rounded-lg bg-gc-paper p-1">
+    <fieldset className={`inline-flex rounded-lg bg-gc-paper p-1 ${className}`}>
       <legend className="sr-only">{label}</legend>
       {options.map(({ id, label: text, icon: Icon }) => {
         const active = id === value
