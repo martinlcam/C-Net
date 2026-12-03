@@ -2,20 +2,11 @@
 // converted to JPEG here in the browser. Anything that isn't already see-through goes to the
 // box, where a worker removes the background (IMG.LY's model) and the page collects the result.
 
+import { type Progress, sendToBox } from "./box"
 import { alphaShare } from "./engine"
 
-type Progress = (message: string) => void
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
 /** Longest side sent to the box: plenty for a 560px working image, quick to upload. */
 const SEND_SIZE = 2048
-const POLL_MS = 1000
-
-type CutoutStatus =
-  | { state: "waiting"; ahead: number }
-  | { state: "working" }
-  | { state: "done"; png: string }
-  | { state: "failed"; error: string }
 
 function isHeic(file: File): boolean {
   return /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name)
@@ -61,42 +52,17 @@ async function forSending(photo: ImageBitmap): Promise<Blob> {
   )
 }
 
-async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, { credentials: "include", ...init })
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({ message: res.statusText }))
-    throw new Error(body.message || `The server said ${res.status}`)
-  }
-  return res.json() as Promise<T>
-}
-
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
 /** Send the photo to the box and wait for its cut-out. */
 async function removeOnServer(photo: ImageBitmap, progress: Progress): Promise<ImageBitmap> {
   progress("Sending the photo…")
-  const body = await forSending(photo)
-  const { id } = await api<{ id: string }>("/utilities/cutouts", {
-    method: "POST",
-    headers: { "Content-Type": "image/jpeg" },
-    body,
-  })
-  for (;;) {
-    const s = await api<CutoutStatus>(`/utilities/cutouts/${id}`)
-    if (s.state === "done") {
-      const bytes = Uint8Array.from(atob(s.png), (ch) => ch.charCodeAt(0))
-      return createImageBitmap(new Blob([bytes], { type: "image/png" }))
-    }
-    if (s.state === "failed") throw new Error(s.error)
-    progress(
-      s.state === "working"
-        ? "Removing background…"
-        : s.ahead > 0
-          ? `Waiting for the server: ${s.ahead} photo${s.ahead === 1 ? "" : "s"} ahead`
-          : "Waiting for the server…"
-    )
-    await wait(POLL_MS)
-  }
+  const { png } = await sendToBox<{ png: string }>(
+    "/utilities/cutouts",
+    await forSending(photo),
+    progress,
+    "Removing background…"
+  )
+  const bytes = Uint8Array.from(atob(png), (ch) => ch.charCodeAt(0))
+  return createImageBitmap(new Blob([bytes], { type: "image/png" }))
 }
 
 /** The photo as dropped, and the same photo with its background removed. */

@@ -32,6 +32,9 @@ import {
   trimmed,
   withBackground,
 } from "@/lib/lowpoly/engine"
+import { darkFurHighlights, type FaceStyle, placeKit, withFace } from "@/lib/lowpoly/face"
+import { FACE_KITS } from "@/lib/lowpoly/face-kit"
+import { findFace } from "@/lib/lowpoly/find-face"
 import {
   APP,
   type BoardSpot,
@@ -42,6 +45,7 @@ import {
   parsePresets,
   petFileName,
   type SavedPet,
+  type Stroke,
   versionFileName,
 } from "@/lib/lowpoly/saved"
 import { PetStore, readBoard, readPet, type SaveState } from "@/lib/lowpoly/vault-store"
@@ -49,6 +53,7 @@ import type { VaultFile } from "@/lib/vault-api"
 import { ErrorNote } from "../../../_components/dash-page"
 import { Board, freeSpot } from "./board"
 import { IconButton, Note, Section, SliderRow, type Swatch, Swatches, ToolButton } from "./controls"
+import { FaceRow } from "./face-row"
 import { AddPhotos, PetList, type VersionEntry, VersionList } from "./lists"
 import { type Mode, Stage, type Tool } from "./stage"
 import { btn, btnSoft } from "./styles"
@@ -180,6 +185,7 @@ export function Studio() {
   const [bgExport, setBgExport] = useState(false)
   const [stageHidden, setStageHidden] = useState(false)
   const [status, setStatus] = useState("")
+  const [findingFace, setFindingFace] = useState(false)
   const [dragging, setDragging] = useState(false)
 
   const [loading, setLoading] = useState(true)
@@ -489,6 +495,45 @@ export function Studio() {
 
   // ---------- adding photos ----------
 
+  /**
+   * Paint one of her face styles on a pet (finding its face first if that hasn't been done), or
+   * take the face off with null. Only face strokes change; one undo takes the change back.
+   */
+  const paintFace = useCallback(
+    async (pet: Pet, style: FaceStyle | null) => {
+      if (!pet.ready) return
+      setFindingFace(true)
+      try {
+        let face: Stroke[] = []
+        if (style) {
+          if (pet.face === undefined) pet.face = await findFace(pet, setStatus)
+          if (!pet.face) {
+            markDirty(pet)
+            setStatus("Couldn't find a face. Paint one in the Paint section.")
+            return
+          }
+          const kit = FACE_KITS.find((k) => k.style === style) ?? FACE_KITS[0]
+          face = [
+            ...placeKit(kit, pet.face),
+            ...darkFurHighlights(pet.photo, pet.w, pet.h, pet.face, style),
+          ]
+        }
+        const before = pet.strokes
+        pet.strokes = withFace(before, face)
+        pet.paintUndo.push({ before, after: pet.strokes.length })
+        render(pet)
+        markDirty(pet)
+        setStatus(style ? "Painted a face" : "Took the face off")
+      } catch (err) {
+        setStatus(`Couldn't find a face: ${errText(err)}`)
+      } finally {
+        setFindingFace(false)
+        bump()
+      }
+    },
+    [bump, markDirty]
+  )
+
   const work = useRef(Promise.resolve())
   const boardWidth = useRef(900)
 
@@ -512,6 +557,8 @@ export function Studio() {
             markDirty(pet)
             markBoard()
             setStatus("")
+            // a new pet gets her Fluffy face; finding it never fails the pet itself
+            if (pet.strokes.length === 0) await paintFace(pet, "fluffy")
           } catch (err) {
             pet.error = errText(err)
             setStatus(`Couldn't cut out ${pet.name}: ${pet.error}`)
@@ -520,7 +567,7 @@ export function Studio() {
         })
       }
     },
-    [bump, markBoard, markDirty, select, find]
+    [bump, markBoard, markDirty, select, find, paintFace]
   )
   const primaryRef = useRef(primary)
   primaryRef.current = primary
@@ -613,8 +660,14 @@ export function Studio() {
   }
   const undoPaint = () => {
     const pet = find(primary)
-    if (!pet || pet.strokes.length === 0) return
-    pet.strokes.pop()
+    if (!pet) return
+    // a face change comes back as one step, once the strokes painted after it are undone
+    const face = pet.paintUndo.at(-1)
+    if (face && face.after === pet.strokes.length) {
+      pet.strokes = face.before
+      pet.paintUndo.pop()
+    } else if (pet.strokes.length > 0) pet.strokes.pop()
+    else return
     render(pet)
     markDirty(pet)
     bump()
@@ -947,6 +1000,14 @@ export function Studio() {
             ))}
           </Section>
           <Section title="Paint">
+            <FaceRow
+              value={sel?.strokes.find((s) => s.face)?.face ?? null}
+              busy={findingFace}
+              disabled={!canEdit}
+              onPick={(style) => {
+                if (sel) void paintFace(sel, style)
+              }}
+            />
             <div className="flex flex-wrap gap-2">
               <ToolButton
                 icon={Brush}
@@ -972,7 +1033,7 @@ export function Studio() {
                 icon={Undo2}
                 label="Undo (Ctrl+Z)"
                 onClick={undoPaint}
-                disabled={!sel || sel.strokes.length === 0}
+                disabled={!sel || (sel.strokes.length === 0 && sel.paintUndo.length === 0)}
               />
               <IconButton
                 icon={Trash2}

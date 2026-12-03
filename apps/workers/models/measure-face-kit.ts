@@ -132,6 +132,27 @@ for (const { style, label, sample } of STYLES) {
   const half = gap * 1.4
   const x0 = Math.max(0, M[0] - half)
   const y0 = Math.max(0, M[1] - half)
+  const box = [x0, y0, Math.min(v.w, M[0] + half) - x0, Math.min(v.h, M[1] + half) - y0].map(
+    Math.round
+  )
+
+  // her finished face, cut from the small picture of her sample, for the style's button
+  if (!v.thumb) throw new Error(`${sample} has no picture`)
+  const small = fromDataUrl(v.thumb)
+  const { width: tw = 0, height: th = 0 } = await sharp(small).metadata()
+  const s = tw / v.w
+  const left = Math.max(0, Math.round(box[0] * s))
+  const top = Math.max(0, Math.round(box[1] * s))
+  const crop = await sharp(small)
+    .extract({
+      left,
+      top,
+      width: Math.min(tw - left, Math.round(box[2] * s)),
+      height: Math.min(th - top, Math.round(box[3] * s)),
+    })
+    .png()
+    .toBuffer()
+
   kits.push({
     style,
     label,
@@ -145,10 +166,10 @@ for (const { style, label, sample } of STYLES) {
       }
     }),
     thumb: {
-      sample,
-      box: [x0, y0, Math.min(v.w, M[0] + half) - x0, Math.min(v.h, M[1] + half) - y0].map(
-        Math.round
-      ),
+      // her real name for the sample, which the studio matches exactly
+      sample: v.name,
+      box,
+      picture: `data:image/png;base64,${crop.toString("base64")}`,
     },
     // her own anchors, so the tests can check the style re-creates her face
     anchors: { leftEye: L.map(round), rightEye: R.map(round), nose: N.map(round) },

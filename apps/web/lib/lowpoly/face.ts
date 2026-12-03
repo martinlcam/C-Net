@@ -18,8 +18,11 @@ export type FaceKit = {
   style: FaceStyle
   label: string
   strokes: KitStroke[]
-  /** Which sample the style came from, and the square around its face, for the button. */
-  thumb: { sample: string; box: [number, number, number, number] }
+  /**
+   * Which sample the style came from, the square around its face in sample pixels, and that
+   * square cut from her finished sample as a small PNG, for the style's button.
+   */
+  thumb: { sample: string; box: [number, number, number, number]; picture: string }
 }
 
 const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]]

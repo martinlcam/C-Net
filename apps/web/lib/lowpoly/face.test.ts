@@ -103,7 +103,7 @@ describe("placeKit", () => {
         color: "#2a1a14",
       },
     ],
-    thumb: { sample: "x", box: [0, 0, 1, 1] },
+    thumb: { sample: "x", box: [0, 0, 1, 1], picture: "" },
   }
 
   it("maps the kit's anchors onto the found points", () => {
@@ -156,7 +156,8 @@ describe("FACE_KITS", () => {
   ) as { versions: { name: string; strokes: Stroke[] }[] }
   const sampleFor = (name: string) => {
     // macOS puts a narrow no-break space before "PM" in screenshot names
-    const v = presets.versions.find((x) => x.name.replace(/\s/g, " ") === name)
+    const plain = (s: string) => s.replace(/\s/g, " ")
+    const v = presets.versions.find((x) => plain(x.name) === plain(name))
     if (!v) throw new Error(`no sample called ${name}`)
     return v
   }
@@ -185,6 +186,11 @@ describe("FACE_KITS", () => {
         next++
       }
     }
+  })
+
+  it("each face kit carries its own picture of her face, for its button", () => {
+    // the buttons can't rely on her samples being loaded: they only load on a first visit
+    for (const kit of FACE_KITS) expect(kit.thumb.picture).toStartWith("data:image/png;base64,")
   })
 
   it("the fluffy kit has no paw or erase strokes", () => {

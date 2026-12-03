@@ -16,7 +16,7 @@ import {
   softColourImage,
   traceContour,
 } from "./core"
-import { DEFAULTS, newId, type Params, type SavedPet, type Stroke } from "./saved"
+import { DEFAULTS, type FacePoints, newId, type Params, type SavedPet, type Stroke } from "./saved"
 
 /** Analysis size: the longest side of the working image. */
 export const WORK = 560
@@ -65,6 +65,10 @@ export type Pet = {
   fileId?: string
   /** A bundled sample that hasn't been changed (and so not saved) yet. */
   sample?: boolean
+  /** The face found on the photo: undefined until looked for, null when none was found. */
+  face?: FacePoints | null
+  /** Face changes this session, so one undo takes back a whole face (see undoPaint). */
+  paintUndo: { before: Stroke[]; after: number }[]
 }
 
 const empty = () => ({
@@ -73,6 +77,7 @@ const empty = () => ({
   photo: new Uint8ClampedArray(0),
   alphaEdit: new Uint8Array(0),
   cutUndo: [] as Uint8Array[],
+  paintUndo: [] as Pet["paintUndo"],
   rgba: new Uint8ClampedArray(0),
   mask: new Uint8Array(0),
   contour: [] as Point[],
@@ -909,6 +914,7 @@ export function toSaved(pet: Pet, extra: Partial<SavedPet> = {}): SavedPet {
     pos: pet.pos,
     size: pet.size,
     z: pet.z,
+    face: pet.face,
     ...extra,
   }
 }
@@ -936,6 +942,7 @@ export async function fromSaved(saved: SavedPet, id = saved.petId ?? saved.id): 
     h: saved.h,
     photo: new Uint8ClampedArray(photo),
     alphaEdit,
+    face: saved.face,
     cache: {},
     canvas: document.createElement("canvas"),
     rev: 0,
@@ -956,7 +963,9 @@ export async function restoreInto(pet: Pet, saved: SavedPet): Promise<void> {
     h: fresh.h,
     photo: fresh.photo,
     alphaEdit: fresh.alphaEdit,
+    face: fresh.face,
     cutUndo: [],
+    paintUndo: [],
     rgba: fresh.rgba,
     mask: fresh.mask,
     contour: fresh.contour,
