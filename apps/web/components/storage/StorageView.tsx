@@ -83,11 +83,7 @@ export function StorageView() {
 
   return (
     <div className="space-y-3 pb-6">
-      {isOwner ? null : (
-        <p className="text-gc-faint text-sm">
-          View only. Scrubbing, spinning down and changing drives are left to the owner.
-        </p>
-      )}
+      {isOwner ? null : <p className="text-gc-faint text-sm">View only</p>}
 
       {problems.map(({ what, query }) => (
         <ErrorNote key={what}>
