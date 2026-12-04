@@ -38,7 +38,7 @@ function NavLink({
     >
       <Button
         variant="ghost"
-        className={`w-full gap-2 ${collapsed ? "justify-center px-0" : "justify-start"} ${nested && !collapsed ? "pl-9" : ""} ${active ? "bg-gc-surface" : ""}`}
+        className={`w-full gap-2 ${collapsed ? "justify-center px-0" : "justify-start"} ${nested && !collapsed ? "pl-10" : ""} ${active ? "bg-gc-surface" : ""}`}
       >
         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
         {collapsed ? null : label}
