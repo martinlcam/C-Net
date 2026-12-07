@@ -20,6 +20,8 @@ export function signInErrorMessage(code: string | null | undefined): string | nu
     case "Callback":
     case "OAuthAccountNotLinked":
       return "Google didn't finish signing you in. Try again."
+    case "HumanCheck":
+      return "The human check didn't pass. Wait for the tick, then try again."
     case "Verification":
       return "That sign-in link has expired. Start again."
     default:

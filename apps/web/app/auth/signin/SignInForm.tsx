@@ -8,11 +8,15 @@ import { signIn } from "next-auth/react"
 import { type FormEvent, useRef, useState } from "react"
 import { AsciiBlob } from "@/components/AsciiBlob"
 import { Spinner } from "@/components/Spinner"
+import { TurnstileBox } from "@/components/TurnstileBox"
+import { TURNSTILE_FIELD } from "@/lib/turnstile"
 
 type Props = {
   callbackUrl: string
   /** Why the visitor was sent here (a failed or required sign-in), in plain words. */
   reason: string | null
+  /** The Turnstile widget's site key; null where the human check is switched off. */
+  turnstileSiteKey: string | null
 }
 
 type Point = { x: number; y: number }
@@ -31,12 +35,13 @@ function caretOf(input: HTMLInputElement): Point {
  * The fields are Radix's Form and its password field with a show/hide toggle,
  * which keeps the caret and focus in place when the toggle is pressed.
  */
-export function SignInForm({ callbackUrl, reason }: Readonly<Props>) {
+export function SignInForm({ callbackUrl, reason, turnstileSiteKey }: Readonly<Props>) {
   const [show, setShow] = useState(false)
   const [inPassword, setInPassword] = useState(false)
   const [lookAt, setLookAt] = useState<Point | null>(null)
   const [leaving, setLeaving] = useState(false)
   const [notice, setNotice] = useState<string | null>(reason)
+  const [humanToken, setHumanToken] = useState<string | null>(null)
   const password = useRef<HTMLInputElement>(null)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -117,15 +122,20 @@ export function SignInForm({ callbackUrl, reason }: Readonly<Props>) {
         <span className="h-px flex-1 bg-gc-surface-hover" />
       </div>
 
+      {turnstileSiteKey && (
+        <TurnstileBox siteKey={turnstileSiteKey} onToken={setHumanToken} className="mt-2" />
+      )}
+
       <button
         type="button"
-        disabled={leaving}
+        disabled={leaving || (turnstileSiteKey !== null && !humanToken)}
         onClick={() => {
           // the page stays up until Google answers, so say something is happening
           setLeaving(true)
-          signIn("google", { callbackUrl }).catch(() => setLeaving(false))
+          const human = humanToken ? { [TURNSTILE_FIELD]: humanToken } : {}
+          signIn("google", { callbackUrl, ...human }).catch(() => setLeaving(false))
         }}
-        className="mt-2 flex h-14 w-full items-center justify-center gap-3 rounded-lg border border-gc-surface-hover bg-gc-paper/70 text-lg text-gc-ink shadow-[0_1px_2px_rgb(0_0_0/0.05)] outline-none transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-ink focus-visible:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-surface-hover)]"
+        className="mt-2 flex h-14 w-full items-center justify-center gap-3 rounded-lg border border-gc-surface-hover bg-gc-paper/70 text-lg text-gc-ink shadow-[0_1px_2px_rgb(0_0_0/0.05)] outline-none transition-[border-color,box-shadow,opacity] duration-150 ease-snap hover:border-gc-ink focus-visible:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-surface-hover)] disabled:opacity-60 disabled:hover:border-gc-surface-hover"
       >
         <svg className="size-5" viewBox="0 0 24 24" aria-hidden="true">
           <path

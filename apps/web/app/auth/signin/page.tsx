@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
 import { safeCallbackUrl, signInErrorMessage } from "@/lib/auth-messages"
+import { RAW_MODE } from "@/lib/raw-mode"
+import { turnstileKeys } from "@/lib/turnstile"
 import { SignInForm } from "./SignInForm"
 
 export const metadata: Metadata = {
@@ -28,6 +30,7 @@ export default async function SignInPage({ searchParams }: Readonly<Props>) {
       <SignInForm
         callbackUrl={safeCallbackUrl(first(callbackUrl))}
         reason={signInErrorMessage(first(error))}
+        turnstileSiteKey={RAW_MODE ? null : (turnstileKeys()?.siteKey ?? null)}
       />
     </main>
   )
