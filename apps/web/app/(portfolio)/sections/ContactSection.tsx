@@ -8,7 +8,7 @@ import { Spinner } from "@/components/Spinner"
 import { cell, Reveal, Sheet, SheetTitle, Swap } from "../components/Sheet"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
-const EMAIL = "martin@futurity.work"
+const EMAIL = "me@martin.cam"
 const NAME_MAX = 100
 const MESSAGE_MAX = 5000
 

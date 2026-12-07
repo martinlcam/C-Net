@@ -105,8 +105,8 @@ const navItems: NavItem[] = [
       },
       {
         label: "Email",
-        note: "martin@futurity.work",
-        href: "mailto:martin@futurity.work",
+        note: "me@martin.cam",
+        href: "mailto:me@martin.cam",
         icon: Mail,
       },
     ],
