@@ -87,7 +87,7 @@ const BRANDS: { match: (name: string) => boolean; brand: GuestBrand }[] = [
     brand: {
       role: "martin.cam",
       accent: "#a53fcb",
-      wash: "linear-gradient(100deg, transparent 35%, rgb(2 255 113 / 0.1) 60%, rgb(112 218 237 / 0.14) 80%, rgb(231 159 255 / 0.2))",
+      wash: "linear-gradient(100deg, transparent 35%, rgb(2 255 113 / 0.07) 60%, rgb(112 218 237 / 0.09) 80%, rgb(231 159 255 / 0.13))",
       mark: (
         <Tile className="bg-gc-page">
           <Picture src="/images/bugcat%20sleep.svg" className="h-7 w-7 object-contain" />

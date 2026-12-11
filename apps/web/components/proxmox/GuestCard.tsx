@@ -12,7 +12,7 @@ import { Sparkline } from "./Sparkline"
 
 /** A soft tint of the card's accent, gathering toward the side the backdrop sits on. */
 const WASH =
-  "linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--brand) 11%, transparent))"
+  "linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--brand) 7%, transparent))"
 
 /** One container or VM: who it is, whether it is up, and everything it is using right now. */
 export function GuestCard({
@@ -64,7 +64,7 @@ export function GuestCard({
       {brand.backdrop ? (
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-0 flex translate-x-[12%] select-none items-center opacity-[0.09]"
+          className="pointer-events-none absolute inset-y-0 right-0 flex translate-x-[12%] select-none items-center opacity-[0.055] [mask-image:linear-gradient(to_right,transparent,black_60%)]"
         >
           {brand.backdrop}
         </span>
@@ -72,8 +72,8 @@ export function GuestCard({
       <header className="relative flex items-center gap-3 px-5 pt-4">
         {brand.mark}
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold text-gc-ink leading-tight">{name}</h3>
-          <p className="truncate text-gc-faint text-xs">
+          <h3 className="truncate font-semibold text-gc-ink text-lg leading-tight">{name}</h3>
+          <p className="truncate text-[13px] text-gc-ink-soft">
             {brand.role || (guest.type === "qemu" ? "Virtual machine" : "Container")}
           </p>
         </div>
@@ -99,7 +99,7 @@ export function GuestCard({
             </span>
             {running ? `up ${uptime(up)}` : status}
           </p>
-          <p className="text-gc-faint text-xs tabular-nums">
+          <p className="text-[13px] text-gc-ink-soft tabular-nums">
             {guest.type === "qemu" ? "VM" : "CT"} {guest.vmid}
           </p>
         </div>
@@ -147,7 +147,7 @@ export function GuestCard({
         </div>
       </div>
 
-      <dl className="relative mt-3.5 flex flex-wrap gap-x-8 gap-y-1.5 border-gc-surface-hover border-t px-5 pt-2.5 pb-4 text-xs">
+      <dl className="relative mt-3.5 flex flex-wrap gap-x-8 gap-y-1.5 border-gc-surface-hover border-t px-5 pt-2.5 pb-4 text-[13px]">
         <Fact k="Address" v={guest.ips.length > 0 ? guest.ips.join(", ") : "—"} />
         <Fact
           k="Traffic since boot"
@@ -171,9 +171,9 @@ export function GuestCard({
 function Meter({ label, value, text }: Readonly<{ label: string; value: number; text: string }>) {
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="text-gc-ink-soft">{label}</span>
-        <span className="truncate text-gc-faint tabular-nums">{text}</span>
+      <div className="flex items-baseline justify-between gap-2 text-[13px]">
+        <span className="font-medium text-gc-ink">{label}</span>
+        <span className="truncate text-gc-ink-soft tabular-nums">{text}</span>
       </div>
       <Bar value={value} tone={usageTone(value)} />
     </div>
@@ -198,8 +198,8 @@ function Trace({
 }>) {
   return (
     <div className="min-w-0">
-      <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="text-gc-ink-soft">{label}</span>
+      <div className="flex items-baseline justify-between gap-2 text-[13px]">
+        <span className="font-medium text-gc-ink">{label}</span>
         <span className="text-gc-ink tabular-nums">{text}</span>
       </div>
       <Sparkline
@@ -211,7 +211,7 @@ function Trace({
         secondaryClassName="stroke-gc-bevel-light"
         label={srLabel}
       />
-      <p className="truncate text-[11px] text-gc-faint tabular-nums">{detail}</p>
+      <p className="truncate text-gc-ink-soft text-xs tabular-nums">{detail}</p>
     </div>
   )
 }
@@ -219,8 +219,8 @@ function Trace({
 function Fact({ k, v }: Readonly<{ k: string; v: string }>) {
   return (
     <div className="min-w-0">
-      <dt className="text-gc-faint">{k}</dt>
-      <dd className="text-gc-ink-soft tabular-nums">{v}</dd>
+      <dt className="text-gc-ink-soft">{k}</dt>
+      <dd className="text-gc-ink tabular-nums">{v}</dd>
     </div>
   )
 }
