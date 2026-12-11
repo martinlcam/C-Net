@@ -19,8 +19,6 @@ export type GuestBrand = {
   backdrop?: React.ReactNode
   /** How strongly the backdrop shows, for artwork that should read as a picture. */
   backdropOpacity?: number
-  /** The ground of the service's own interface, when that is dark: the card turns over to match. */
-  dark?: string
   /** The typeface and weight of the guest's name, when the service has one of its own. */
   nameClass?: string
 }
@@ -73,8 +71,7 @@ function jellyfin(size: number, id: string) {
 }
 
 const DOKU = {
-  accent: "#a57fd3",
-  dark: "#1e1e1e",
+  accent: "#7e49b3",
   nameClass: "font-mono font-semibold",
   mark: (
     <Tile className="bg-[#141414] font-semibold text-[#a57fd3] text-[13px] tracking-tight">
@@ -82,7 +79,7 @@ const DOKU = {
     </Tile>
   ),
   backdrop: (
-    <span className="block font-semibold text-[#a57fd3] text-[150px] leading-none tracking-tighter">
+    <span className="block font-semibold text-[#7e49b3] text-[150px] leading-none tracking-tighter">
       道具
     </span>
   ),
@@ -107,7 +104,6 @@ const BRANDS: { match: (name: string) => boolean; brand: GuestBrand }[] = [
     brand: {
       role: "Pi-hole DNS",
       accent: "#f60d1a",
-      dark: "#222d32",
       nameClass: sourceSans.className,
       mark: (
         <Tinted>
@@ -122,9 +118,7 @@ const BRANDS: { match: (name: string) => boolean; brand: GuestBrand }[] = [
     brand: {
       role: "Jellyfin media server",
       accent: "#00a4dc",
-      dark: "#101010",
       nameClass: notoSans.className,
-      backdropOpacity: 0.2,
       mark: <Tile className="bg-[#1c1c1c]">{jellyfin(20, "jellyfin-mark")}</Tile>,
       backdrop: jellyfin(BACKDROP, "jellyfin-backdrop"),
     },
@@ -133,8 +127,7 @@ const BRANDS: { match: (name: string) => boolean; brand: GuestBrand }[] = [
     match: (n) => n === "arr",
     brand: {
       role: "Sonarr and Radarr",
-      accent: "#35c5f4",
-      dark: "#2a2a2a",
+      accent: "#1d9fd0",
       nameClass: roboto.className,
       mark: (
         <Tile className="gap-0.5 bg-[#1b1b1b]">
@@ -145,7 +138,7 @@ const BRANDS: { match: (name: string) => boolean; brand: GuestBrand }[] = [
       backdrop: (
         <span className="flex items-center">
           <SiSonarr size={BACKDROP - 30} color="#35c5f4" />
-          <SiRadarr size={BACKDROP - 30} color="#ffc230" className="-ml-10" />
+          <SiRadarr size={BACKDROP - 30} color="#e0a100" className="-ml-10" />
         </span>
       ),
     },
@@ -156,14 +149,17 @@ const BRANDS: { match: (name: string) => boolean; brand: GuestBrand }[] = [
       role: "World Flipper server",
       accent: "#3a8fd6",
       nameClass: `${dotGothic.className} text-xl`,
-      backdropOpacity: 0.42,
+      backdropOpacity: 0.4,
       mark: (
         <Tile>
           <Picture src="/images/guests/world-flipper.png" className="h-full w-full" />
         </Tile>
       ),
       backdrop: (
-        <Picture src="/images/guests/world-flipper-art.png" className="h-[300px] w-[300px]" />
+        <Picture
+          src="/images/guests/world-flipper.png"
+          className="h-[230px] w-[230px] rounded-lg"
+        />
       ),
     },
   },
@@ -172,9 +168,8 @@ const BRANDS: { match: (name: string) => boolean; brand: GuestBrand }[] = [
     brand: {
       role: "Prusa MK3S, through OctoPrint",
       accent: "#fa6831",
-      dark: "#161616",
       nameClass: "font-bold",
-      backdropOpacity: 0.22,
+      backdropOpacity: 0.1,
       mark: (
         <Tile className="bg-gc-page">
           <Picture src="/images/guests/prusa-printer.png" className="h-7 w-7 object-contain" />
