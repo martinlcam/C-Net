@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
+import { Spinner } from "@/components/Spinner"
 import { Card } from "@/stories/card/card"
 import { ActivityLog } from "./ActivityLog"
 import { Bar } from "./Bar"
@@ -119,7 +120,10 @@ export function ProxmoxOverview() {
   if (isLoading) {
     return (
       <Shell>
-        <p className="px-6 py-8 text-gc-faint">Reading the host…</p>
+        <p className="flex items-center gap-2.5 px-6 py-8 text-gc-faint">
+          <Spinner name="scanning" size={20} className="text-gc-ink" />
+          Reading the host
+        </p>
       </Shell>
     )
   }
