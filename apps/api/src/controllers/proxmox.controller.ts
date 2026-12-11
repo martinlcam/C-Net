@@ -411,7 +411,7 @@ async function buildOverview(proxmox: ProxmoxService): Promise<ProxmoxOverviewDT
     getUpsSummary(),
     // Activity is a nicety: the panel still stands when either call fails.
     proxmox
-      .getNodeTasks(node, 20)
+      .getNodeTasks(node, 50)
       .catch((): OverviewTask[] => []),
     proxmox.getNodeServices(node).catch((): OverviewService[] => []),
   ])

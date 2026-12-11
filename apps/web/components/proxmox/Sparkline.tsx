@@ -10,6 +10,7 @@ export function Sparkline({
   height = 20,
   className = "stroke-gc-ink",
   secondaryClassName = "stroke-primary-purple-30",
+  stretch = false,
   label,
 }: Readonly<{
   values: number[]
@@ -18,6 +19,8 @@ export function Sparkline({
   height?: number
   className?: string
   secondaryClassName?: string
+  /** Fill the width of whatever holds it; the line keeps its weight as the drawing stretches. */
+  stretch?: boolean
   label: string
 }>) {
   const max = Math.max(1, ...values, ...(secondary ?? []))
@@ -32,12 +35,13 @@ export function Sparkline({
       .join(" ")
   return (
     <svg
-      width={width}
+      width={stretch ? "100%" : width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio={stretch ? "none" : undefined}
       role="img"
       aria-label={label}
-      className="max-w-full"
+      className="max-w-full [&_*]:[vector-effect:non-scaling-stroke]"
     >
       {n > 1 ? (
         <>

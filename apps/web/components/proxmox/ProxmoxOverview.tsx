@@ -1,10 +1,11 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { motion, useReducedMotion } from "framer-motion"
 import { useEffect, useMemo, useState } from "react"
 import { Card } from "@/stories/card/card"
-import { ActivityStrip } from "./ActivityStrip"
+import { ActivityLog } from "./ActivityLog"
+import { Bar } from "./Bar"
 import { Battery } from "./Battery"
 import {
   poolTone,
@@ -16,15 +17,14 @@ import {
   usageTone,
 } from "./display"
 import { bytes, percent, uptime } from "./format"
+import { GuestCard } from "./GuestCard"
 import { LoadDial } from "./LoadDial"
 import {
   type BatteryModel,
   batteryModel,
-  diskRate,
   type LiveFrame,
   type LiveUps,
   mergeActivity,
-  netRate,
   newestWith,
   nodeNetRate,
   rateSeries,
@@ -36,7 +36,6 @@ import {
   fetchRrd,
   type ProxmoxOverview as OverviewData,
   OverviewError,
-  type OverviewGuest,
   type OverviewStorage,
   type OverviewUps,
   type RrdPoint,
@@ -49,8 +48,9 @@ import { useHostLive } from "./use-host-live"
 
 /*
  * Read-only view of the proxbox environment, drawn as a rack elevation: a power rail down
- * the left edge takes the UPS's colour, and the node, each container and each storage hang
- * off it as slots. Identity, storage, tasks and services come from the REST overview every
+ * the left edge takes the UPS's colour, and the node and each storage hang off it as slots.
+ * Each container and VM gets a card of its own, with the node's activity log scrolling
+ * beside them. Identity, storage, tasks and services come from the REST overview every
  * 15 s; what moves (CPU, memory, network, disk, temperatures, the UPS) comes from the host
  * agent's 2 s frames, with the last three minutes replayed on load so the charts are full
  * on arrival. The node charts can look back an hour or a day through Proxmox's RRD.
@@ -58,12 +58,6 @@ import { useHostLive } from "./use-host-live"
 
 const RAIL: Record<Tone, string> = {
   ok: "bg-accent-green-60",
-  warn: "bg-yellow-500",
-  bad: "bg-accent-red-60",
-  none: "bg-gc-bevel-light",
-}
-const FILL: Record<Tone, string> = {
-  ok: "bg-gc-ink",
   warn: "bg-yellow-500",
   bad: "bg-accent-red-60",
   none: "bg-gc-bevel-light",
@@ -81,7 +75,8 @@ const BATTERY_TONE: Record<BatteryModel["mode"], Tone> = {
   critical: "bad",
   unknown: "none",
 }
-const SPRING = { type: "spring", stiffness: 80, damping: 20 } as const
+/** How far back the log goes: the node's recent tasks plus whatever the live frames saw. */
+const LOG_ENTRIES = 80
 
 /** The REST snapshot's UPS reading in the live frame's shape, for before a frame arrives. */
 function liveUpsFromRest(ups: OverviewUps | null): LiveUps | null {
@@ -119,7 +114,7 @@ export function ProxmoxOverview() {
     [data]
   )
   const activity = useMemo(
-    () => mergeActivity(live.events, data?.tasks ?? [], names),
+    () => mergeActivity(live.events, data?.tasks ?? [], names, LOG_ENTRIES),
     [live.events, data, names]
   )
 
@@ -174,13 +169,17 @@ export function ProxmoxOverview() {
         onRange={setRange}
         rrd={range === "live" ? null : (rrd.data ?? null)}
       />
-      <ActivityStrip items={activity} now={now} />
       <Band title="Containers and VMs">
-        {data.guests.length === 0 ? (
-          <p className="px-6 py-3 text-gc-faint">No guests on this node.</p>
-        ) : (
-          data.guests.map((g) => <GuestRow key={g.vmid} guest={g} frames={live.frames} />)
-        )}
+        <div className="grid gap-3 px-6 pt-1 pb-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="order-last grid content-start gap-3 grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] lg:order-none">
+            {data.guests.length === 0 ? (
+              <p className="py-3 text-gc-faint">No guests on this node.</p>
+            ) : (
+              data.guests.map((g) => <GuestCard key={g.vmid} guest={g} frames={live.frames} />)
+            )}
+          </div>
+          <ActivityLog items={activity} now={now} />
+        </div>
       </Band>
       <Band title="Storage">
         {data.storages.map((s) => (
@@ -419,180 +418,12 @@ function Gauge({
   )
 }
 
-function Bar({
-  value,
-  secondary = 0,
-  tone,
-}: Readonly<{ value: number; secondary?: number; tone: Tone }>) {
-  const still = useReducedMotion()
-  const v = Math.max(0, Math.min(100, value))
-  const s = Math.max(0, Math.min(100 - v, secondary))
-  return (
-    <div className="relative mt-1 h-1 w-full overflow-hidden rounded-full bg-gc-surface-hover">
-      <motion.div
-        className={`absolute inset-y-0 left-0 ${FILL[tone]}`}
-        initial={false}
-        animate={{ width: `${v}%` }}
-        transition={still ? { duration: 0 } : SPRING}
-      />
-      {s > 0 ? (
-        <motion.div
-          className="absolute inset-y-0 bg-yellow-500/70"
-          initial={false}
-          animate={{ left: `${v}%`, width: `${s}%` }}
-          transition={still ? { duration: 0 } : SPRING}
-        />
-      ) : null}
-    </div>
-  )
-}
-
 function Band({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   return (
     <section className="border-gc-surface-hover border-b">
       <h3 className="px-6 pt-4 pb-1 font-medium text-gc-ink-soft text-sm">{title}</h3>
       <div className="pb-2">{children}</div>
     </section>
-  )
-}
-
-function GuestRow({ guest, frames }: Readonly<{ guest: OverviewGuest; frames: LiveFrame[] }>) {
-  const [open, setOpen] = useState(false)
-  const still = useReducedMotion()
-  const latest = frames[frames.length - 1]
-  const liveGuest = latest?.guests.find((g) => g.vmid === guest.vmid)
-  const status = liveGuest?.status ?? guest.status
-  const running = status === "running"
-  const cpu = running ? (liveGuest ? liveGuest.cpu : (guest.cpu ?? 0)) * 100 : 0
-  const memUsed = liveGuest ? liveGuest.mem : guest.mem
-  const memMax = liveGuest ? liveGuest.maxmem : guest.maxmem
-  const mem = percent(memUsed, memMax)
-  const diskUsed = liveGuest?.disk || guest.disk
-  const diskMax = liveGuest?.maxdisk || guest.maxdisk
-  const disk = percent(diskUsed, diskMax)
-  const up = liveGuest ? liveGuest.uptimeSeconds : guest.uptimeSeconds
-  const net = useMemo(
-    () => rateSeries(frames, (p, n) => netRate(p, n, guest.vmid)).map((r) => r.inBps + r.outBps),
-    [frames, guest.vmid]
-  )
-  const io = useMemo(
-    () => rateSeries(frames, (p, n) => diskRate(p, n, guest.vmid)),
-    [frames, guest.vmid]
-  )
-  const netNow = net[net.length - 1] ?? 0
-  const ioNow = io[io.length - 1] ?? { readBps: 0, writeBps: 0 }
-  // The pulse is the CPU: wider and quicker the busier the guest.
-  const pulse = Math.min(1, cpu / 100)
-  return (
-    <motion.div
-      initial={false}
-      animate={{ opacity: running ? 1 : 0.6 }}
-      transition={still ? { duration: 0 } : { duration: 0.4 }}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="grid w-full grid-cols-[auto_3rem_1fr] items-center gap-x-3 px-6 py-2 text-left hover:bg-gc-surface sm:grid-cols-[auto_3rem_minmax(8rem,1.4fr)_5rem_minmax(6rem,1fr)_minmax(6rem,1fr)_6.5rem_6.5rem] lg:grid-cols-[auto_3rem_minmax(8rem,1.4fr)_5rem_minmax(6rem,1fr)_minmax(6rem,1fr)_6.5rem_6.5rem_8rem]"
-      >
-        <span className="relative flex h-3 w-3 items-center justify-center">
-          {running && !still ? (
-            <motion.span
-              aria-hidden
-              className="absolute inset-0 rounded-full bg-accent-green-60"
-              animate={{ scale: [1, 1 + pulse * 1.6, 1], opacity: [0.5, 0, 0.5] }}
-              transition={{
-                duration: Math.max(0.6, 2.4 - pulse * 1.6),
-                repeat: Number.POSITIVE_INFINITY,
-                ease: "easeOut",
-              }}
-            />
-          ) : null}
-          <span
-            aria-hidden
-            className={`relative h-2.5 w-2.5 rounded-full border-2 ${running ? "border-accent-green-60 bg-accent-green-60" : "border-gc-bevel-light"}`}
-          />
-          <span className="sr-only">{running ? "running" : status}</span>
-        </span>
-        <span className="text-gc-faint tabular-nums">{guest.vmid}</span>
-        <span className="truncate text-gc-ink">
-          {guest.name || "unnamed"}
-          <span className="ml-2 text-gc-faint text-xs">
-            {guest.type === "qemu" ? "VM" : "container"}
-          </span>
-        </span>
-        <span className="hidden text-gc-ink-soft text-sm tabular-nums sm:block">
-          {running ? uptime(up) : status}
-        </span>
-        <Cell label="mem" value={mem} text={bytes(memUsed)} />
-        <Cell label="disk" value={disk} text={bytes(diskUsed)} />
-        <Trace
-          label="net"
-          text={`${rate(netNow)}`}
-          values={net}
-          srLabel={`${guest.name} network, last ${net.length * 2} seconds`}
-        />
-        <Trace
-          label="io"
-          text={rate(ioNow.readBps + ioNow.writeBps)}
-          values={io.map((r) => r.readBps)}
-          secondary={io.map((r) => r.writeBps)}
-          srLabel={`${guest.name} disk reads and writes, last ${io.length * 2} seconds`}
-        />
-        <span className="hidden text-gc-ink-soft text-sm tabular-nums lg:block">
-          {guest.ips[0] ?? ""}
-        </span>
-      </button>
-      <AnimatePresence initial={false}>
-        {open ? (
-          <motion.dl
-            key="detail"
-            initial={still ? false : { height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={still ? undefined : { height: 0, opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="grid grid-cols-2 gap-x-6 gap-y-1 overflow-hidden bg-gc-surface px-6 text-sm sm:grid-cols-4 sm:pl-[4.5rem]"
-          >
-            <div className="col-span-full h-3" aria-hidden />
-            <Fact
-              k="CPU"
-              v={
-                running
-                  ? `${cpu.toFixed(1)}% of ${liveGuest?.cpus ?? guest.cpus ?? "?"} cores`
-                  : "stopped"
-              }
-            />
-            <Fact k="Memory" v={`${bytes(memUsed)} of ${bytes(memMax)}`} />
-            <Fact k="Disk" v={`${bytes(diskUsed)} of ${bytes(diskMax)}`} />
-            <Fact k="Disk IO" v={`${rate(ioNow.readBps)} read, ${rate(ioNow.writeBps)} write`} />
-            <Fact
-              k="Network"
-              v={`${bytes(liveGuest?.netin ?? guest.netin)} in, ${bytes(liveGuest?.netout ?? guest.netout)} out`}
-            />
-            {liveGuest?.diskread !== undefined ? (
-              <Fact
-                k="Since boot"
-                v={`${bytes(liveGuest.diskread)} read, ${bytes(liveGuest.diskwrite)} written`}
-              />
-            ) : null}
-            {guest.ips.length > 0 ? <Fact k="Addresses" v={guest.ips.join(", ")} /> : null}
-            <div className="col-span-full h-3" aria-hidden />
-          </motion.dl>
-        ) : null}
-      </AnimatePresence>
-    </motion.div>
-  )
-}
-
-function Cell({ label, value, text }: Readonly<{ label: string; value: number; text: string }>) {
-  return (
-    <span className="hidden sm:block">
-      <span className="flex justify-between text-gc-faint text-xs">
-        <span>{label}</span>
-        <span className="tabular-nums">{text}</span>
-      </span>
-      <Bar value={value} tone={usageTone(value)} />
-    </span>
   )
 }
 
@@ -618,15 +449,6 @@ function Trace({
       </span>
       <Sparkline values={values} secondary={secondary} width={96} height={16} label={srLabel} />
     </span>
-  )
-}
-
-function Fact({ k, v }: Readonly<{ k: string; v: string }>) {
-  return (
-    <div>
-      <dt className="text-gc-faint text-xs">{k}</dt>
-      <dd className="text-gc-ink tabular-nums">{v}</dd>
-    </div>
   )
 }
 

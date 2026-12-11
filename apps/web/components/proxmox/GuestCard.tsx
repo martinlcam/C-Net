@@ -1,0 +1,214 @@
+"use client"
+
+import { motion, useReducedMotion } from "framer-motion"
+import { useMemo } from "react"
+import { Bar } from "./Bar"
+import { rate, usageTone } from "./display"
+import { bytes, percent, uptime } from "./format"
+import { guestBrand } from "./guest-brand"
+import { diskRate, type LiveFrame, netRate, rateSeries } from "./live"
+import type { OverviewGuest } from "./overview-api"
+import { Sparkline } from "./Sparkline"
+
+/** One container or VM: who it is, whether it is up, and everything it is using right now. */
+export function GuestCard({
+  guest,
+  frames,
+}: Readonly<{ guest: OverviewGuest; frames: LiveFrame[] }>) {
+  const still = useReducedMotion()
+  const brand = guestBrand(guest.name, guest.type)
+  const latest = frames[frames.length - 1]
+  const liveGuest = latest?.guests.find((g) => g.vmid === guest.vmid)
+  const status = liveGuest?.status ?? guest.status
+  const running = status === "running"
+  const cpu = running ? (liveGuest ? liveGuest.cpu : (guest.cpu ?? 0)) * 100 : 0
+  const cores = liveGuest?.cpus ?? guest.cpus
+  const memUsed = liveGuest ? liveGuest.mem : guest.mem
+  const memMax = liveGuest ? liveGuest.maxmem : guest.maxmem
+  const diskUsed = liveGuest?.disk || guest.disk
+  const diskMax = liveGuest?.maxdisk || guest.maxdisk
+  const up = liveGuest ? liveGuest.uptimeSeconds : guest.uptimeSeconds
+  const net = useMemo(
+    () => rateSeries(frames, (p, n) => netRate(p, n, guest.vmid)),
+    [frames, guest.vmid]
+  )
+  const io = useMemo(
+    () => rateSeries(frames, (p, n) => diskRate(p, n, guest.vmid)),
+    [frames, guest.vmid]
+  )
+  const netNow = net[net.length - 1] ?? { inBps: 0, outBps: 0 }
+  const ioNow = io[io.length - 1] ?? { readBps: 0, writeBps: 0 }
+  const span = `last ${net.length * 2} seconds`
+  const name = guest.name || "unnamed"
+  // The pulse is the CPU: wider and quicker the busier the guest.
+  const pulse = Math.min(1, cpu / 100)
+
+  return (
+    <motion.article
+      aria-label={`${name}, ${running ? "running" : status}`}
+      style={{ "--brand": brand.accent } as React.CSSProperties}
+      className="relative flex flex-col overflow-hidden rounded-lg bg-gc-page"
+      initial={false}
+      animate={{ opacity: running ? 1 : 0.6 }}
+      transition={still ? { duration: 0 } : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <span
+        aria-hidden
+        className="h-0.5 w-full"
+        style={{ background: brand.edge ?? "var(--brand)" }}
+      />
+      <header className="flex items-center gap-3 px-4 pt-3.5">
+        {brand.mark}
+        <div className="min-w-0 flex-1">
+          <h4 className="truncate font-semibold text-gc-ink leading-tight">{name}</h4>
+          <p className="truncate text-gc-faint text-xs">
+            {brand.role || (guest.type === "qemu" ? "Virtual machine" : "Container")}
+          </p>
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="flex items-center justify-end gap-1.5 text-gc-ink-soft text-sm tabular-nums">
+            <span className="relative flex h-3 w-3 items-center justify-center">
+              {running && !still ? (
+                <motion.span
+                  aria-hidden
+                  className="absolute inset-0 rounded-full bg-accent-green-60"
+                  animate={{ scale: [1, 1 + pulse * 1.6, 1], opacity: [0.5, 0, 0.5] }}
+                  transition={{
+                    duration: Math.max(0.6, 2.4 - pulse * 1.6),
+                    repeat: Number.POSITIVE_INFINITY,
+                    ease: "easeOut",
+                  }}
+                />
+              ) : null}
+              <span
+                aria-hidden
+                className={`relative h-2.5 w-2.5 rounded-full border-2 ${running ? "border-accent-green-60 bg-accent-green-60" : "border-gc-bevel-light"}`}
+              />
+            </span>
+            {running ? `up ${uptime(up)}` : status}
+          </p>
+          <p className="text-gc-faint text-xs tabular-nums">
+            {guest.type === "qemu" ? "VM" : "CT"} {guest.vmid}
+          </p>
+        </div>
+      </header>
+
+      <div className="mt-3 grid gap-2.5 px-4">
+        <Meter
+          label="CPU"
+          value={cpu}
+          text={
+            running
+              ? `${cpu.toFixed(1)}% of ${cores ?? "?"} ${cores === 1 ? "core" : "cores"}`
+              : "—"
+          }
+        />
+        <Meter
+          label="Memory"
+          value={running ? percent(memUsed, memMax) : 0}
+          text={running ? `${bytes(memUsed)} of ${bytes(memMax)}` : `${bytes(memMax)} set aside`}
+        />
+        <Meter
+          label="Disk"
+          value={percent(diskUsed, diskMax)}
+          text={diskUsed ? `${bytes(diskUsed)} of ${bytes(diskMax)}` : `${bytes(diskMax)} volume`}
+        />
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-4 px-4">
+        <Trace
+          label="Network"
+          text={rate(netNow.inBps + netNow.outBps)}
+          detail={`${rate(netNow.inBps)} in, ${rate(netNow.outBps)} out`}
+          values={net.map((r) => r.inBps)}
+          secondary={net.map((r) => r.outBps)}
+          srLabel={`${name} network in and out, ${span}`}
+        />
+        <Trace
+          label="Disk IO"
+          text={rate(ioNow.readBps + ioNow.writeBps)}
+          detail={`${rate(ioNow.readBps)} read, ${rate(ioNow.writeBps)} write`}
+          values={io.map((r) => r.readBps)}
+          secondary={io.map((r) => r.writeBps)}
+          srLabel={`${name} disk reads and writes, ${span}`}
+        />
+      </div>
+
+      <dl className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-1.5 border-gc-surface border-t px-4 pt-2.5 pb-3.5 text-xs">
+        <Fact k="Address" v={guest.ips.length > 0 ? guest.ips.join(", ") : "—"} />
+        <Fact
+          k="Traffic since boot"
+          v={
+            running
+              ? `${bytes(liveGuest?.netin ?? guest.netin)} in, ${bytes(liveGuest?.netout ?? guest.netout)} out`
+              : "—"
+          }
+        />
+        {running && liveGuest?.diskread !== undefined ? (
+          <Fact
+            k="Disk since boot"
+            v={`${bytes(liveGuest.diskread)} read, ${bytes(liveGuest.diskwrite)} written`}
+            wide
+          />
+        ) : null}
+      </dl>
+    </motion.article>
+  )
+}
+
+function Meter({ label, value, text }: Readonly<{ label: string; value: number; text: string }>) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <span className="text-gc-ink-soft">{label}</span>
+        <span className="truncate text-gc-faint tabular-nums">{text}</span>
+      </div>
+      <Bar value={value} tone={usageTone(value)} />
+    </div>
+  )
+}
+
+/** The recent shape of a rate in the card's accent, the second series in grey beneath it. */
+function Trace({
+  label,
+  text,
+  detail,
+  values,
+  secondary,
+  srLabel,
+}: Readonly<{
+  label: string
+  text: string
+  detail: string
+  values: number[]
+  secondary: number[]
+  srLabel: string
+}>) {
+  return (
+    <div className="min-w-0">
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <span className="text-gc-ink-soft">{label}</span>
+        <span className="text-gc-ink tabular-nums">{text}</span>
+      </div>
+      <Sparkline
+        values={values}
+        secondary={secondary}
+        height={24}
+        stretch
+        className="stroke-[var(--brand)]"
+        secondaryClassName="stroke-gc-bevel-light"
+        label={srLabel}
+      />
+      <p className="truncate text-[11px] text-gc-faint tabular-nums">{detail}</p>
+    </div>
+  )
+}
+
+function Fact({ k, v, wide }: Readonly<{ k: string; v: string; wide?: boolean }>) {
+  return (
+    <div className={wide ? "col-span-2" : "min-w-0"}>
+      <dt className="text-gc-faint">{k}</dt>
+      <dd className="text-gc-ink-soft tabular-nums">{v}</dd>
+    </div>
+  )
+}

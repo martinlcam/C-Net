@@ -6,7 +6,7 @@ import { appendFrame, diffGuestEvents, type GuestEvent, type LiveFrame } from ".
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
 /** Frames kept client-side: three minutes at the agent's 2 s cadence. */
 const BUFFER = 90
-const EVENTS = 8
+const EVENTS = 30
 
 export type HostLive = {
   /** Oldest first; the last entry is the newest frame. */
