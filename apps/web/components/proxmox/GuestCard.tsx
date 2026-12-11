@@ -10,10 +10,6 @@ import { diskRate, type LiveFrame, netRate, rateSeries } from "./live"
 import type { OverviewGuest } from "./overview-api"
 import { Sparkline } from "./Sparkline"
 
-/** A soft tint of the card's accent, gathering toward the side the backdrop sits on. */
-const WASH =
-  "linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--brand) var(--wash, 7%), transparent))"
-
 /*
  * A dark card is the same card with the palette turned over: the colour utilities inside
  * it read these variables, so the text, meter tracks and rules all follow.
@@ -24,7 +20,6 @@ const DARK = {
   "--color-gc-faint": "#a3a3a3",
   "--color-gc-surface-hover": "rgb(255 255 255 / 0.11)",
   "--color-gc-bevel-light": "rgb(255 255 255 / 0.32)",
-  "--wash": "15%",
 }
 
 /** One container or VM: who it is, whether it is up, and everything it is using right now. */
@@ -73,11 +68,6 @@ export function GuestCard({
       }
       className="@container relative flex flex-col overflow-hidden rounded-lg bg-gc-surface"
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{ background: brand.wash ?? WASH }}
-      />
       {brand.backdrop ? (
         <span
           aria-hidden

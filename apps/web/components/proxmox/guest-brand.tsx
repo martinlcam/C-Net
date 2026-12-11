@@ -5,17 +5,15 @@ import { dotGothic, notoSans, roboto, sourceSans } from "./guest-fonts"
 /*
  * What each guest is, so its card can look like it: the service's own mark, the same mark
  * (or its artwork) behind the card, its interface's ground colour and typeface, one accent
- * for a soft wash and the traces, and a line saying what runs inside. Matched on the guest's Proxmox name; anything
+ * for the traces, and a line saying what runs inside. Matched on the guest's Proxmox name; anything
  * unknown gets a plain box and no backdrop.
  */
 
 export type GuestBrand = {
   /** What runs inside, in a few words. */
   role: string
-  /** The accent: the card's wash, the mark's tint and the traces. */
+  /** The accent: the mark's tint and the traces. */
   accent: string
-  /** The wash when one colour is not enough (the site's three). */
-  wash?: string
   mark: React.ReactNode
   /** The mark again at the card's height, sat behind its right side; the card fades it. */
   backdrop?: React.ReactNode
@@ -96,7 +94,6 @@ const BRANDS: { match: (name: string) => boolean; brand: GuestBrand }[] = [
     brand: {
       role: "martin.cam",
       accent: "#a53fcb",
-      wash: "linear-gradient(100deg, transparent 35%, rgb(2 255 113 / 0.07) 60%, rgb(112 218 237 / 0.09) 80%, rgb(231 159 255 / 0.13))",
       mark: (
         <Tile className="bg-gc-page">
           <Picture src="/images/bugcat%20sleep.svg" className="h-7 w-7 object-contain" />
@@ -127,7 +124,6 @@ const BRANDS: { match: (name: string) => boolean; brand: GuestBrand }[] = [
       accent: "#00a4dc",
       dark: "#101010",
       nameClass: notoSans.className,
-      wash: "linear-gradient(100deg, transparent 35%, rgb(170 92 195 / 0.16) 65%, rgb(0 164 220 / 0.2))",
       backdropOpacity: 0.2,
       mark: <Tile className="bg-[#1c1c1c]">{jellyfin(20, "jellyfin-mark")}</Tile>,
       backdrop: jellyfin(BACKDROP, "jellyfin-backdrop"),
@@ -160,7 +156,6 @@ const BRANDS: { match: (name: string) => boolean; brand: GuestBrand }[] = [
       role: "World Flipper server",
       accent: "#3a8fd6",
       nameClass: `${dotGothic.className} text-xl`,
-      wash: "linear-gradient(100deg, transparent 30%, rgb(120 215 240 / 0.22) 60%, rgb(255 236 150 / 0.22) 80%, rgb(245 150 220 / 0.26))",
       backdropOpacity: 0.42,
       mark: (
         <Tile>
