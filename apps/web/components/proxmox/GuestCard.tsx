@@ -12,7 +12,20 @@ import { Sparkline } from "./Sparkline"
 
 /** A soft tint of the card's accent, gathering toward the side the backdrop sits on. */
 const WASH =
-  "linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--brand) 7%, transparent))"
+  "linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--brand) var(--wash, 7%), transparent))"
+
+/*
+ * A dark card is the same card with the palette turned over: the colour utilities inside
+ * it read these variables, so the text, meter tracks and rules all follow.
+ */
+const DARK = {
+  "--color-gc-ink": "#f5f5f5",
+  "--color-gc-ink-soft": "#cfcfcf",
+  "--color-gc-faint": "#a3a3a3",
+  "--color-gc-surface-hover": "rgb(255 255 255 / 0.11)",
+  "--color-gc-bevel-light": "rgb(255 255 255 / 0.32)",
+  "--wash": "15%",
+}
 
 /** One container or VM: who it is, whether it is up, and everything it is using right now. */
 export function GuestCard({
@@ -46,15 +59,19 @@ export function GuestCard({
   const name = guest.name || "unnamed"
   // The pulse is the CPU: wider and quicker the busier the guest.
   const pulse = Math.min(1, cpu / 100)
+  // A stopped guest keeps its card and its artwork; only what it would be reporting recedes.
+  const dim = `transition-opacity duration-300 ease-[var(--ease-snap)] ${running ? "" : "opacity-55"}`
 
   return (
-    <motion.article
+    <article
       aria-label={`${name}, ${running ? "running" : status}`}
-      style={{ "--brand": brand.accent } as React.CSSProperties}
+      style={
+        {
+          "--brand": brand.accent,
+          ...(brand.dark ? { ...DARK, "--color-gc-surface": brand.dark } : null),
+        } as React.CSSProperties
+      }
       className="@container relative flex flex-col overflow-hidden rounded-lg bg-gc-surface"
-      initial={false}
-      animate={{ opacity: running ? 1 : 0.6 }}
-      transition={still ? { duration: 0 } : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
     >
       <span
         aria-hidden
@@ -64,15 +81,20 @@ export function GuestCard({
       {brand.backdrop ? (
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-0 flex translate-x-[12%] select-none items-center opacity-[0.055] [mask-image:linear-gradient(to_right,transparent,black_60%)]"
+          className="pointer-events-none absolute inset-y-0 right-0 flex translate-x-[12%] select-none items-center [mask-image:linear-gradient(to_right,transparent,black_35%)]"
+          style={{ opacity: brand.backdropOpacity ?? (brand.dark ? 0.11 : 0.055) }}
         >
           {brand.backdrop}
         </span>
       ) : null}
-      <header className="relative flex items-center gap-3 px-5 pt-4">
+      <header className={`relative flex items-center gap-3 px-5 pt-4 ${dim}`}>
         {brand.mark}
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold text-gc-ink text-lg leading-tight">{name}</h3>
+          <h3
+            className={`truncate text-gc-ink text-lg leading-tight ${brand.nameClass ?? "font-semibold"}`}
+          >
+            {name}
+          </h3>
           <p className="truncate text-[13px] text-gc-ink-soft">
             {brand.role || (guest.type === "qemu" ? "Virtual machine" : "Container")}
           </p>
@@ -105,7 +127,7 @@ export function GuestCard({
         </div>
       </header>
 
-      <div className="relative mt-3.5 grid gap-x-8 gap-y-3.5 px-5 @lg:grid-cols-2">
+      <div className={`relative mt-3.5 grid gap-x-8 gap-y-3.5 px-5 @lg:grid-cols-2 ${dim}`}>
         <div className="grid content-start gap-2.5">
           <Meter
             label="CPU"
@@ -147,7 +169,9 @@ export function GuestCard({
         </div>
       </div>
 
-      <dl className="relative mt-3.5 flex flex-wrap gap-x-8 gap-y-1.5 border-gc-surface-hover border-t px-5 pt-2.5 pb-4 text-[13px]">
+      <dl
+        className={`relative mt-3.5 flex flex-wrap gap-x-8 gap-y-1.5 border-gc-surface-hover border-t px-5 pt-2.5 pb-4 text-[13px] ${dim}`}
+      >
         <Fact k="Address" v={guest.ips.length > 0 ? guest.ips.join(", ") : "—"} />
         <Fact
           k="Traffic since boot"
@@ -164,7 +188,7 @@ export function GuestCard({
           />
         ) : null}
       </dl>
-    </motion.article>
+    </article>
   )
 }
 
