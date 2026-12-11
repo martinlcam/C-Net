@@ -1,7 +1,6 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { motion, useReducedMotion } from "framer-motion"
 import { useEffect, useMemo, useState } from "react"
 import { Card } from "@/stories/card/card"
 import { ActivityLog } from "./ActivityLog"
@@ -47,10 +46,9 @@ import { Thermals } from "./Thermals"
 import { useHostLive } from "./use-host-live"
 
 /*
- * Read-only view of the proxbox environment, drawn as a rack elevation: a power rail down
- * the left edge takes the UPS's colour, and the node and each storage hang off it as slots.
- * Each container and VM gets a card of its own, with the node's activity log scrolling
- * beside them. Identity, storage, tasks and services come from the REST overview every
+ * Read-only view of the proxbox environment: one card for the node, its power and its
+ * storage, then a card of its own for each container and VM, with the node's activity log
+ * scrolling beside them. Identity, storage, tasks and services come from the REST overview every
  * 15 s; what moves (CPU, memory, network, disk, temperatures, the UPS) comes from the host
  * agent's 2 s frames, with the last three minutes replayed on load so the charts are full
  * on arrival. The node charts can look back an hour or a day through Proxmox's RRD.
@@ -120,7 +118,7 @@ export function ProxmoxOverview() {
 
   if (isLoading) {
     return (
-      <Shell tone="none">
+      <Shell>
         <p className="px-6 py-8 text-gc-faint">Reading the host…</p>
       </Shell>
     )
@@ -134,7 +132,7 @@ export function ProxmoxOverview() {
           ? "Sign in to see the host."
           : (e?.message ?? "The host did not answer.")
     return (
-      <Shell tone="none">
+      <Shell>
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-6">
           <p className="text-gc-ink-soft">{text}</p>
           {e && e.status >= 500 ? (
@@ -156,22 +154,40 @@ export function ProxmoxOverview() {
   const battery = batteryModel(ups, live.frames)
   const power = powerLine(ups)
   return (
-    <Shell tone={BATTERY_TONE[battery.mode]}>
-      <NodeStrip
-        data={data}
-        frames={live.frames}
-        latest={latest}
-        ups={ups}
-        battery={battery}
-        powerText={power.text}
-        connected={live.connected}
-        range={range}
-        onRange={setRange}
-        rrd={range === "live" ? null : (rrd.data ?? null)}
-      />
-      <Band title="Containers and VMs">
-        <div className="grid gap-3 px-6 pt-1 pb-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
-          <div className="order-last grid content-start gap-3 grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] lg:order-none">
+    <div className="grid gap-8">
+      <Shell>
+        <NodeStrip
+          data={data}
+          frames={live.frames}
+          latest={latest}
+          ups={ups}
+          battery={battery}
+          powerText={power.text}
+          connected={live.connected}
+          range={range}
+          onRange={setRange}
+          rrd={range === "live" ? null : (rrd.data ?? null)}
+        />
+        <Band title="Storage">
+          {data.storages.map((s) => (
+            <StorageRow key={s.storage} storage={s} frames={live.frames} />
+          ))}
+        </Band>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 pt-3 pb-4">
+          <ServiceDots services={data.services} />
+          <p className="text-gc-faint text-xs tabular-nums">
+            {live.connected
+              ? `Live, ${live.frames.length * 2} s of history. Storage read at ${new Date(data.fetchedAt).toLocaleTimeString()}.`
+              : `Read at ${new Date(data.fetchedAt).toLocaleTimeString()}, refreshes every 15 seconds.`}
+          </p>
+        </div>
+      </Shell>
+      <section aria-labelledby="guests-heading">
+        <h2 id="guests-heading" className="mb-3 font-semibold text-gc-ink text-xl">
+          Containers and VMs
+        </h2>
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="order-last grid content-start gap-3 grid-cols-[repeat(auto-fill,minmax(min(32rem,100%),1fr))] lg:order-none">
             {data.guests.length === 0 ? (
               <p className="py-3 text-gc-faint">No guests on this node.</p>
             ) : (
@@ -180,43 +196,13 @@ export function ProxmoxOverview() {
           </div>
           <ActivityLog items={activity} now={now} />
         </div>
-      </Band>
-      <Band title="Storage">
-        {data.storages.map((s) => (
-          <StorageRow key={s.storage} storage={s} frames={live.frames} />
-        ))}
-      </Band>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 pt-3 pb-4">
-        <ServiceDots services={data.services} />
-        <p className="text-gc-faint text-xs tabular-nums">
-          {live.connected
-            ? `Live, ${live.frames.length * 2} s of history. Storage read at ${new Date(data.fetchedAt).toLocaleTimeString()}.`
-            : `Read at ${new Date(data.fetchedAt).toLocaleTimeString()}, refreshes every 15 seconds.`}
-        </p>
-      </div>
-    </Shell>
+      </section>
+    </div>
   )
 }
 
-function Shell({ tone, children }: Readonly<{ tone: Tone; children: React.ReactNode }>) {
-  const still = useReducedMotion()
-  const breathing = !still && tone !== "none"
-  return (
-    <Card className="relative overflow-hidden pl-1">
-      <motion.span
-        aria-hidden
-        className={`absolute inset-y-0 left-0 w-1 ${RAIL[tone]}`}
-        initial={false}
-        animate={breathing ? { opacity: [1, 0.55, 1] } : { opacity: 1 }}
-        transition={
-          breathing
-            ? { duration: 3, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }
-            : { duration: 0 }
-        }
-      />
-      {children}
-    </Card>
-  )
+function Shell({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <Card className="overflow-hidden">{children}</Card>
 }
 
 type NodeSeries = { cpu: number[]; mem: number[]; netIn: number[]; netOut: number[]; span: string }

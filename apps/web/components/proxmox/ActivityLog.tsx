@@ -50,14 +50,14 @@ export function ActivityLog({ items, now }: Readonly<{ items: ActivityItem[]; no
   return (
     <section
       aria-label="Activity log"
-      className="relative flex h-56 flex-col overflow-hidden rounded-lg bg-gc-page lg:h-auto lg:min-h-56"
+      className="relative flex h-56 flex-col overflow-hidden rounded-lg bg-gc-surface lg:h-auto lg:min-h-56"
     >
-      <h4 className="flex items-baseline justify-between px-4 pt-3 pb-2 text-gc-ink-soft text-sm">
+      <h3 className="flex items-baseline justify-between px-4 pt-3 pb-2 text-gc-ink-soft text-sm">
         <span className="font-medium">Activity</span>
         <span className="text-gc-faint text-xs tabular-nums">
           {items.length === 0 ? "" : `${items.length} entries`}
         </span>
-      </h4>
+      </h3>
       <div className="relative min-h-0 flex-1">
         <ul
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region has to be reachable by keyboard
@@ -76,7 +76,7 @@ export function ActivityLog({ items, now }: Readonly<{ items: ActivityItem[]; no
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-baseline gap-2 border-gc-surface border-b py-1.5 last:border-b-0"
+                className="flex items-baseline gap-2 border-gc-surface-hover border-b py-1.5 last:border-b-0"
               >
                 <span className="flex h-2.5 w-2.5 shrink-0 items-center justify-center self-center">
                   <Mark state={item.state} still={Boolean(still)} />

@@ -47,7 +47,7 @@ export function GuestCard({
     <motion.article
       aria-label={`${name}, ${running ? "running" : status}`}
       style={{ "--brand": brand.accent } as React.CSSProperties}
-      className="relative flex flex-col overflow-hidden rounded-lg bg-gc-page"
+      className="@container relative flex flex-col overflow-hidden rounded-lg bg-gc-surface"
       initial={false}
       animate={{ opacity: running ? 1 : 0.6 }}
       transition={still ? { duration: 0 } : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
@@ -57,10 +57,18 @@ export function GuestCard({
         className="h-0.5 w-full"
         style={{ background: brand.edge ?? "var(--brand)" }}
       />
-      <header className="flex items-center gap-3 px-4 pt-3.5">
+      {brand.backdrop ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 flex translate-x-[12%] select-none items-center opacity-[0.09]"
+        >
+          {brand.backdrop}
+        </span>
+      ) : null}
+      <header className="relative flex items-center gap-3 px-5 pt-4">
         {brand.mark}
         <div className="min-w-0 flex-1">
-          <h4 className="truncate font-semibold text-gc-ink leading-tight">{name}</h4>
+          <h3 className="truncate font-semibold text-gc-ink leading-tight">{name}</h3>
           <p className="truncate text-gc-faint text-xs">
             {brand.role || (guest.type === "qemu" ? "Virtual machine" : "Container")}
           </p>
@@ -93,48 +101,49 @@ export function GuestCard({
         </div>
       </header>
 
-      <div className="mt-3 grid gap-2.5 px-4">
-        <Meter
-          label="CPU"
-          value={cpu}
-          text={
-            running
-              ? `${cpu.toFixed(1)}% of ${cores ?? "?"} ${cores === 1 ? "core" : "cores"}`
-              : "—"
-          }
-        />
-        <Meter
-          label="Memory"
-          value={running ? percent(memUsed, memMax) : 0}
-          text={running ? `${bytes(memUsed)} of ${bytes(memMax)}` : `${bytes(memMax)} set aside`}
-        />
-        <Meter
-          label="Disk"
-          value={percent(diskUsed, diskMax)}
-          text={diskUsed ? `${bytes(diskUsed)} of ${bytes(diskMax)}` : `${bytes(diskMax)} volume`}
-        />
+      <div className="relative mt-3.5 grid gap-x-8 gap-y-3.5 px-5 @lg:grid-cols-2">
+        <div className="grid content-start gap-2.5">
+          <Meter
+            label="CPU"
+            value={cpu}
+            text={
+              running
+                ? `${cpu.toFixed(1)}% of ${cores ?? "?"} ${cores === 1 ? "core" : "cores"}`
+                : "—"
+            }
+          />
+          <Meter
+            label="Memory"
+            value={running ? percent(memUsed, memMax) : 0}
+            text={running ? `${bytes(memUsed)} of ${bytes(memMax)}` : `${bytes(memMax)} set aside`}
+          />
+          <Meter
+            label="Disk"
+            value={percent(diskUsed, diskMax)}
+            text={diskUsed ? `${bytes(diskUsed)} of ${bytes(diskMax)}` : `${bytes(diskMax)} volume`}
+          />
+        </div>
+        <div className="grid grid-cols-2 content-start gap-4">
+          <Trace
+            label="Network"
+            text={rate(netNow.inBps + netNow.outBps)}
+            detail={`${rate(netNow.inBps)} in, ${rate(netNow.outBps)} out`}
+            values={net.map((r) => r.inBps)}
+            secondary={net.map((r) => r.outBps)}
+            srLabel={`${name} network in and out, ${span}`}
+          />
+          <Trace
+            label="Disk IO"
+            text={rate(ioNow.readBps + ioNow.writeBps)}
+            detail={`${rate(ioNow.readBps)} read, ${rate(ioNow.writeBps)} write`}
+            values={io.map((r) => r.readBps)}
+            secondary={io.map((r) => r.writeBps)}
+            srLabel={`${name} disk reads and writes, ${span}`}
+          />
+        </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-4 px-4">
-        <Trace
-          label="Network"
-          text={rate(netNow.inBps + netNow.outBps)}
-          detail={`${rate(netNow.inBps)} in, ${rate(netNow.outBps)} out`}
-          values={net.map((r) => r.inBps)}
-          secondary={net.map((r) => r.outBps)}
-          srLabel={`${name} network in and out, ${span}`}
-        />
-        <Trace
-          label="Disk IO"
-          text={rate(ioNow.readBps + ioNow.writeBps)}
-          detail={`${rate(ioNow.readBps)} read, ${rate(ioNow.writeBps)} write`}
-          values={io.map((r) => r.readBps)}
-          secondary={io.map((r) => r.writeBps)}
-          srLabel={`${name} disk reads and writes, ${span}`}
-        />
-      </div>
-
-      <dl className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-1.5 border-gc-surface border-t px-4 pt-2.5 pb-3.5 text-xs">
+      <dl className="relative mt-3.5 flex flex-wrap gap-x-8 gap-y-1.5 border-gc-surface-hover border-t px-5 pt-2.5 pb-4 text-xs">
         <Fact k="Address" v={guest.ips.length > 0 ? guest.ips.join(", ") : "—"} />
         <Fact
           k="Traffic since boot"
@@ -148,7 +157,6 @@ export function GuestCard({
           <Fact
             k="Disk since boot"
             v={`${bytes(liveGuest.diskread)} read, ${bytes(liveGuest.diskwrite)} written`}
-            wide
           />
         ) : null}
       </dl>
@@ -204,9 +212,9 @@ function Trace({
   )
 }
 
-function Fact({ k, v, wide }: Readonly<{ k: string; v: string; wide?: boolean }>) {
+function Fact({ k, v }: Readonly<{ k: string; v: string }>) {
   return (
-    <div className={wide ? "col-span-2" : "min-w-0"}>
+    <div className="min-w-0">
       <dt className="text-gc-faint">{k}</dt>
       <dd className="text-gc-ink-soft tabular-nums">{v}</dd>
     </div>
