@@ -46,9 +46,9 @@ import { Thermals } from "./Thermals"
 import { useHostLive } from "./use-host-live"
 
 /*
- * Read-only view of the proxbox environment: one card for the node, its power and its
- * storage, then a card of its own for each container and VM, with the node's activity log
- * scrolling beside them. Identity, storage, tasks and services come from the REST overview every
+ * Read-only view of the proxbox environment: a card of its own for each container and VM,
+ * with the node's activity log scrolling beside them, then one card for the node, its power
+ * and its storage. Identity, storage, tasks and services come from the REST overview every
  * 15 s; what moves (CPU, memory, network, disk, temperatures, the UPS) comes from the host
  * agent's 2 s frames, with the last three minutes replayed on load so the charts are full
  * on arrival. The node charts can look back an hour or a day through Proxmox's RRD.
@@ -155,6 +155,21 @@ export function ProxmoxOverview() {
   const power = powerLine(ups)
   return (
     <div className="grid gap-8">
+      <section aria-labelledby="guests-heading">
+        <h2 id="guests-heading" className="mb-3 font-semibold text-gc-ink text-xl">
+          Containers and VMs
+        </h2>
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="order-last grid content-start gap-3 grid-cols-[repeat(auto-fill,minmax(min(32rem,100%),1fr))] lg:order-none">
+            {data.guests.length === 0 ? (
+              <p className="py-3 text-gc-faint">No guests on this node.</p>
+            ) : (
+              data.guests.map((g) => <GuestCard key={g.vmid} guest={g} frames={live.frames} />)
+            )}
+          </div>
+          <ActivityLog items={activity} now={now} />
+        </div>
+      </section>
       <Shell>
         <NodeStrip
           data={data}
@@ -182,21 +197,6 @@ export function ProxmoxOverview() {
           </p>
         </div>
       </Shell>
-      <section aria-labelledby="guests-heading">
-        <h2 id="guests-heading" className="mb-3 font-semibold text-gc-ink text-xl">
-          Containers and VMs
-        </h2>
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
-          <div className="order-last grid content-start gap-3 grid-cols-[repeat(auto-fill,minmax(min(32rem,100%),1fr))] lg:order-none">
-            {data.guests.length === 0 ? (
-              <p className="py-3 text-gc-faint">No guests on this node.</p>
-            ) : (
-              data.guests.map((g) => <GuestCard key={g.vmid} guest={g} frames={live.frames} />)
-            )}
-          </div>
-          <ActivityLog items={activity} now={now} />
-        </div>
-      </section>
     </div>
   )
 }

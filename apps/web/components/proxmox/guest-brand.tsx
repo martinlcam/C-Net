@@ -3,7 +3,7 @@ import { SiJellyfin, SiPihole, SiRadarr, SiSonarr } from "react-icons/si"
 
 /*
  * What each guest is, so its card can wear some of it: the service's own mark, the same
- * mark drawn large and faint behind the card, one accent colour for the edge and traces,
+ * mark drawn large and faint behind the card, one accent colour for a soft wash and the traces,
  * and a line saying what runs inside. Matched on the guest's Proxmox name; anything
  * unknown gets a plain box and no backdrop.
  */
@@ -11,10 +11,10 @@ import { SiJellyfin, SiPihole, SiRadarr, SiSonarr } from "react-icons/si"
 export type GuestBrand = {
   /** What runs inside, in a few words. */
   role: string
-  /** The accent: the card's top edge, the mark's tint and the traces. */
+  /** The accent: the card's wash, the mark's tint and the traces. */
   accent: string
-  /** The top edge when one colour is not enough (the site's three). */
-  edge?: string
+  /** The wash when one colour is not enough (the site's three). */
+  wash?: string
   mark: React.ReactNode
   /** The mark again at the card's height, sat behind its right side; the card fades it. */
   backdrop?: React.ReactNode
@@ -87,7 +87,7 @@ const BRANDS: { match: (name: string) => boolean; brand: GuestBrand }[] = [
     brand: {
       role: "martin.cam",
       accent: "#a53fcb",
-      edge: "linear-gradient(90deg, #02ff71 0 33.3%, #70daed 33.3% 66.6%, #e79fff 66.6%)",
+      wash: "linear-gradient(100deg, transparent 35%, rgb(2 255 113 / 0.1) 60%, rgb(112 218 237 / 0.14) 80%, rgb(231 159 255 / 0.2))",
       mark: (
         <Tile className="bg-gc-page">
           <Picture src="/images/bugcat%20sleep.svg" className="h-7 w-7 object-contain" />

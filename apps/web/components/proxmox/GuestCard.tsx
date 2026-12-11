@@ -10,6 +10,10 @@ import { diskRate, type LiveFrame, netRate, rateSeries } from "./live"
 import type { OverviewGuest } from "./overview-api"
 import { Sparkline } from "./Sparkline"
 
+/** A soft tint of the card's accent, gathering toward the side the backdrop sits on. */
+const WASH =
+  "linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--brand) 11%, transparent))"
+
 /** One container or VM: who it is, whether it is up, and everything it is using right now. */
 export function GuestCard({
   guest,
@@ -54,8 +58,8 @@ export function GuestCard({
     >
       <span
         aria-hidden
-        className="h-0.5 w-full"
-        style={{ background: brand.edge ?? "var(--brand)" }}
+        className="pointer-events-none absolute inset-0"
+        style={{ background: brand.wash ?? WASH }}
       />
       {brand.backdrop ? (
         <span
