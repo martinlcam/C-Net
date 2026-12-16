@@ -1,3 +1,5 @@
+https://keifurukawafunnych.com/games/bakusou-hamster/
+
 # C-Net
 A full-stack, self-hosted dashboard to monitor and manage a homelab environment, including VMs, containers, NAS storage, and popular services like Pi-hole, Plex, and Minecraft. Built with Next.js for the web app, a TypeScript API service, BullMQ workers, PostgreSQL for app data (auth, credentials, metrics snapshots, audit logs), and Redis for job queues.
 
