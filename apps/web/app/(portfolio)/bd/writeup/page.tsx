@@ -2,6 +2,7 @@
 
 import { Text } from "@radix-ui/themes"
 import katex from "katex"
+import { useGoodRagWithin } from "@/lib/use-good-rag-within"
 import "katex/dist/katex.min.css"
 import Link from "next/link"
 import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter"
@@ -252,8 +253,12 @@ export default function BdWriteupPage() {
 }
 
 function Prose({ children }: { children: React.ReactNode }) {
+  const ref = useGoodRagWithin<HTMLDivElement>()
   return (
-    <div className="space-y-6 font-satoshi text-lg leading-relaxed text-gc-ink-soft [&_em]:text-gc-ink [&_em]:not-italic [&_em]:font-medium">
+    <div
+      ref={ref}
+      className="space-y-6 text-pretty font-satoshi text-lg leading-relaxed text-gc-ink-soft [&_em]:text-gc-ink [&_em]:not-italic [&_em]:font-medium"
+    >
       {children}
     </div>
   )

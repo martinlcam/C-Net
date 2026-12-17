@@ -9,7 +9,8 @@ type RaggedPProps = ComponentProps<"p"> & {
 }
 
 /** A paragraph whose line breaks good-rag sets so its rag stays close to a rectangle. */
-export function RaggedP({ name, ...props }: RaggedPProps) {
+export function RaggedP({ name, className, ...props }: RaggedPProps) {
   const ref = useGoodRag<HTMLParagraphElement>(name)
-  return <p ref={ref} {...props} />
+  // text-pretty is the calmer first paint, before good-rag has loaded and set the lines
+  return <p ref={ref} className={`text-pretty ${className ?? ""}`} {...props} />
 }

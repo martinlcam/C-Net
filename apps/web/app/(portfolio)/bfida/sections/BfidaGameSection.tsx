@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Button } from "@/stories/button/button"
+import { RaggedP } from "../../components/RaggedP"
 import { caption, cell, Reveal, Sheet, SheetRails, SheetTitle, Swap } from "../../components/Sheet"
 import { BoardToggle } from "../components/BoardToggle"
 import { PegBoard } from "../components/PegBoard"
@@ -101,10 +102,10 @@ export function BfidaGameSection({ onScoreRecorded }: Readonly<BfidaGameSectionP
         <Reveal>
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8">
             <div>
-              <p className="text-gc-ink-soft max-w-xl">
+              <RaggedP name="BFIDA game how-to" className="text-gc-ink-soft max-w-xl">
                 Click a marble to select it, then click an empty hole two cells away to jump. The
                 jumped-over marble is removed. Try to leave just one.
-              </p>
+              </RaggedP>
             </div>
             <BoardToggle value={kind} onChange={handleSwitch} />
           </div>
@@ -176,12 +177,15 @@ export function BfidaGameSection({ onScoreRecorded }: Readonly<BfidaGameSectionP
               )}
 
               {kind === "european" && (
-                <p className="text-xs text-gc-faint leading-relaxed">
+                <RaggedP
+                  name="BFIDA European board note"
+                  className="text-xs text-gc-faint leading-relaxed"
+                >
                   Heads up: the 37-hole European board has{" "}
                   <span className="text-gc-ink font-medium">no single-peg solution</span> from a
                   center-empty start - it's a known parity result, not a bug. The best you can do
                   from here is two pegs.
-                </p>
+                </RaggedP>
               )}
             </div>
           </div>

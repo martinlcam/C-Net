@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Button } from "@/stories/button/button"
+import { RaggedP } from "../../components/RaggedP"
 import { caption, cell, Reveal, Sheet, SheetRails, SheetTitle, Swap } from "../../components/Sheet"
 import { AlgorithmStats } from "../components/AlgorithmStats"
 import { BoardToggle } from "../components/BoardToggle"
@@ -104,23 +105,28 @@ export function BfidaSolverSection() {
         <Reveal>
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-4">
             <div className="min-w-0">
-              <p className="text-gc-ink-soft max-w-2xl">
+              <RaggedP name="BFIDA solver intro" className="text-gc-ink-soft max-w-2xl">
                 Step through a canonical optimal solution. The pseudocode panel lights up the lines
                 of <em>Bidirectional BFIDA*</em> that drive each decision.
-              </p>
+              </RaggedP>
             </div>
             <div className="shrink-0">
               <BoardToggle value={kind} onChange={handleSwitch} />
             </div>
           </div>
 
-          <p className="text-xs text-gc-faint mb-8 max-w-2xl">
+          {/* keyed by board: the words change with it, and good-rag must set the new ones afresh */}
+          <RaggedP
+            key={kind}
+            name={`BFIDA solver note, ${kind}`}
+            className="text-xs text-gc-faint mb-8 max-w-2xl"
+          >
             Visualization driven by a published optimal solution
             {kind === "english"
               ? " (Bergholt 1912, 31 jumps)."
               : " (35 jumps; the 37-hole European board has no center-to-center single-peg solution, so we demo a solvable variant)."}{" "}
             Full BFIDA* on these boards won't run in a browser.
-          </p>
+          </RaggedP>
 
           <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-start">
             <div className="lg:col-span-7 min-w-0 flex flex-col gap-4">

@@ -1,4 +1,5 @@
 import Image from "next/image"
+import { RaggedBlock } from "../../components/RaggedBlock"
 import { caption, cell, Reveal, Sheet, SheetRails } from "../../components/Sheet"
 
 /* the algorithms BFIDA* descends from, oldest first */
@@ -78,7 +79,7 @@ export function BfidaHeroSection() {
       <div className={`${cell} px-6 py-8 lg:col-start-3 lg:col-span-3 lg:row-start-2`}>
         <Reveal className="text-base text-gc-ink-soft leading-relaxed xl:text-lg">
           {/* the paragraphs stack, each running the full width of the box */}
-          <div className="space-y-4">
+          <RaggedBlock className="space-y-4">
             <p>
               Ever since I was young, I remember a 37-hole peg solitaire board tucked away in the
               drawer of my grandma's couch table -- a small wooden board covered in cool glass
@@ -110,7 +111,7 @@ export function BfidaHeroSection() {
               - AAAI 2012. The board layouts, pseudocode, and pruning ideas in the visualizer below
               all come from this paper.
             </p>
-          </div>
+          </RaggedBlock>
           <div className="flex flex-wrap gap-2 pt-6 text-sm">
             {links.map((link, index) => (
               <a

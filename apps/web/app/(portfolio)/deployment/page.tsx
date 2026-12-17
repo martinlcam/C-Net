@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { NetworkTopology } from "@/components/ui/network-topology"
+import { useGoodRagWithin } from "@/lib/use-good-rag-within"
 import {
   TOPOLOGY_EDGES,
   TOPOLOGY_GROUPS,
@@ -422,8 +423,12 @@ export default function DeploymentWriteupPage() {
 }
 
 function Prose({ children }: { children: React.ReactNode }) {
+  const ref = useGoodRagWithin<HTMLDivElement>()
   return (
-    <div className="space-y-6 font-satoshi text-lg leading-relaxed text-gc-ink-soft [&_em]:text-gc-ink [&_em]:not-italic [&_em]:font-medium [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_li]:text-gc-ink-soft [&_code]:font-mono [&_code]:text-sm [&_code]:bg-gc-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded">
+    <div
+      ref={ref}
+      className="space-y-6 text-pretty font-satoshi text-lg leading-relaxed text-gc-ink-soft [&_em]:text-gc-ink [&_em]:not-italic [&_em]:font-medium [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_li]:text-gc-ink-soft [&_code]:font-mono [&_code]:text-sm [&_code]:bg-gc-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded"
+    >
       {children}
     </div>
   )

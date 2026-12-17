@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { PortfolioHeroFrame } from "../../components/PortfolioHeroFrame"
+import { RaggedBlock } from "../../components/RaggedBlock"
 import { Reveal } from "../../components/Sheet"
 import type { BdConnectionState, BdStatusFrame } from "../lib/bd-types"
 
@@ -91,7 +92,7 @@ export function BdHeroSection({ status, connection, source }: Readonly<Props>) {
             </div>
           </div>
 
-          <div className="mt-10 max-w-3xl space-y-5">
+          <RaggedBlock className="mt-10 max-w-3xl space-y-5">
             <p className="font-bd-display text-base md:text-lg leading-relaxed text-bd-cream/75">
               A real-time readout of neural signals from my desk. The routing is homelab
               infrastructure: a <span className="text-bd-cream">Proxmox</span> VM on Linux, a small{" "}
@@ -113,7 +114,7 @@ export function BdHeroSection({ status, connection, source }: Readonly<Props>) {
             >
               Challenges &amp; history →
             </Link>
-          </div>
+          </RaggedBlock>
         </Reveal>
       </section>
     </PortfolioHeroFrame>
