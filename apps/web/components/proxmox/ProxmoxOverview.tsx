@@ -43,6 +43,7 @@ import {
 import { type Range, RangeToggle } from "./RangeToggle"
 import { ServiceDots } from "./ServiceDots"
 import { Sparkline } from "./Sparkline"
+import { SwitchPanel } from "./SwitchPanel"
 import { Thermals } from "./Thermals"
 import { useHostLive } from "./use-host-live"
 
@@ -50,9 +51,9 @@ import { useHostLive } from "./use-host-live"
  * Read-only view of the proxbox environment: a card of its own for each container and VM,
  * with the node's activity log scrolling beside them, then one card for the node, its power
  * and its storage. Identity, storage, tasks and services come from the REST overview every
- * 15 s; what moves (CPU, memory, network, disk, temperatures, the UPS) comes from the host
- * agent's 2 s frames, with the last three minutes replayed on load so the charts are full
- * on arrival. The node charts can look back an hour or a day through Proxmox's RRD.
+ * 15 s; what moves (CPU, memory, network, disk, temperatures, the UPS, the switch) comes from
+ * the host agent's 2 s frames, with the last three minutes replayed on load so the charts are
+ * full on arrival. The node charts can look back an hour or a day through Proxmox's RRD.
  */
 
 const RAIL: Record<Tone, string> = {
@@ -201,6 +202,9 @@ export function ProxmoxOverview() {
           </p>
         </div>
       </Shell>
+      <section aria-label="Network switch">
+        <SwitchPanel frames={live.frames} />
+      </section>
     </div>
   )
 }

@@ -95,4 +95,41 @@ export interface HostLiveFrame {
   // Present on frames from agents newer than 2026-11-02.
   sensors?: { temps: HostLiveTemp[]; fans: HostLiveFan[] }
   zfs?: HostLiveZfs[]
+  // Present on frames from agents newer than 2026-12-17, while the switch answers.
+  switch?: HostLiveSwitch
+}
+
+/** Cumulative counters of one switch port, as of the poll (`ts`) that read them. */
+export interface HostLiveSwitchCounters {
+  inOctets: number
+  outOctets: number
+  inUnicast: number
+  inMulticast: number
+  inBroadcast: number
+  outUnicast: number
+  outMulticast: number
+  outBroadcast: number
+  errors: number
+  ts: number
+}
+
+export interface HostLiveSwitchPort {
+  port: string
+  type: string
+  up: boolean
+  speedMbps: number | null
+  duplex: "full" | "half" | null
+  description: string
+  counters: HostLiveSwitchCounters | null
+}
+
+/** The Cisco SG300-28 as deploy/host/sg300.ts last read it over its SSH CLI. */
+export interface HostLiveSwitch {
+  ts: number
+  model: string
+  name: string
+  firmware: string | null
+  uptimeSeconds: number | null
+  cpu: { fiveSeconds: number; oneMinute: number; fiveMinutes: number } | null
+  ports: HostLiveSwitchPort[]
 }

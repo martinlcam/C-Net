@@ -61,6 +61,41 @@ export type LiveZfs = {
   nwritten: number
 }
 
+/** Cumulative counters of one switch port, as of `ts`, the poll that read them. */
+export type LiveSwitchCounters = {
+  inOctets: number
+  outOctets: number
+  inUnicast: number
+  inMulticast: number
+  inBroadcast: number
+  outUnicast: number
+  outMulticast: number
+  outBroadcast: number
+  errors: number
+  ts: number
+}
+
+export type LiveSwitchPort = {
+  port: string
+  type: string
+  up: boolean
+  speedMbps: number | null
+  duplex: "full" | "half" | null
+  description: string
+  counters: LiveSwitchCounters | null
+}
+
+/** The SG300's state as the host agent last read it over SSH (deploy/host/sg300.ts). */
+export type LiveSwitch = {
+  ts: number
+  model: string
+  name: string
+  firmware: string | null
+  uptimeSeconds: number | null
+  cpu: { fiveSeconds: number; oneMinute: number; fiveMinutes: number } | null
+  ports: LiveSwitchPort[]
+}
+
 export type LiveFrame = {
   t: "host"
   ts: number
@@ -69,6 +104,37 @@ export type LiveFrame = {
   ups: LiveUps | null
   sensors?: { temps: LiveTemp[]; fans: LiveFan[] }
   zfs?: LiveZfs[]
+  /** Present while the agent can reach the switch; polls are 15 s apart, frames 2 s. */
+  switch?: LiveSwitch
+}
+
+export type PortRate = { ts: number; inBps: number; outBps: number }
+
+/**
+ * One port's throughput, one point per switch poll that read its counters. Frames repeat a
+ * poll until the next arrives, so they are reduced to distinct readings first; differencing
+ * frames instead would show traffic as bursts with zeros between. A counter that went backwards
+ * (the switch restarted) reads as no traffic.
+ */
+export function switchPortRates(frames: LiveFrame[], port: string): PortRate[] {
+  const readings: LiveSwitchCounters[] = []
+  for (const f of frames) {
+    const c = f.switch?.ports.find((p) => p.port === port)?.counters
+    const last = readings.at(-1)
+    if (c && (!last || c.ts > last.ts)) readings.push(c)
+  }
+  const out: PortRate[] = []
+  for (let i = 1; i < readings.length; i++) {
+    const a = readings[i - 1]
+    const b = readings[i]
+    const dt = (b.ts - a.ts) / 1000
+    out.push({
+      ts: b.ts,
+      inBps: perSecond(a.inOctets, b.inOctets, dt),
+      outBps: perSecond(a.outOctets, b.outOctets, dt),
+    })
+  }
+  return out
 }
 
 export type GuestEvent =

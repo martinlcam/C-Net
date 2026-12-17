@@ -11,7 +11,7 @@
  *
  * Self-contained on purpose (Bun's built-in Redis client, no node_modules): the host is
  * not part of the deploy loop. Installed by deploy/systemd/cnet-host-publish.service
- * together with cpu-rates.ts and sensors.ts.
+ * together with cpu-rates.ts, sensors.ts, sg300.ts and sg300-poll.py.
  */
 
 import { readdir } from "node:fs/promises"
@@ -35,6 +35,7 @@ import {
   type TempReading,
   type ZfsCounters,
 } from "./sensors"
+import { readSwitchPoll, type SwitchPoll, type SwitchReading } from "./sg300"
 
 const CHANNEL = "host:status"
 const HISTORY_KEY = "host:history"
@@ -49,6 +50,9 @@ const UPS_TTL_SECONDS = Math.ceil((INTERVAL_MS * UPS_SNAPSHOT_EVERY * 6) / 1000)
 const CORES = osCpus().length
 const SENSOR_LABELS = parseSensorLabels(process.env.HOST_SENSOR_LABELS || DEFAULT_SENSOR_LABELS)
 const HWMON = "/sys/class/hwmon"
+const SG300_POLL = process.env.SG300_POLL_SCRIPT || "/opt/cnet-host/sg300-poll.py"
+/** A reading older than this is left out of frames: the switch or the session is gone. */
+const SWITCH_STALE_MS = 90_000
 const ZFS_KSTAT = "/proc/spl/kstat/zfs"
 
 const url = process.env.REDIS_URL
@@ -329,6 +333,44 @@ async function nodeStatus() {
   }
 }
 
+/*
+ * The switch is read by sg300-poll.py over one long-lived SSH session (its CLI is slow, and SNMP
+ * is off), which prints a JSON line per poll. Each line is folded into the last reading here, and
+ * every frame carries the newest one. If the script exits it is started again after a minute: a
+ * login costs the switch about ten seconds of CPU, so it is never retried in a tight loop.
+ */
+let switchReading: SwitchReading | null = null
+
+async function followSwitch(): Promise<void> {
+  if (!(await Bun.file(SG300_POLL).exists())) {
+    console.log(`[host-publish] no ${SG300_POLL}; frames carry no switch`)
+    return
+  }
+  for (;;) {
+    const proc = Bun.spawn(["python3", SG300_POLL], { stdout: "pipe", stderr: "pipe" })
+    let rest = ""
+    for await (const chunk of proc.stdout.pipeThrough(new TextDecoderStream())) {
+      rest += chunk
+      for (let end = rest.indexOf("\n"); end >= 0; end = rest.indexOf("\n")) {
+        const line = rest.slice(0, end)
+        rest = rest.slice(end + 1)
+        try {
+          switchReading = readSwitchPoll(switchReading, JSON.parse(line) as SwitchPoll)
+        } catch (e) {
+          console.error("[host-publish] bad switch poll:", (e as Error).message)
+        }
+      }
+    }
+    const err = (await new Response(proc.stderr).text()).trim().slice(0, 200)
+    console.error(`[host-publish] sg300-poll exited ${await proc.exited}: ${err}`)
+    await Bun.sleep(60_000)
+  }
+}
+
+function freshSwitch(now: number): SwitchReading | undefined {
+  return switchReading && now - switchReading.ts < SWITCH_STALE_MS ? switchReading : undefined
+}
+
 async function tick(): Promise<void> {
   tickNo++
   const at = Date.now()
@@ -353,6 +395,7 @@ async function tick(): Promise<void> {
     ups: upsVars ? upsFrom(upsVars) : null,
     sensors: sens,
     zfs,
+    switch: freshSwitch(ts),
   }
   const json = JSON.stringify(frame)
   await redis.publish(CHANNEL, json)
@@ -366,6 +409,7 @@ async function tick(): Promise<void> {
 console.log(
   `[host-publish] ${NODE}: ${CHANNEL} every ${INTERVAL_MS} ms, ${HISTORY_LEN} frames of history, ${CORES} cores, nic ${NIC}`
 )
+followSwitch().catch((e) => console.error("[host-publish] switch:", (e as Error).message))
 let busy = false
 setInterval(() => {
   if (busy) return // a slow pvesh must not stack ticks

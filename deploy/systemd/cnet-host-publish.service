@@ -1,10 +1,12 @@
 # deploy/systemd/cnet-host-publish.service — runs on the PVE host (not in a container),
 # because NUT, the UPS's USB cable and pvesh live there. Publishes a live host frame
 # (UPS, node, guests) on Redis host:status every 2 s, keeps 90 frames of history, and
-# refreshes the ups:status snapshot. Replaces cnet-ups-publish.
+# refreshes the ups:status snapshot. Replaces cnet-ups-publish. Also follows the SG300 switch
+# through sg300-poll.py, which reads the switch login from /root/sg300-login.txt.
 #
 # Install:  install -d /opt/cnet-host
-#           install -m 644 deploy/host/host-publish.ts deploy/host/cpu-rates.ts deploy/host/sensors.ts /opt/cnet-host/
+#           install -m 644 deploy/host/host-publish.ts deploy/host/cpu-rates.ts deploy/host/sensors.ts \
+#             deploy/host/sg300.ts deploy/host/sg300-poll.py /opt/cnet-host/
 #           install -m 644 deploy/systemd/cnet-host-publish.service /etc/systemd/system/
 #           systemctl daemon-reload && systemctl enable --now cnet-host-publish
 # REDIS_URL comes from the same .env the bay agent uses.
