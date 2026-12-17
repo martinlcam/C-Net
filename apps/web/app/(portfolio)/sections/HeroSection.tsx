@@ -7,6 +7,7 @@ import { requestFact, useFactTicker } from "@/lib/fact-ticker"
 import { useDevicePixel } from "@/lib/use-device-pixel"
 import { BugcatPet } from "../components/BugcatPet"
 import { ContributionsGraph } from "../components/ContributionsGraph"
+import { RaggedP } from "../components/RaggedP"
 import styles from "./HeroSection.module.css"
 
 /* "FLICK HIM", lettered by hand in single strokes, with an arrow down to where bugcat stands */
@@ -136,7 +137,7 @@ export function HeroSection() {
 
         {/* bio, split box, accent panel, caption box */}
         <div className={`${styles.box} ${styles.tag}`}>
-          <p className={styles.bio}>
+          <RaggedP name="Hero bio" className={styles.bio}>
             I’m the VP of Engineering at{" "}
             <a
               href="https://futurity.work"
@@ -149,13 +150,13 @@ export function HeroSection() {
             , the AI workflow platform, based in <Text color="indigo">Vancouver, Canada</Text>. I
             work with enterprise clients to deploy on-premise AI workflows and build connectors for
             the legacy systems they already run.
-          </p>
-          <p className={styles.bio}>
+          </RaggedP>
+          <RaggedP name="Hero work" className={styles.bio}>
             I split my time between engineering and clients, leading meetings with partners like
             HPE, Synnex Metrodata Indonesia, and ICT. In the code, I work in TypeScript, React,
             TanStack, and Tailwind, with Bun, Elysia, Drizzle, PostgreSQL, Redis, and Kubernetes
             behind them.
-          </p>
+          </RaggedP>
         </div>
         <div className={`${styles.box} ${styles.mid}`} aria-hidden="true">
           <BugcatPet lineClassName={styles.midLine} hint={<FlickHint />}>

@@ -5,6 +5,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { BugcatWalker } from "../components/BugcatWalker"
 import { DashboardVisual, EegVisual, PegVisual } from "../components/ProjectVisuals"
+import { RaggedP } from "../components/RaggedP"
 import { caption, cell, Reveal, Sheet, SheetTitle } from "../components/Sheet"
 
 const GITHUB_REPO = "https://github.com/martinlcam/C-Net"
@@ -122,7 +123,9 @@ export function ProjectsSection() {
             </div>
 
             <h3 className="text-xl font-semibold tracking-tight">{project.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-gc-ink-soft">{project.description}</p>
+            <RaggedP name={project.title} className="mt-2 text-sm leading-relaxed text-gc-ink-soft">
+              {project.description}
+            </RaggedP>
 
             <ul className="mt-5 flex flex-wrap gap-1.5">
               {project.technologies.map((tech) => (

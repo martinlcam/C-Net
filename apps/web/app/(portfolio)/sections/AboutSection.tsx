@@ -9,6 +9,7 @@ import {
   TOPOLOGY_NODES,
   TOPOLOGY_VIEWBOX,
 } from "../_data/topology"
+import { RaggedP } from "../components/RaggedP"
 import { caption, cell, Reveal, Sheet, SheetTitle } from "../components/Sheet"
 import { SNAP } from "../components/sheet-styles"
 
@@ -141,22 +142,31 @@ export function AboutSection() {
       <div className={`${cell} px-6 py-8 lg:col-start-2 lg:col-span-2 lg:row-start-2`}>
         <Reveal>
           <h3 className={`${caption} mb-5`}>Personal bio</h3>
-          <p className="mb-3 max-w-[62ch] text-base leading-relaxed text-gc-ink-soft">
+          <RaggedP
+            name="About studies"
+            className="mb-3 max-w-[62ch] text-base leading-relaxed text-gc-ink-soft"
+          >
             I studied Cognitive Science (COGS), and I'm interested in how the brain gives rise to
             cognition and consciousness. I think brain-computer interfaces are the future of how
             we'll work with computers.
-          </p>
-          <p className="max-w-[62ch] text-base leading-relaxed text-gc-ink-soft">
+          </RaggedP>
+          <RaggedP
+            name="About EEG project"
+            className="max-w-[62ch] text-base leading-relaxed text-gc-ink-soft"
+          >
             I've taken a small first step toward that in{" "}
             <Link href="/bd" className="text-gc-ink underline underline-offset-2">
               my own project
             </Link>
             , which streams my EEG live to this site. The goal is to control my computer with a
             brain harness.
-          </p>
-          <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-gc-ink-soft">
+          </RaggedP>
+          <RaggedP
+            name="About hobbies"
+            className="mt-3 max-w-[62ch] text-base leading-relaxed text-gc-ink-soft"
+          >
             Away from work I'm usually gaming or playing music. I love playing violin and saxophone.
-          </p>
+          </RaggedP>
         </Reveal>
       </div>
 
@@ -197,11 +207,14 @@ export function AboutSection() {
             height={TOPOLOGY_VIEWBOX.height}
           />
         </div>
-        <p className="border-t border-gc-ink px-6 py-5 text-sm leading-relaxed text-gc-ink-soft">
+        <RaggedP
+          name="Deployment topology"
+          className="border-t border-gc-ink px-6 py-5 text-sm leading-relaxed text-gc-ink-soft"
+        >
           Push to <code className="bg-gc-surface px-1 font-mono text-xs">main</code> and the
           self-hosted runner pulls into the Debian LXC and restarts the Bun services. The EEG bridge
           runs on the Proxmox host and publishes to the LXC's Redis.
-        </p>
+        </RaggedP>
         <ul
           className={`${caption} flex flex-wrap gap-x-5 gap-y-2 border-t border-gc-ink px-6 py-3`}
         >
