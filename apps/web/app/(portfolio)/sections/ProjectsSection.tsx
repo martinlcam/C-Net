@@ -84,7 +84,7 @@ const projects: Project[] = [
     title: "Doku 道具",
     kind: "Agent harness",
     description:
-      "My always-on personal agent, written in Rust. One daemon on the homelab keeps a chat that never ends in an append-only log, drives Claude Code on my plan, and puts every tool call through a guard and a sandbox before it touches my mail, my bank exports or the lights. I reach it only over Tailscale, from a native desktop app and the terminal, and a second chat improves, reviews and deploys its own code.",
+      "A self-hosted agent harness in Rust. One daemon in an LXC container keeps a perpetual chat in an event-sourced SQLite log, drives Claude Code on my subscription, and runs every tool call through a policy engine and a bubblewrap sandbox before it reaches my mail, bank exports or lights. Tailnet-only, with a native GPUI client and a CLI; a second chat reviews, merges and deploys changes to its own code.",
     technologies: ["Rust", "GPUI", "SQLite", "Claude Code", "bubblewrap", "Tailscale", "Proxmox"],
     href: "/doku",
     open: "Read how it's built",

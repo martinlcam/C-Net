@@ -93,7 +93,7 @@ const navItems: NavItem[] = [
       },
       {
         label: "Doku 道具",
-        note: "My always-on agent, and why it's built that way",
+        note: "Design notes on a self-hosted agent harness",
         href: "/doku",
         icon: Bot,
       },

@@ -15,6 +15,8 @@ type Props = {
   title: string
   /** Which arrangement stands in the side rails. */
   art: RailArtName
+  /** The whole box for the page to lay out, instead of one centred column of text. */
+  wide?: boolean
   children: ReactNode
 }
 
@@ -23,7 +25,15 @@ type Props = {
  * centred column of text, with a thin bar along the top of the window that
  * fills as the page is read.
  */
-export function ArticleSheet({ id, back, byline, title, art, children }: Readonly<Props>) {
+export function ArticleSheet({
+  id,
+  back,
+  byline,
+  title,
+  art,
+  wide = false,
+  children,
+}: Readonly<Props>) {
   const reduce = useReducedMotion()
   const { scrollYProgress } = useScroll()
 
@@ -41,8 +51,8 @@ export function ArticleSheet({ id, back, byline, title, art, children }: Readonl
         <article
           className={`${cell} px-6 py-14 md:py-20 lg:col-start-2 lg:col-span-4 lg:row-start-1`}
         >
-          <div className="mx-auto max-w-2xl">
-            <Reveal>
+          <div className={wide ? "lg:px-6" : "mx-auto max-w-2xl"}>
+            <Reveal className={wide ? "max-w-4xl" : undefined}>
               <Link
                 href={back.href}
                 className="group/back mb-10 inline-flex items-center gap-1.5 rounded-lg py-1 pr-3 text-sm text-gc-faint outline-none transition-colors duration-150 ease-snap hover:text-gc-ink focus-visible:text-gc-ink"
