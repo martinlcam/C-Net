@@ -1,6 +1,7 @@
 "use client"
 
 import { ArrowUpRight } from "lucide-react"
+import Image from "next/image"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { BugcatWalker } from "../components/BugcatWalker"
@@ -22,6 +23,10 @@ type Project = {
   picture: string
   /** Where the box sits on the wide sheet. */
   place: string
+  /** The public repo; left out for a private one. */
+  repo?: string
+  /** Across the whole sheet, with the picture beside the words instead of above them. */
+  wide?: boolean
 }
 
 const projects: Project[] = [
@@ -46,7 +51,8 @@ const projects: Project[] = [
     open: "Open the dashboard",
     visual: <DashboardVisual />,
     picture: "Dashboard meters for the storage tank, CPU, RAM and media library",
-    place: "lg:col-start-2 lg:col-span-2",
+    place: "lg:col-start-2 lg:col-span-2 lg:row-start-2",
+    repo: GITHUB_REPO,
   },
   {
     title: "BFIDA*",
@@ -58,7 +64,8 @@ const projects: Project[] = [
     open: "Play it",
     visual: <PegVisual />,
     picture: "A peg solitaire board with one peg jumping another",
-    place: "lg:col-start-4",
+    place: "lg:col-start-4 lg:row-start-2",
+    repo: GITHUB_REPO,
   },
   {
     title: "BD, Braindance",
@@ -70,7 +77,29 @@ const projects: Project[] = [
     open: "Watch it live",
     visual: <EegVisual />,
     picture: "Three live EEG traces scrolling past",
-    place: "lg:col-start-5",
+    place: "lg:col-start-5 lg:row-start-2",
+    repo: GITHUB_REPO,
+  },
+  {
+    title: "Doku 道具",
+    kind: "Agent harness",
+    description:
+      "My always-on personal agent, written in Rust. One daemon on the homelab keeps a chat that never ends in an append-only log, drives Claude Code on my plan, and puts every tool call through a guard and a sandbox before it touches my mail, my bank exports or the lights. I reach it only over Tailscale, from a native desktop app and the terminal, and a second chat improves, reviews and deploys its own code.",
+    technologies: ["Rust", "GPUI", "SQLite", "Claude Code", "bubblewrap", "Tailscale", "Proxmox"],
+    href: "/doku",
+    open: "Read how it's built",
+    visual: (
+      <Image
+        src="/images/doku/desk-guard.webp"
+        alt=""
+        fill
+        sizes="(min-width: 1024px) 560px, 100vw"
+        className="object-cover object-left-top"
+      />
+    ),
+    picture: "The Doku desk app, holding a delete until I allow it",
+    place: "lg:col-start-2 lg:col-span-4 lg:row-start-3",
+    wide: true,
   },
 ]
 
@@ -80,21 +109,21 @@ const arrow =
   "size-4 transition-transform duration-150 ease-snap group-hover/pill:translate-x-0.5 group-hover/pill:-translate-y-0.5"
 
 /*
- * Three boxes on the sheet, the homelab twice as wide as the other two. Each
- * opens with a small moving picture of the thing itself, then says what it is
- * and links to the live page.
+ * Three boxes on the sheet, the homelab twice as wide as the other two, and
+ * Doku across the whole row under them. Each opens with a picture of the thing
+ * itself, then says what it is and links to its page.
  */
 export function ProjectsSection() {
   return (
-    <Sheet id="projects" rows="lg:grid-rows-[96px_auto]">
+    <Sheet id="projects" rows="lg:grid-rows-[96px_auto_auto]">
       <div
-        className={`${cell} hidden lg:block lg:col-start-1 lg:row-start-1 lg:row-span-2`}
+        className={`${cell} hidden lg:block lg:col-start-1 lg:row-start-1 lg:row-span-3`}
         aria-hidden="true"
       >
         <span className="absolute top-24 -right-px h-32 w-11 border border-gc-ink bg-gc-blue" />
       </div>
       <div
-        className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 lg:row-span-2`}
+        className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 lg:row-span-3`}
         aria-hidden="true"
       />
 
@@ -105,56 +134,68 @@ export function ProjectsSection() {
       {projects.map((project, index) => (
         <article
           key={project.title}
-          className={`${cell} group flex flex-col px-6 py-6 lg:row-start-2 ${project.place}`}
+          className={`${cell} group flex flex-col px-6 py-6 ${project.place}`}
         >
-          <Reveal delay={index * 0.06} className="flex flex-1 flex-col">
-            <div className="mb-4 flex items-baseline justify-between">
-              <span className={caption}>{project.kind}</span>
-              <span className={caption}>{String(index + 1).padStart(2, "0")}</span>
+          <Reveal
+            delay={index * 0.06}
+            className={`flex flex-1 flex-col ${project.wide ? "lg:grid lg:grid-cols-2 lg:gap-x-8" : ""}`}
+          >
+            <div className="flex flex-col">
+              <div className="mb-4 flex items-baseline justify-between">
+                <span className={caption}>{project.kind}</span>
+                <span className={caption}>{String(index + 1).padStart(2, "0")}</span>
+              </div>
+
+              {/* the picture lifts a touch when the box is under the pointer */}
+              <div
+                role="img"
+                aria-label={project.picture}
+                className={`relative mb-6 h-44 overflow-hidden rounded-lg bg-gc-surface transition-transform duration-150 ease-snap group-hover:-translate-y-1 ${project.wide ? "lg:mb-0 lg:h-72" : ""}`}
+              >
+                {project.visual}
+              </div>
             </div>
 
-            {/* the picture lifts a touch when the box is under the pointer */}
-            <div
-              role="img"
-              aria-label={project.picture}
-              className="mb-6 h-44 overflow-hidden rounded-lg bg-gc-surface transition-transform duration-150 ease-snap group-hover:-translate-y-1"
-            >
-              {project.visual}
-            </div>
+            <div className="flex flex-1 flex-col">
+              <h3 className="text-xl font-semibold tracking-tight">{project.title}</h3>
+              <RaggedP
+                name={project.title}
+                className="mt-2 text-sm leading-relaxed text-gc-ink-soft"
+              >
+                {project.description}
+              </RaggedP>
 
-            <h3 className="text-xl font-semibold tracking-tight">{project.title}</h3>
-            <RaggedP name={project.title} className="mt-2 text-sm leading-relaxed text-gc-ink-soft">
-              {project.description}
-            </RaggedP>
+              <ul className="mt-5 flex flex-wrap gap-1.5">
+                {project.technologies.map((tech) => (
+                  <li
+                    key={tech}
+                    className="rounded-full bg-gc-surface px-2.5 py-1 text-xs text-gc-ink-soft"
+                  >
+                    {tech}
+                  </li>
+                ))}
+              </ul>
 
-            <ul className="mt-5 flex flex-wrap gap-1.5">
-              {project.technologies.map((tech) => (
-                <li
-                  key={tech}
-                  className="rounded-full bg-gc-surface px-2.5 py-1 text-xs text-gc-ink-soft"
+              <div className="mt-auto flex flex-wrap gap-2 pt-7">
+                <Link
+                  href={project.href}
+                  className={`${pill} bg-gc-ink text-gc-paper hover:bg-gc-ink-soft`}
                 >
-                  {tech}
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-auto flex flex-wrap gap-2 pt-7">
-              <Link
-                href={project.href}
-                className={`${pill} bg-gc-ink text-gc-paper hover:bg-gc-ink-soft`}
-              >
-                {project.open}
-                <ArrowUpRight className={arrow} aria-hidden="true" />
-              </Link>
-              <a
-                href={GITHUB_REPO}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${pill} border border-gc-surface-hover text-gc-ink hover:border-gc-ink`}
-              >
-                GitHub
-                <ArrowUpRight className={arrow} aria-hidden="true" />
-              </a>
+                  {project.open}
+                  <ArrowUpRight className={arrow} aria-hidden="true" />
+                </Link>
+                {project.repo && (
+                  <a
+                    href={project.repo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${pill} border border-gc-surface-hover text-gc-ink hover:border-gc-ink`}
+                  >
+                    GitHub
+                    <ArrowUpRight className={arrow} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
             </div>
           </Reveal>
         </article>

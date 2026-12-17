@@ -4,6 +4,7 @@ import * as NavigationMenu from "@radix-ui/react-navigation-menu"
 import {
   Activity,
   BookOpen,
+  Bot,
   Brain,
   Gamepad2,
   House,
@@ -70,7 +71,7 @@ const navItems: NavItem[] = [
   {
     title: "Projects",
     href: "/#projects",
-    kicker: "Three projects",
+    kicker: "Four projects",
     links: [
       {
         label: "C-Net Dashboard",
@@ -89,6 +90,12 @@ const navItems: NavItem[] = [
         note: "Live EEG from a Muse 2 headband",
         href: "/bd",
         icon: Brain,
+      },
+      {
+        label: "Doku 道具",
+        note: "My always-on agent, and why it's built that way",
+        href: "/doku",
+        icon: Bot,
       },
     ],
   },
