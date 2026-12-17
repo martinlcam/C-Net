@@ -83,6 +83,7 @@
     "@vitest/browser-playwright": "4.1.12",
     "@vitest/coverage-v8": "4.1.12",
     "autoprefixer": "10.4.23",
+    "good-rag": "0.4.1",
     "license-checker-rseidelsohn": "^5.0.1",
     "playwright": "1.58.1",
     "postcss": "8.5.32",

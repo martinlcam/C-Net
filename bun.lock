@@ -141,6 +141,7 @@
         "@vitest/browser-playwright": "4.1.12",
         "@vitest/coverage-v8": "4.1.12",
         "autoprefixer": "10.4.23",
+        "good-rag": "0.4.1",
         "license-checker-rseidelsohn": "^5.0.1",
         "playwright": "1.58.1",
         "postcss": "8.5.32",
@@ -1628,6 +1629,8 @@
     "globals": ["globals@17.14.0", "", {}, "sha512-UtdkTVyAJePQv0J2M9Xe4L0ruNSDV314XiIJsADI2Zf40bcdAonE/D/OhAU8AT99oij9mhLByb+NvA3QWZYgCg=="],
 
     "globrex": ["globrex@0.1.2", "", {}, "sha512-uHJgbwAMwNFf5mLst7IWLNg14x1CkeqglJb/K3doi4dw6q2IvAAmM/Y81kevy83wP+Sst+nutFTYOGg3d1lsxg=="],
+
+    "good-rag": ["good-rag@0.4.1", "", { "peerDependencies": { "react": ">=17" }, "optionalPeers": ["react"], "bin": { "good-rag": "cli.mjs" } }, "sha512-FP0H/M6Z1ohzDSmjkiBW4gbAf9rxriH4OKQdHFRTpR03pO9HKRvfil3UsIQ7hX+tmZ+Fu6/8E5rQj1fJlAzo0A=="],
 
     "gopd": ["gopd@1.2.0", "", {}, "sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg=="],
 
