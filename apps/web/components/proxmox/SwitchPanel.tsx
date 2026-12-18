@@ -47,13 +47,14 @@ function portNumber(port: string): number {
   return Number(port.replace(/\D/g, ""))
 }
 
-/** Where a port sits on the front panel: odd ports on the top row, even below, as on the switch. */
+/** Where a port sits on the front panel: 1–12 along the top row with 13–24 under them, as on the switch. */
 function place(n: number): { x: number; y: number; top: boolean } {
-  const top = n % 2 === 1
   if (n <= 24) {
-    const col = Math.floor((n - 1) / 2)
+    const top = n <= 12
+    const col = (n - 1) % 12
     return { x: FIRST_X + col * COL + (col >= 6 ? GROUP_GAP : 0), y: top ? TOP_Y : BOTTOM_Y, top }
   }
+  const top = n % 2 === 1
   const col = n <= 26 ? 0 : 1
   return { x: UPLINK_X + col * COL, y: top ? TOP_Y : BOTTOM_Y, top }
 }
