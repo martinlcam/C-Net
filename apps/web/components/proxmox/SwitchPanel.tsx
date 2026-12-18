@@ -23,9 +23,6 @@ import { Sparkline } from "./Sparkline"
  * every 15 s, so rates are 15 s averages; link state, CPU and uptime are read once a minute.
  */
 
-/** What is plugged in where, for ports the switch itself has no description for. */
-const WIRING: Record<string, string> = { gi1: "router", gi13: "proxbox" }
-
 const W = 1000
 const H = 150
 const PORT_W = 40
@@ -44,10 +41,6 @@ export function bits(bytesPerSecond: number): string {
   if (b < 1e6) return `${(b / 1e3).toFixed(b < 1e4 ? 1 : 0)} kb/s`
   if (b < 1e9) return `${(b / 1e6).toFixed(b < 1e7 ? 2 : 1)} Mb/s`
   return `${(b / 1e9).toFixed(2)} Gb/s`
-}
-
-function role(port: LiveSwitchPort): string {
-  return port.description || WIRING[port.port] || ""
 }
 
 function portNumber(port: string): number {
@@ -253,7 +246,7 @@ function Port({
   onSelect: () => void
 }>) {
   const still = useReducedMotion()
-  const name = role(port)
+  const name = port.description
   const load = utilisation(rate, port.speedMbps)
   const busy = port.up && rate !== undefined && rate.inBps + rate.outBps > 1000
   // Busier ports blink faster, as the real activity lights do.
@@ -400,7 +393,9 @@ function PortRow({
       />
       <span className="truncate text-gc-ink">
         {port.port}
-        {role(port) ? <span className="ml-2 text-gc-ink-soft text-sm">{role(port)}</span> : null}
+        {port.description ? (
+          <span className="ml-2 text-gc-ink-soft text-sm">{port.description}</span>
+        ) : null}
       </span>
       <span className="text-gc-ink-soft text-sm tabular-nums">
         {port.up ? `${port.speedMbps} Mb/s ${port.duplex ?? ""}` : "no link"}
