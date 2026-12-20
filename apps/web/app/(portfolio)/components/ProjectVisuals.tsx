@@ -2,6 +2,13 @@
 
 import { motion, useInView, useReducedMotion } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
+import {
+  MONK_IDLE_START,
+  MONK_TICK_MS,
+  monkFrameOffset,
+  monkIdleTick,
+} from "@/lib/delay-lama/monk-anim"
+import { MONK, PANEL_H, PANEL_W } from "@/lib/delay-lama/panel"
 import { SNAP } from "./Sheet"
 
 const mono = "font-mono text-[10px] uppercase tracking-[0.14em] text-gc-faint"
@@ -161,6 +168,51 @@ export function EegVisual() {
         />
         live
       </span>
+    </div>
+  )
+}
+
+const LAMA = "/delay-lama/themes/classic"
+
+/** Delay Lama: the classic monk at his own pixels, blinking and looking about as he does when
+ *  nothing is played, for as long as he is on screen. */
+export function LamaVisual() {
+  const reduce = useReducedMotion()
+  const root = useRef<HTMLDivElement>(null)
+  const onScreen = useInView(root)
+  const [idle, setIdle] = useState(MONK_IDLE_START)
+
+  useEffect(() => {
+    if (reduce || !onScreen) return
+    const timer = window.setInterval(() => setIdle((s) => monkIdleTick(s)), MONK_TICK_MS)
+    return () => window.clearInterval(timer)
+  }, [reduce, onScreen])
+
+  const at = monkFrameOffset(idle.frame)
+  return (
+    <div ref={root} className="absolute inset-0 flex justify-center overflow-hidden bg-black">
+      <div
+        className="relative shrink-0"
+        style={{
+          width: PANEL_W,
+          height: PANEL_H,
+          marginTop: -24,
+          backgroundImage: `url(${LAMA}/background.png)`,
+          imageRendering: "pixelated",
+        }}
+      >
+        <div
+          className="absolute"
+          style={{
+            left: MONK.x,
+            top: MONK.y,
+            width: MONK.w,
+            height: MONK.h,
+            backgroundImage: `url(${LAMA}/monk-strip.png)`,
+            backgroundPosition: `-${at.x}px -${at.y}px`,
+          }}
+        />
+      </div>
     </div>
   )
 }

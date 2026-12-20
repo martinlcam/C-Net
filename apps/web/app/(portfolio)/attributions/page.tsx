@@ -29,6 +29,20 @@ const ASSETS: { name: string; use: string; owner: string; terms: string; href?: 
     owner: "Joseph K. Barker and Richard E. Korf, AAAI 2012",
     terms: "Copyright the authors and AAAI",
   },
+  {
+    name: "MonkSynth",
+    use: "The voice engine and plugin logic the Delay Lama page ports to TypeScript",
+    owner: "Jonathan Taylor (JonET), 2026",
+    terms: "MIT",
+    href: "https://github.com/JonET/monksynth",
+  },
+  {
+    name: "Delay Lama",
+    use: "The original plugin, and the classic monk, knob and fader artwork on the Delay Lama page, as MonkSynth bundles it",
+    owner: "AudioNerdz, 2002",
+    terms: "Copyright AudioNerdz; freeware artwork",
+    href: "http://www.audionerdz.nl/",
+  },
 ]
 
 export default function AttributionsPage() {
