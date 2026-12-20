@@ -27,5 +27,7 @@ export const PUBLIC_ROUTES = [
   { path: "/bd/writeup", changeFrequency: "monthly", priority: 0.7 },
   { path: "/deployment", changeFrequency: "monthly", priority: 0.7 },
   { path: "/doku", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/delay-lama", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/delay-lama/writeup", changeFrequency: "monthly", priority: 0.7 },
   { path: "/attributions", changeFrequency: "monthly", priority: 0.3 },
 ] as const
