@@ -13,9 +13,9 @@ export const THEME = "/delay-lama/themes/classic"
 type Rect = { x: number; y: number; w: number; h: number }
 
 /*
- * The uidesc puts the monk at (22, 4). Drawn there, the classic background's own yellow box
- * ("not enough memory", left from the DLL) shows a pixel under the frame; at (22, 5) the frame
- * covers it, which is where the original's monk sits.
+ * The uidesc puts the monk at (22, 4), but the frames are cut from the background at (22, 5):
+ * there their edges meet the background seamlessly (panel.test.ts measures it), at 4 they sit a
+ * pixel high. Either way the opaque frame covers the yellow "not enough memory" box.
  */
 export const MONK: Rect = { x: 22, y: 5, w: 311, h: 311 }
 export const INFO_BUTTON: Rect = { x: 285, y: 298, w: 39, h: 35 }

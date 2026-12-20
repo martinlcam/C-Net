@@ -37,8 +37,9 @@ The editor (`panel.ts`, `monk-anim.ts`, `app/(portfolio)/delay-lama/`):
 
 - The 360x510 panel is drawn from `editor.uidesc`'s positions with CSS and scaled by whole
   numbers, with pixelated rendering. Below 360px wide it shrinks by a fraction.
-- The monk is drawn at (22, 5), not the uidesc's (22, 4): at 4 the classic `background.png`
-  shows a pixel row of the yellow "not enough memory" box under his frame.
+- The monk is drawn at (22, 5), not the uidesc's (22, 4): the frames were cut from the
+  background at (22, 5), where their edges meet it seamlessly; at 4 they sit a pixel high. The
+  opaque frame covers the yellow "not enough memory" box either way.
 - The monk animation (`monk_view.cpp`) is ported tick for tick on a 100 ms timer. While the piano
   roll plays, the face follows each note's vowel.
 - Knobs are dragged vertically and horizontally in a straight line over 200 px (the uidesc's
