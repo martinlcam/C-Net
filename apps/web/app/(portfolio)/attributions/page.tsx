@@ -29,6 +29,26 @@ const ASSETS: { name: string; use: string; owner: string; terms: string; href?: 
     owner: "Joseph K. Barker and Richard E. Korf, AAAI 2012",
     terms: "Copyright the authors and AAAI",
   },
+  {
+    name: "MonkSynth",
+    use: "The Delay Lama page's synthesis engine, MIDI mapping, XY pad, monk animation timing and panel layout are a TypeScript port of its code. The licence text is kept beside the port",
+    owner: "Jonathan Taylor, JonET/monksynth, Copyright (c) 2026",
+    terms: "MIT",
+    href: "https://github.com/JonET/monksynth",
+  },
+  {
+    name: "Delay Lama",
+    use: "The 2002 freeware VST plugin that MonkSynth, and so the Delay Lama page, is inspired by. No code or files of it are used here",
+    owner: "AudioNerdz",
+    terms: "Inspiration only",
+    href: "http://www.audionerdz.nl/",
+  },
+  {
+    name: "Formant-wave-function (FOF) synthesis",
+    use: "The technique the voice is built on",
+    owner: "Xavier Rodet, IRCAM",
+    terms: "Technique, not code",
+  },
 ]
 
 export default function AttributionsPage() {

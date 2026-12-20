@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "next dev -p 3001",
     "attributions": "bun run scripts/scan-attributions.ts",
-    "prebuild": "bun run scripts/scan-attributions.ts",
+    "prebuild": "bun run scripts/scan-attributions.ts && bun run scripts/build-monk-worklet.ts",
+    "predev": "bun run scripts/build-monk-worklet.ts",
     "build": "next build",
     "start": "next start",
     "storybook": "storybook dev -p 6006",
