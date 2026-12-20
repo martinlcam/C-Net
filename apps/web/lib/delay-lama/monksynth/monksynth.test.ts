@@ -72,7 +72,7 @@ function render(sc: Scenario): { l: Float32Array; r: Float32Array } {
 }
 
 describe("against MonkSynth's C DSP", () => {
-  for (const [name, sc] of Object.entries(reference as Record<string, Scenario>)) {
+  for (const [name, sc] of Object.entries(reference as unknown as Record<string, Scenario>)) {
     test(`${name} renders as the C does`, () => {
       const { l, r } = render(sc)
       sc.rms.forEach(([rl, rr], w) => {
@@ -102,7 +102,7 @@ describe("tables and pitch", () => {
       expect(lookupFormant(fm, 0)).toBe(FORMANT_FREQS[fm][0])
     }
     expect(FORMANT_TBL[0].length).toBe(SPLINE_TBL_SIZE)
-    // 'i' (the middle vowel) has the highest first formant
+    // the middle point, an open 'a', has the highest first formant
     expect(lookupFormant(0, 0.5)).toBeCloseTo(800, 0)
   })
 
