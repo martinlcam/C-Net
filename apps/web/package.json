@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "bun run scripts/build-delay-lama-worklet.ts",
     "dev": "next dev -p 3001",
     "attributions": "bun run scripts/scan-attributions.ts",
-    "prebuild": "bun run scripts/scan-attributions.ts",
+    "prebuild": "bun run scripts/build-delay-lama-worklet.ts && bun run scripts/scan-attributions.ts",
     "build": "next build",
     "start": "next start",
     "storybook": "storybook dev -p 6006",

@@ -34,7 +34,13 @@
     },
     "build": {
       "dependsOn": ["^build", "api:generate"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "public/delay-lama/monksynth-worklet.js"
+      ]
     },
     "dev": {
       "persistent": true,

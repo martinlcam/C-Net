@@ -70,3 +70,6 @@ _diag_*.py
 
 # written by `next dev` on every start
 apps/web/AGENTS.md
+
+# Delay Lama AudioWorklet bundle, built before dev and build
+apps/web/public/delay-lama/monksynth-worklet.js
