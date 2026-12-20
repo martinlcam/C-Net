@@ -164,3 +164,42 @@ export function EegVisual() {
     </div>
   )
 }
+
+/* the five vowels' first three formants (Hz), rounded from MonkSynth's table: a e i o u */
+const VOWEL_FORMANTS = [
+  [280, 600, 2240],
+  [450, 800, 2830],
+  [800, 1150, 2900],
+  [350, 2000, 2800],
+  [270, 2140, 2950],
+]
+const FORMANT_CEIL = 3000
+
+/** Delay Lama: three formant bars sliding between vowels, as the monk sings them. */
+export function LamaVisual() {
+  const reduce = useReducedMotion()
+  const [vowel, setVowel] = useState(0)
+  useEffect(() => {
+    if (reduce) return
+    const timer = window.setInterval(() => setVowel((v) => (v + 1) % VOWEL_FORMANTS.length), 1300)
+    return () => window.clearInterval(timer)
+  }, [reduce])
+  return (
+    <div className="flex h-full flex-col justify-center gap-3.5 px-6">
+      {VOWEL_FORMANTS[vowel].map((hz, i) => (
+        <div key={["F1", "F2", "F3"][i]} className="flex items-center gap-3">
+          <span className={`${mono} w-6`}>{["F1", "F2", "F3"][i]}</span>
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-gc-surface-hover">
+            <motion.span
+              className="block h-full rounded-full bg-gc-heat-2"
+              animate={{ width: `${(hz / FORMANT_CEIL) * 100}%` }}
+              transition={{ duration: 0.3, ease: SNAP }}
+            />
+          </span>
+          <span className={`${mono} w-14 text-right tabular-nums`}>{hz} Hz</span>
+        </div>
+      ))}
+      <span className={`${mono} mt-1 text-center`}>vowel {"aeiou"[vowel]}</span>
+    </div>
+  )
+}

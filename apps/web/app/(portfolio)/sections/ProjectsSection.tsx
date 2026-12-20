@@ -5,7 +5,7 @@ import Image from "next/image"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { BugcatWalker } from "../components/BugcatWalker"
-import { DashboardVisual, EegVisual, PegVisual } from "../components/ProjectVisuals"
+import { DashboardVisual, EegVisual, LamaVisual, PegVisual } from "../components/ProjectVisuals"
 import { RaggedP } from "../components/RaggedP"
 import { caption, cell, Reveal, Sheet, SheetTitle } from "../components/Sheet"
 
@@ -101,6 +101,19 @@ const projects: Project[] = [
     place: "lg:col-start-2 lg:col-span-4 lg:row-start-3",
     wide: true,
   },
+  {
+    title: "Delay Lama",
+    kind: "Web Audio",
+    description:
+      "A monk-voiced vocal synth that runs entirely in the browser. MonkSynth's formant-wave-function (FOF) engine, itself inspired by the 2002 Delay Lama plugin, ported to TypeScript in an AudioWorklet, with an XY pad, Web MIDI, a stereo delay, and a small piano-roll sequencer that sings per-note vowels and exports a WAV.",
+    technologies: ["TypeScript", "Web Audio", "AudioWorklet", "Web MIDI", "FOF synthesis"],
+    href: "/delay-lama",
+    open: "Play it",
+    visual: <LamaVisual />,
+    picture: "Three formant bars sliding as the vowel changes",
+    place: "lg:col-start-2 lg:col-span-4 lg:row-start-4",
+    wide: true,
+  },
 ]
 
 const pill =
@@ -110,20 +123,20 @@ const arrow =
 
 /*
  * Three boxes on the sheet, the homelab twice as wide as the other two, and
- * Doku across the whole row under them. Each opens with a picture of the thing
+ * Doku, then Delay Lama, across the whole row under them. Each opens with a picture of the thing
  * itself, then says what it is and links to its page.
  */
 export function ProjectsSection() {
   return (
-    <Sheet id="projects" rows="lg:grid-rows-[96px_auto_auto]">
+    <Sheet id="projects" rows="lg:grid-rows-[96px_auto_auto_auto]">
       <div
-        className={`${cell} hidden lg:block lg:col-start-1 lg:row-start-1 lg:row-span-3`}
+        className={`${cell} hidden lg:block lg:col-start-1 lg:row-start-1 lg:row-span-4`}
         aria-hidden="true"
       >
         <span className="absolute top-24 -right-px h-32 w-11 border border-gc-ink bg-gc-blue" />
       </div>
       <div
-        className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 lg:row-span-3`}
+        className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 lg:row-span-4`}
         aria-hidden="true"
       />
 

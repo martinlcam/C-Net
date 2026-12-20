@@ -12,6 +12,7 @@ import {
   type LucideIcon,
   Mail,
   MessageSquare,
+  Mic,
   Network,
   Package,
   Puzzle,
@@ -71,7 +72,7 @@ const navItems: NavItem[] = [
   {
     title: "Projects",
     href: "/#projects",
-    kicker: "Four projects",
+    kicker: "Five projects",
     links: [
       {
         label: "C-Net Dashboard",
@@ -96,6 +97,12 @@ const navItems: NavItem[] = [
         note: "Design notes on a self-hosted agent harness",
         href: "/doku",
         icon: Bot,
+      },
+      {
+        label: "Delay Lama",
+        note: "A monk-voiced synth and sequencer",
+        href: "/delay-lama",
+        icon: Mic,
       },
     ],
   },
