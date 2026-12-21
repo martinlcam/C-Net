@@ -83,7 +83,7 @@ export function SynthControls({ lama }: Readonly<{ lama: DelayLama }>) {
         )}
       </div>
 
-      <Note>
+      <Note plain>
         One control was never on his panel: on a MIDI keyboard, the mod wheel adds vibrato. Here it
         also has a slider, Vibrato, under Voice.
       </Note>

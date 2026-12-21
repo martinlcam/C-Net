@@ -24,7 +24,7 @@ const link =
 /*
  * The monk on the left at his own size, what he can be told on the right, then a sheet of his
  * own for the piano roll, the keys under it and the credits. Short notes beside each part say
- * what it is and where the monk came from. Nothing makes a sound until the
+ * where the monk came from. Nothing makes a sound until the
  * Start audio button, a key or the pad is pressed: browsers only start audio on a gesture.
  */
 export default function DelayLamaPage() {
@@ -62,15 +62,7 @@ export default function DelayLamaPage() {
         >
           <LamaPanel lama={lama} />
           <div className="flex w-full max-w-md flex-col gap-4">
-            <Note>
-              The pad under him is the whole instrument: across sets the pitch, up and down sets the
-              vowel. Press it and drag to make him sing.
-            </Note>
-            <Note>
-              The wide fader at the bottom is the delay, the echo the plugin is named for. The two
-              round knobs set the glide between notes and his head size.
-            </Note>
-            <Note>
+            <Note plain>
               He began in 2002 with three audio students in Utrecht, in the Netherlands, who were
               trying out vocal synthesis. One heard a singing monk in it, which suited his interest
               in Tibetan Buddhism, and Frank, an animation student, built the 3D monk. They gave him
@@ -93,7 +85,7 @@ export default function DelayLamaPage() {
           className={`${cell} flex min-w-0 flex-col gap-6 px-6 py-8 lg:col-start-2 lg:col-span-4 lg:row-start-2`}
         >
           <PianoRoll lama={lama} seq={seq} />
-          <Note className="max-w-3xl">
+          <Note plain className="max-w-3xl">
             The demo is why many people know him. Word of the plugin spread to video-game music and
             to long held notes behind songs, but it was last updated around 2004 and in time stopped
             running on most computers, living on mostly as a meme, until in 2014 the monk sang the
