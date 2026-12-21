@@ -1,7 +1,8 @@
 /*
  * Bundles the Delay Lama AudioWorklet (lib/delay-lama/worklet.ts and the MonkSynth port it
  * imports) into one script in public/, which audioWorklet.addModule loads. Run before dev and
- * build; the output is not committed.
+ * build; the output is not committed. next.config.js hashes the file it writes, and the page loads
+ * it at that hash (?v=), so a deploy that changes the worklet changes its URL.
  */
 
 import { dirname, join } from "node:path"

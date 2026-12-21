@@ -212,4 +212,23 @@ describe("the bass's pump", () => {
     const ref = render([{ kind: "bassOn", frame: 0, note: 40, level: 1 }], 2 * SR).l
     expect(levelDb(l, SR + 0.05 * SR)).toBeCloseTo(levelDb(ref, SR + 0.05 * SR), 3)
   })
+
+  test("a pump sent right after a clear, before the next block, still pumps", () => {
+    // Play sends a clear and then the next pass; the worklet can take both between two blocks
+    const bass: BackingEvent = { kind: "bassOn", frame: 0, note: 40, level: 1 }
+    const b = new BackingSynth(SR)
+    b.schedule(bass)
+    const l = new Float32Array(2 * SR)
+    const r = new Float32Array(2 * SR)
+    b.process(l.subarray(0, 4800), r.subarray(0, 4800), 4800, 0)
+    b.clearScheduled()
+    b.schedule({ kind: "pump", frame: SR, depth: 0.9 })
+    for (let i = 4800; i < 2 * SR; i += 128) {
+      const n = Math.min(128, 2 * SR - i)
+      b.process(l.subarray(i, i + n), r.subarray(i, i + n), n, i)
+    }
+    const ref = render([bass], 2 * SR).l
+    const dip = levelDb(l, SR + 0.05 * SR) - levelDb(ref, SR + 0.05 * SR)
+    expect(Math.abs(dip - 20 * Math.log10(0.1))).toBeLessThan(1)
+  })
 })

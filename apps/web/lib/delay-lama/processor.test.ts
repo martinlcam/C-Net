@@ -14,7 +14,7 @@ import {
   pitchBendModeToNormalized,
 } from "./params"
 import { ccToParam, MonkProcessor, midiToEvent, NOTE_ACTIVE, type OutputChange } from "./processor"
-import { WORKLET_NAME } from "./protocol"
+import { PROTOCOL_VERSION, WORKLET_NAME } from "./protocol"
 import { DEFAULT_SONG, songEvents, songFrames } from "./song"
 
 const SR = 48000
@@ -233,4 +233,29 @@ test("the worklet bundles into one script that registers the processor", async (
   expect(js).toContain("registerProcessor")
   expect(js).toContain(`"${WORKLET_NAME}"`)
   expect(js).not.toMatch(/^\s*import\s/m)
+})
+
+test("the bundled worklet answers the page's hello with its protocol version", async () => {
+  const out = await buildWorklet(mkdtempSync(join(tmpdir(), "delay-lama-")))
+  const js = readFileSync(out, "utf8")
+  const sent: unknown[] = []
+  type Port = { onmessage: ((e: { data: unknown }) => void) | null; postMessage(m: unknown): void }
+  class FakeProcessor {
+    readonly port: Port = { onmessage: null, postMessage: (m) => sent.push(m) }
+  }
+  let Ctor: (new (options?: unknown) => FakeProcessor) | null = null
+  const register = (name: string, ctor: typeof Ctor) => {
+    if (name === WORKLET_NAME) Ctor = ctor
+  }
+  // the AudioWorkletGlobalScope's names, as the bundle expects them
+  new Function("registerProcessor", "AudioWorkletProcessor", "sampleRate", "currentFrame", js)(
+    register,
+    FakeProcessor,
+    SR,
+    0
+  )
+  if (!Ctor) throw new Error("the worklet registered no processor")
+  const node = new (Ctor as new (options?: unknown) => FakeProcessor)({ processorOptions: {} })
+  node.port.onmessage?.({ data: { type: "hello", version: PROTOCOL_VERSION } })
+  expect(sent).toEqual([{ type: "hello", version: PROTOCOL_VERSION }])
 })

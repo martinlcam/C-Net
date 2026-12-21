@@ -8,7 +8,19 @@ import type { OutputChange, TimelineEvent } from "./processor"
 import type { ReverbSettings } from "./reverb"
 
 export const WORKLET_NAME = "monksynth"
-export const WORKLET_URL = "/delay-lama/monksynth-worklet.js"
+/*
+ * Where the bundled worklet is served. The page adds ?v= and the bundle's content hash
+ * (audio.ts), so a browser holding an older copy in its cache fetches the new one.
+ */
+export const WORKLET_PATH = "/delay-lama/monksynth-worklet.js"
+
+/*
+ * The language the page and the worklet speak. The page sends it in a hello on start and
+ * expects it back; a worklet that answers another, or not at all, is out of date (a cached
+ * copy from before a deploy), and the page says so rather than play without the backing.
+ * Raise it whenever a message, an option or what the worklet does with one changes.
+ */
+export const PROTOCOL_VERSION = 2
 
 export type WorkletOptions = {
   params?: number[]
@@ -29,5 +41,8 @@ export type WorkletMessage =
   | { type: "clear" }
   | { type: "allOff" }
   | { type: "state"; values: number[] }
+  | { type: "hello"; version: number }
 
-export type WorkletReply = { type: "out"; frame: number; changes: OutputChange[] }
+export type WorkletReply =
+  | { type: "out"; frame: number; changes: OutputChange[] }
+  | { type: "hello"; version: number }
