@@ -30,7 +30,14 @@ export type Song = {
   bpm: number
   bars: number
   notes: SongNote[]
+  /*
+   * How much of each note sounds, 0.1 to 1: under 1 every note is let go that early, so even
+   * notes a step apart play detached. Left out, notes sound their full length.
+   */
+  gate?: number
 }
+
+export const MIN_GATE = 0.1
 
 /** What localStorage keeps: the song and the synth's parameters. */
 export type SavedSession = {
@@ -82,7 +89,10 @@ export function normalizeSong(song: Song): Song {
     .filter((n) => n.step >= 0 && n.step < steps && n.note >= LOW_NOTE && n.note <= HIGH_NOTE)
     .map((n) => ({ ...n, length: Math.min(n.length, steps - n.step) }))
     .sort((a, b) => a.step - b.step || a.note - b.note)
-  return { bpm: clamp(Math.round(song.bpm), MIN_BPM, MAX_BPM), bars, notes }
+  const out: Song = { bpm: clamp(Math.round(song.bpm), MIN_BPM, MAX_BPM), bars, notes }
+  if (typeof song.gate === "number" && Number.isFinite(song.gate) && song.gate < 1)
+    out.gate = clamp(song.gate, MIN_GATE, 1)
+  return out
 }
 
 export function serializeSession(song: Song, params: readonly number[]): string {
@@ -114,18 +124,22 @@ export function parseSession(text: string | null): SavedSession | null {
   const params = Array.isArray(r.params)
     ? r.params.slice(0, NUM_PARAMS).filter((x): x is number => typeof x === "number")
     : []
-  return { version: 1, song: normalizeSong({ bpm: s.bpm, bars: s.bars, notes }), params }
+  const song: Song = { bpm: s.bpm, bars: s.bars, notes }
+  if (typeof s.gate === "number") song.gate = s.gate
+  return { version: 1, song: normalizeSong(song), params }
 }
 
 /*
  * One pass of the song as timeline events, from startFrame. Each note sets the vowel at its start
  * (the processor applies parameters before notes at the same frame), then plays. Where one note
  * ends as the next begins, the next note's on goes first, so the monk slides legato as he does
- * with keys held over; the same pitch again is let go first instead, so it sounds anew.
+ * with keys held over; the same pitch again is let go first instead, so it sounds anew. A gate
+ * under 1 lets each note go early, so no note runs into the next.
  */
 export function songEvents(song: Song, sampleRate: number, startFrame = 0): TimelineEvent[] {
   const framesPerStep = stepSeconds(song.bpm) * sampleRate
   const at = (step: number) => startFrame + Math.round(step * framesPerStep)
+  const gate = song.gate !== undefined && song.gate < 1 ? Math.max(MIN_GATE, song.gate) : 1
   type Keyed = { ev: TimelineEvent; order: number }
   const out: Keyed[] = []
   const starts = new Map<number, number[]>()
@@ -138,6 +152,13 @@ export function songEvents(song: Song, sampleRate: number, startFrame = 0): Time
     out.push({ ev: { kind: "param", frame: at(n.step), id: P.Vowel, value: n.vowel }, order: 0 })
     out.push({ ev: { kind: "noteOn", frame: at(n.step), note: n.note, velocity: 1 }, order: 2 })
     const end = n.step + n.length
+    if (gate < 1) {
+      out.push({
+        ev: { kind: "noteOff", frame: at(n.step + n.length * gate), note: n.note },
+        order: 1,
+      })
+      continue
+    }
     const retrigger = starts.get(end)?.includes(n.note) ?? false
     out.push({ ev: { kind: "noteOff", frame: at(end), note: n.note }, order: retrigger ? 1 : 3 })
   }
