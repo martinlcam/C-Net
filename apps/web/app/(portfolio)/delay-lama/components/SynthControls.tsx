@@ -12,12 +12,14 @@ import {
 import type { DelayLama } from "../lib/use-delay-lama"
 import { Note } from "./Note"
 
+/* on a touch screen: 44px to hit, and no wait for a double-tap zoom */
 export const button =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-medium outline-none transition-[background-color,border-color,box-shadow,color] duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)] disabled:opacity-50"
+  "inline-flex h-9 touch-manipulation pointer-coarse:h-11 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-medium outline-none transition-[background-color,border-color,box-shadow,color] duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)] disabled:opacity-50"
 export const buttonDark = `${button} bg-gc-ink text-gc-paper hover:bg-gc-ink-soft`
 export const buttonLine = `${button} border border-gc-surface-hover text-gc-ink hover:border-gc-ink`
+/* 16px text on a touch screen, or iOS zooms the page into a field when it is focused */
 export const field =
-  "h-9 rounded-lg border border-gc-surface-hover bg-gc-paper px-2.5 text-sm text-gc-ink outline-none transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
+  "h-9 pointer-coarse:h-11 pointer-coarse:text-base rounded-lg border border-gc-surface-hover bg-gc-paper px-2.5 text-sm text-gc-ink outline-none transition-[border-color,box-shadow] duration-150 ease-snap hover:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
 /* names a control: plain sentence case, read as a label rather than set as a heading */
 export const label = "text-gc-ink-soft text-xs font-medium"
 

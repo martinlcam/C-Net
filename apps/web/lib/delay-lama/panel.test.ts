@@ -4,6 +4,7 @@ import { monkFrameOffset } from "./monk-anim"
 import {
   knobFrame,
   MONK,
+  panelFitScale,
   panelScale,
   SLIDERS,
   sliderHandle,
@@ -46,6 +47,15 @@ test("the panel scales by whole numbers, and shrinks only when it must", () => {
   expect(panelScale(800, 600)).toBe(1)
   expect(panelScale(300, 600)).toBeCloseTo(300 / 360)
   expect(panelScale(100, 600)).toBe(0.5)
+})
+
+test("on a phone the panel fills the width, unless the screen is too short or too narrow", () => {
+  expect(panelFitScale(390, 820)).toBeCloseTo(390 / 360)
+  expect(panelFitScale(328, 760)).toBeCloseTo(328 / 360)
+  expect(panelFitScale(740, 336)).toBe(1)
+  expect(panelFitScale(768, 1000)).toBeCloseTo(1000 / 510)
+  expect(panelFitScale(2000, 2000)).toBe(2)
+  expect(panelFitScale(100, 600)).toBe(0.5)
 })
 
 describe("the monk over the classic background", () => {

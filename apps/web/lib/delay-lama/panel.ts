@@ -119,6 +119,17 @@ export function panelScale(width: number, height: number, max = 2): number {
   return Math.max(0.5, Math.min(width / PANEL_W, 1))
 }
 
+/*
+ * A phone's or tablet's scale: the panel takes the whole width it is given, by a fraction if it
+ * must, since a phone has no room to spare for a whole-number margin. It stops at max, and where
+ * the screen is short (a phone turned sideways) at its own size, as it cannot fit the height
+ * there without its controls getting too small to touch.
+ */
+export function panelFitScale(width: number, height: number, max = 2): number {
+  const tall = Math.max(1, height / PANEL_H)
+  return Math.max(0.5, Math.min(width / PANEL_W, tall, max))
+}
+
 /* The pitch bend fader springs back to the middle when let go, eased out over 180 ms. */
 export const SPRING_MS = 180
 export function springValue(from: number, elapsedMs: number): number {
