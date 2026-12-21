@@ -15,6 +15,19 @@ type Piece = {
   cut?: Corner
   /** A small half-filled circle drawn in the middle of the piece. */
   mark?: boolean
+  /**
+   * A row of the sheet's grid, both lines named (e.g. `lg:row-start-2 lg:row-end-3`): the
+   * piece is laid over that row's part of the rail instead of inside the rail's box, which
+   * spans every row, so `at` measures against the row and the piece can run its full height.
+   */
+  row?: string
+}
+
+type Art = {
+  left: Piece[]
+  right: Piece[]
+  /** No rule across the rails above: they run on from the sheet before, as one strip. */
+  joined?: boolean
 }
 
 export type RailArtName =
@@ -46,7 +59,7 @@ const cuts: Record<Corner, string> = {
 /* in the left rail the inner edge is the right one (`-right-px` laps the grid
    line); in the right rail it is the left one. A block against the sheet's
    bottom laps that line too (`-bottom-px`), or the two would draw double */
-const ARTS: Record<RailArtName, { left: Piece[]; right: Piece[] }> = {
+const ARTS: Record<RailArtName, Art> = {
   pillar: {
     left: [{ at: "top-24 -right-px size-11", fill: "green", mark: true }],
     right: [{ at: "top-8 -left-px h-[52%] w-11", fill: "violet", cut: "tr" }],
@@ -81,9 +94,18 @@ const ARTS: Record<RailArtName, { left: Piece[]; right: Piece[] }> = {
     left: [{ at: "left-0 w-1/2 top-28 h-40", fill: "violet", cut: "br" }],
     right: [{ at: "-top-(--sh-reach) right-0 h-96 w-1/2", fill: "blue" }],
   },
+  /* tall blocks the height of the roll's own row, beside it */
   lamaRoll: {
-    left: [{ at: "top-24 left-0 h-11 w-1/2", fill: "violet" }],
-    right: [{ at: "right-0 w-1/2 top-24 h-16", fill: "green", cut: "bl" }],
+    left: [{ at: "inset-y-0 left-0 w-1/2", row: "lg:row-start-2 lg:row-end-3", fill: "violet" }],
+    right: [
+      {
+        at: "inset-y-0 right-0 w-1/2",
+        row: "lg:row-start-2 lg:row-end-3",
+        fill: "green",
+        cut: "bl",
+      },
+    ],
+    joined: true,
   },
 }
 
@@ -123,7 +145,38 @@ function RailPiece({ piece }: Readonly<{ piece: Piece }>) {
   )
 }
 
-/** The pieces for one side of a sheet. */
-export function RailArt({ name, side }: { name: RailArtName; side: "left" | "right" }) {
-  return ARTS[name][side].map((piece) => <RailPiece key={piece.at} piece={piece} />)
+type RailArtProps = { name: RailArtName; side: "left" | "right" }
+
+/** The pieces for one side of a sheet, drawn inside its rail. */
+export function RailArt({ name, side }: Readonly<RailArtProps>) {
+  const art = ARTS[name]
+  return (
+    <>
+      {/* the sheet above ends in a rule along its bottom edge: paper over it in the rail */}
+      {art.joined && <span className="absolute inset-x-0 -top-px h-px bg-gc-page" />}
+      {art[side]
+        .filter((piece) => !piece.row)
+        .map((piece) => (
+          <RailPiece key={piece.at} piece={piece} />
+        ))}
+    </>
+  )
+}
+
+/** The pieces that take a row of the sheet: siblings of the rail's box in the sheet's grid. */
+export function RailRowArt({ name, side }: Readonly<RailArtProps>) {
+  const column = side === "left" ? "lg:col-start-1 lg:col-end-2" : "lg:col-start-6 lg:col-end-7"
+  return ARTS[name][side]
+    .filter((piece) => piece.row)
+    .map((piece) => (
+      // absolute and placed in the grid: its containing block is that row of the rail. Every
+      // line is named, as an absolute item's auto line is the sheet's own edge, not the next one
+      <div
+        key={piece.at}
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 hidden lg:block ${column} ${piece.row}`}
+      >
+        <RailPiece piece={piece} />
+      </div>
+    ))
 }

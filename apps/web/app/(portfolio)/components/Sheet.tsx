@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { type CSSProperties, type ReactNode, useRef } from "react"
 import { useDevicePixel } from "@/lib/use-device-pixel"
-import { RailArt, type RailArtName } from "./RailArt"
+import { RailArt, type RailArtName, RailRowArt } from "./RailArt"
 import { caption, cell, SNAP } from "./sheet-styles"
 
 export { caption, cell, SNAP }
@@ -183,6 +183,8 @@ export function SheetRails({ span, art }: Readonly<SheetRailsProps>) {
       >
         <RailArt name={art} side="right" />
       </div>
+      <RailRowArt name={art} side="left" />
+      <RailRowArt name={art} side="right" />
     </>
   )
 }
