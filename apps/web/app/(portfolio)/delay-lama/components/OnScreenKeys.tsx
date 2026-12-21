@@ -55,9 +55,11 @@ export function OnScreenKeys({ lama }: Readonly<{ lama: DelayLama }>) {
           Keys Z to M and Q to I play; [ and ] change octave
         </p>
       </div>
+      {/* the height is on a box inside the fieldset: a fieldset's content box gives its children
+          no height to take a percentage of, which left the keys a 23px strip over an empty box */}
       <fieldset
         aria-label="Keyboard"
-        className="relative m-0 h-28 min-w-0 border-0 p-0 touch-none select-none"
+        className="m-0 min-w-0 border-0 p-0 touch-none select-none"
         onPointerUp={release}
         onPointerCancel={release}
         onPointerLeave={release}
@@ -67,28 +69,32 @@ export function OnScreenKeys({ lama }: Readonly<{ lama: DelayLama }>) {
           if (n !== null) press(n)
         }}
       >
-        <div className="flex h-full gap-px">
-          {whites.map((n) => (
-            <Key key={n} note={n} lama={lama} onPress={press} white />
-          ))}
+        <div className="relative isolate h-24 w-full sm:h-28">
+          <div className="flex h-full">
+            {whites.map((n) => (
+              <Key key={n} note={n} lama={lama} onPress={press} white />
+            ))}
+          </div>
+          {notes
+            .filter((n) => BLACK.has(n % 12))
+            .map((n) => {
+              // a black key straddles the line between the white key below it and the next one
+              const i = whites.filter((w) => w < n).length
+              const step = 100 / whites.length
+              return (
+                <div
+                  key={n}
+                  className="pointer-events-none absolute top-0 z-10 h-[60%]"
+                  style={{
+                    left: `${i * step - step * 0.3}%`,
+                    width: `${step * 0.6}%`,
+                  }}
+                >
+                  <Key note={n} lama={lama} onPress={press} />
+                </div>
+              )
+            })}
         </div>
-        {notes
-          .filter((n) => BLACK.has(n % 12))
-          .map((n) => {
-            const i = whites.filter((w) => w < n).length
-            return (
-              <div
-                key={n}
-                className="pointer-events-none absolute top-0 h-[60%]"
-                style={{
-                  left: `calc(${(i / whites.length) * 100}% - ${100 / whites.length / 3}%)`,
-                  width: `${(100 / whites.length) * 0.66}%`,
-                }}
-              >
-                <Key note={n} lama={lama} onPress={press} />
-              </div>
-            )
-          })}
       </fieldset>
     </div>
   )
@@ -115,8 +121,8 @@ function Key({
       }}
       className={
         white
-          ? `pointer-events-auto relative flex flex-1 items-end justify-center rounded-b-md border border-gc-surface-hover pb-1.5 font-mono text-[10px] text-gc-muted transition-colors duration-150 ease-snap ${on ? "bg-gc-blue" : "bg-gc-paper hover:bg-gc-surface"}`
-          : `pointer-events-auto h-full w-full rounded-b-md transition-colors duration-150 ease-snap ${on ? "bg-gc-blue" : "bg-gc-ink hover:bg-gc-ink-soft"}`
+          ? `pointer-events-auto relative -ml-px flex h-full min-w-0 flex-1 items-end justify-center rounded-b-md border border-gc-ink pb-1.5 font-mono text-[10px] text-gc-muted transition-colors duration-150 ease-snap first:ml-0 ${on ? "bg-gc-blue" : "bg-gc-paper hover:bg-gc-surface"}`
+          : `pointer-events-auto block h-full w-full rounded-b-md border border-gc-ink transition-colors duration-150 ease-snap ${on ? "bg-gc-blue" : "bg-gc-ink hover:bg-gc-ink-soft"}`
       }
     >
       {white && note % 12 === 0 ? noteName(note) : null}

@@ -221,8 +221,15 @@ export function useDelayLama() {
             })
             audio.send({ type: "param", id: ev.id, value: ev.value })
           } else if (ev.kind === "noteOn") {
+            // lit on the on-screen keys too, as a computer key lights them
+            setHeld((h) => new Set(h).add(ev.note))
             audio.send({ type: "noteOn", note: ev.note, velocity: ev.velocity })
           } else {
+            setHeld((h) => {
+              const n = new Set(h)
+              n.delete(ev.note)
+              return n
+            })
             audio.send({ type: "noteOff", note: ev.note })
           }
         }
