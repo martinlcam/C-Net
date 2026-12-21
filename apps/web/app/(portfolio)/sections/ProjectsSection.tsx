@@ -5,7 +5,7 @@ import Image from "next/image"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { BugcatWalker } from "../components/BugcatWalker"
-import { DashboardVisual, EegVisual, PegVisual } from "../components/ProjectVisuals"
+import { DashboardVisual, EegVisual, LamaVisual, PegVisual } from "../components/ProjectVisuals"
 import { RaggedP } from "../components/RaggedP"
 import { caption, cell, Reveal, Sheet, SheetTitle } from "../components/Sheet"
 
@@ -101,6 +101,20 @@ const projects: Project[] = [
     place: "lg:col-start-2 lg:col-span-4 lg:row-start-3",
     wide: true,
   },
+  {
+    title: "Delay Lama",
+    kind: "Audio",
+    description:
+      "A singing monk in the browser. MonkSynth, the open-source FOF vocal synth after AudioNerdz's 2002 Delay Lama plugin, ported line by line from C to a TypeScript AudioWorklet and checked against the native engine sample for sample. It sits behind the classic monk panel, plays from Web MIDI, the keyboard or the on-screen keys, and comes with a small piano roll that sets a vowel per note and exports WAV.",
+    technologies: ["TypeScript", "Web Audio", "AudioWorklet", "Web MIDI", "DSP", "Next.js 16"],
+    href: "/delay-lama",
+    open: "Play the monk",
+    visual: <LamaVisual />,
+    picture: "The classic Delay Lama monk, blinking and glancing about",
+    place: "lg:col-start-2 lg:col-span-4 lg:row-start-4",
+    repo: GITHUB_REPO,
+    wide: true,
+  },
 ]
 
 const pill =
@@ -109,21 +123,21 @@ const arrow =
   "size-4 transition-transform duration-150 ease-snap group-hover/pill:translate-x-0.5 group-hover/pill:-translate-y-0.5"
 
 /*
- * Three boxes on the sheet, the homelab twice as wide as the other two, and
- * Doku across the whole row under them. Each opens with a picture of the thing
+ * Three boxes on the sheet, the homelab twice as wide as the other two, then
+ * Doku and Delay Lama each across a whole row under them. Each opens with a picture of the thing
  * itself, then says what it is and links to its page.
  */
 export function ProjectsSection() {
   return (
-    <Sheet id="projects" rows="lg:grid-rows-[96px_auto_auto]">
+    <Sheet id="projects" rows="lg:grid-rows-[96px_auto_auto_auto]">
       <div
-        className={`${cell} hidden lg:block lg:col-start-1 lg:row-start-1 lg:row-span-3`}
+        className={`${cell} hidden lg:block lg:col-start-1 lg:row-start-1 lg:row-span-4`}
         aria-hidden="true"
       >
         <span className="absolute top-24 -right-px h-32 w-11 border border-gc-ink bg-gc-blue" />
       </div>
       <div
-        className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 lg:row-span-3`}
+        className={`${cell} hidden lg:block lg:col-start-6 lg:row-start-1 lg:row-span-4`}
         aria-hidden="true"
       />
 

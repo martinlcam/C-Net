@@ -1,0 +1,164 @@
+/*
+ * The piano roll's song: notes on a 16th-note grid over 1 to 4 bars of 4/4, each with its own
+ * vowel, and how it becomes the worklet's timeline. This is the page's own code, not MonkSynth's.
+ */
+
+import { NUM_PARAMS, P } from "./params"
+import type { TimelineEvent } from "./processor"
+
+export const STEPS_PER_BAR = 16
+export const MIN_BARS = 1
+export const MAX_BARS = 4
+export const MIN_BPM = 40
+export const MAX_BPM = 240
+/** the roll's lowest and highest notes: C3 to C5, two octaves */
+export const LOW_NOTE = 48
+export const HIGH_NOTE = 72
+
+export type SongNote = {
+  /** the 16th it starts on */
+  step: number
+  /** in 16ths, at least 1 */
+  length: number
+  /** MIDI note number */
+  note: number
+  /** 0 to 1, as the Vowel fader: u, o, a, e, i along the way */
+  vowel: number
+}
+
+export type Song = {
+  bpm: number
+  bars: number
+  notes: SongNote[]
+}
+
+/** What localStorage keeps: the song and the synth's parameters. */
+export type SavedSession = {
+  version: 1
+  song: Song
+  params: number[]
+}
+
+export const SONG_STORAGE_KEY = "delay-lama:session"
+
+/* A short phrase to start from: the monk walks up and down the minor pentatonic. */
+export const DEFAULT_SONG: Song = {
+  bpm: 96,
+  bars: 2,
+  notes: [
+    { step: 0, length: 4, note: 57, vowel: 0.2 },
+    { step: 4, length: 2, note: 60, vowel: 0.5 },
+    { step: 6, length: 2, note: 62, vowel: 0.8 },
+    { step: 8, length: 6, note: 64, vowel: 1 },
+    { step: 16, length: 3, note: 67, vowel: 0.6 },
+    { step: 19, length: 3, note: 64, vowel: 0.3 },
+    { step: 22, length: 2, note: 62, vowel: 0.5 },
+    { step: 24, length: 8, note: 57, vowel: 0.1 },
+  ],
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+export function totalSteps(song: Song): number {
+  return song.bars * STEPS_PER_BAR
+}
+
+/** Seconds in one 16th at the song's tempo. */
+export function stepSeconds(bpm: number): number {
+  return 60 / bpm / 4
+}
+
+/** Cut and clamp a song so every note lies inside it: what the roll and a loaded file go through. */
+export function normalizeSong(song: Song): Song {
+  const bars = clamp(Math.round(song.bars), MIN_BARS, MAX_BARS)
+  const steps = bars * STEPS_PER_BAR
+  const notes = song.notes
+    .map((n) => ({
+      step: Math.round(n.step),
+      length: Math.max(1, Math.round(n.length)),
+      note: Math.round(n.note),
+      vowel: clamp(n.vowel, 0, 1),
+    }))
+    .filter((n) => n.step >= 0 && n.step < steps && n.note >= LOW_NOTE && n.note <= HIGH_NOTE)
+    .map((n) => ({ ...n, length: Math.min(n.length, steps - n.step) }))
+    .sort((a, b) => a.step - b.step || a.note - b.note)
+  return { bpm: clamp(Math.round(song.bpm), MIN_BPM, MAX_BPM), bars, notes }
+}
+
+export function serializeSession(song: Song, params: readonly number[]): string {
+  const session: SavedSession = { version: 1, song: normalizeSong(song), params: [...params] }
+  return JSON.stringify(session)
+}
+
+/** A stored session, or null when the text is not one. Bad fields are mended, not trusted. */
+export function parseSession(text: string | null): SavedSession | null {
+  if (!text) return null
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (typeof raw !== "object" || raw === null) return null
+  const r = raw as Partial<SavedSession>
+  if (r.version !== 1 || typeof r.song !== "object" || r.song === null) return null
+  const s = r.song as Partial<Song>
+  if (!Array.isArray(s.notes) || typeof s.bpm !== "number" || typeof s.bars !== "number")
+    return null
+  const notes = s.notes.filter(
+    (n): n is SongNote =>
+      typeof n === "object" &&
+      n !== null &&
+      [n.step, n.length, n.note, n.vowel].every((x) => typeof x === "number" && Number.isFinite(x))
+  )
+  const params = Array.isArray(r.params)
+    ? r.params.slice(0, NUM_PARAMS).filter((x): x is number => typeof x === "number")
+    : []
+  return { version: 1, song: normalizeSong({ bpm: s.bpm, bars: s.bars, notes }), params }
+}
+
+/*
+ * One pass of the song as timeline events, from startFrame. Each note sets the vowel at its start
+ * (the processor applies parameters before notes at the same frame), then plays. Where one note
+ * ends as the next begins, the next note's on goes first, so the monk slides legato as he does
+ * with keys held over; the same pitch again is let go first instead, so it sounds anew.
+ */
+export function songEvents(song: Song, sampleRate: number, startFrame = 0): TimelineEvent[] {
+  const framesPerStep = stepSeconds(song.bpm) * sampleRate
+  const at = (step: number) => startFrame + Math.round(step * framesPerStep)
+  type Keyed = { ev: TimelineEvent; order: number }
+  const out: Keyed[] = []
+  const starts = new Map<number, number[]>()
+  for (const n of song.notes) {
+    const list = starts.get(n.step) ?? []
+    list.push(n.note)
+    starts.set(n.step, list)
+  }
+  for (const n of song.notes) {
+    out.push({ ev: { kind: "param", frame: at(n.step), id: P.Vowel, value: n.vowel }, order: 0 })
+    out.push({ ev: { kind: "noteOn", frame: at(n.step), note: n.note, velocity: 1 }, order: 2 })
+    const end = n.step + n.length
+    const retrigger = starts.get(end)?.includes(n.note) ?? false
+    out.push({ ev: { kind: "noteOff", frame: at(end), note: n.note }, order: retrigger ? 1 : 3 })
+  }
+  out.sort((a, b) => a.ev.frame - b.ev.frame || a.order - b.order)
+  return out.map((k) => k.ev)
+}
+
+/** The frame count of one pass. */
+export function songFrames(song: Song, sampleRate: number): number {
+  return Math.round(totalSteps(song) * stepSeconds(song.bpm) * sampleRate)
+}
+
+export function noteName(note: number): string {
+  const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+  return `${names[note % 12]}${Math.floor(note / 12) - 1}`
+}
+
+/*
+ * The vowel a value sounds nearest: MonkSynth's five formant points, which its comments name
+ * a, e, i, o, u but whose frequencies (280/600 Hz up to 270/2140 Hz) sing u, o, a, e, i.
+ */
+export function vowelName(v: number): string {
+  return ["u", "o", "a", "e", "i"][Math.round(Math.min(1, Math.max(0, v)) * 4)]
+}
