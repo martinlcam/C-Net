@@ -14,6 +14,7 @@ import {
   totalSteps,
   vowelName,
 } from "@/lib/delay-lama/song"
+import { isDemo } from "../lib/demo-song"
 import type { DelayLama } from "../lib/use-delay-lama"
 import type { useSequencer } from "../lib/use-sequencer"
 import { buttonDark, buttonLine, field, label } from "./SynthControls"
@@ -226,6 +227,17 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
           </button>
           <button
             type="button"
+            data-testid="seq-demo"
+            className={buttonLine}
+            onClick={() => {
+              seq.loadDemo()
+              setSelected(null)
+            }}
+          >
+            Load demo
+          </button>
+          <button
+            type="button"
             className={buttonLine}
             onClick={() => {
               setSong({ ...song, notes: [] })
@@ -245,6 +257,12 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
           </button>
         </div>
       </div>
+
+      {isDemo(song) && (
+        <p data-testid="seq-demo-caption" className="-mb-2 text-gc-muted text-xs">
+          Demo pattern, after Freaks (2014)
+        </p>
+      )}
 
       <div
         className="overflow-x-auto rounded-lg border border-gc-surface-hover bg-gc-paper"

@@ -14,6 +14,7 @@ import {
   totalSteps,
 } from "@/lib/delay-lama/song"
 import { encodeWav, peak } from "@/lib/delay-lama/wav"
+import { DEMO_SONG } from "./demo-song"
 import type { DelayLama } from "./use-delay-lama"
 
 /** seconds of the delay's tail after the last note in an export */
@@ -138,6 +139,22 @@ export function useSequencer(lama: DelayLama, initial: Song) {
     setStatus("Loaded")
   }, [loadPreset, setSong])
 
+  // a visitor who saved a song comes back to it; anyone else starts on the demo. Only the notes
+  // come back here: the saved sound waits for Load, which starts audio, and audio needs a press
+  useEffect(() => {
+    try {
+      const session = parseSession(localStorage.getItem(SONG_STORAGE_KEY))
+      if (session) setSong(session.song)
+    } catch {
+      // storage refused: the demo stays
+    }
+  }, [setSong])
+
+  const loadDemo = useCallback(() => {
+    setSong(DEMO_SONG)
+    setStatus("Demo loaded")
+  }, [setSong])
+
   const exportWav = useCallback(async () => {
     setExporting(true)
     setStatus("Rendering…")
@@ -180,6 +197,7 @@ export function useSequencer(lama: DelayLama, initial: Song) {
     step,
     save,
     load,
+    loadDemo,
     exportWav,
     exporting,
     status,

@@ -1,37 +1,42 @@
 "use client"
 
-import { DEFAULT_SONG } from "@/lib/delay-lama/song"
-import { caption, cell, Reveal, Sheet, SheetRails, SheetTitle } from "../components/Sheet"
+import { cell, Reveal, Sheet, SheetRails, SheetTitle } from "../components/Sheet"
 import { FooterSection } from "../sections/FooterSection"
 import { HeaderSection } from "../sections/HeaderSection"
 import { LamaPanel } from "./components/LamaPanel"
+import { Note } from "./components/Note"
 import { OnScreenKeys } from "./components/OnScreenKeys"
 import { PianoRoll } from "./components/PianoRoll"
 import { SynthControls } from "./components/SynthControls"
+import { DEMO_SONG } from "./lib/demo-song"
 import { useDelayLama } from "./lib/use-delay-lama"
 import { useSequencer } from "./lib/use-sequencer"
 
 const MONKSYNTH = "https://github.com/JonET/monksynth"
 const AUDIONERDZ = "http://www.audionerdz.nl/"
 
+/* a credit's name: a plain heading, not a spaced caption */
+const credit = "mb-2 font-semibold text-gc-ink text-sm"
+
 const link =
   "text-gc-ink underline underline-offset-4 transition-colors duration-150 ease-snap hover:text-gc-heat-3"
 
 /*
- * The monk on the left at his own size, what he can be told on the right, the keys under both,
- * then a sheet of his own for the piano roll and the credits. Nothing makes a sound until the
+ * The monk on the left at his own size, what he can be told on the right, then a sheet of his
+ * own for the piano roll, the keys under it and the credits. Short notes beside each part say
+ * what it is and where the monk came from. Nothing makes a sound until the
  * Start audio button, a key or the pad is pressed: browsers only start audio on a gesture.
  */
 export default function DelayLamaPage() {
   const lama = useDelayLama()
-  const seq = useSequencer(lama, DEFAULT_SONG)
+  const seq = useSequencer(lama, DEMO_SONG)
 
   return (
     <div className="min-h-screen w-full">
       <HeaderSection />
 
-      <Sheet id="delay-lama" rows="lg:grid-rows-[auto_auto_auto]" first>
-        <SheetRails span="lg:row-span-3" art="pulse" />
+      <Sheet id="delay-lama" rows="lg:grid-rows-[auto_auto]" first>
+        <SheetRails span="lg:row-span-2" art="lama" />
 
         <div
           className={`${cell} flex flex-col justify-end gap-4 px-6 py-10 lg:col-start-2 lg:col-span-4 lg:row-start-1`}
@@ -47,47 +52,64 @@ export default function DelayLamaPage() {
               A singing monk for the browser: MonkSynth's FOF voice engine, ported to TypeScript and
               run in an AudioWorklet, behind the classic Delay Lama face. Drag across the pad under
               him to sing, play him from a MIDI keyboard or your computer keys, or write him a tune
-              below.{" "}
-              <a href="/delay-lama/writeup" className={link}>
-                Read how it was ported
-              </a>
-              .
+              below.
             </p>
           </Reveal>
         </div>
 
         <div
-          className={`${cell} flex items-start justify-center px-4 py-8 lg:col-start-2 lg:col-span-2 lg:row-start-2`}
+          className={`${cell} flex flex-col items-center gap-6 px-4 py-8 lg:col-start-2 lg:col-span-2 lg:row-start-2`}
         >
           <LamaPanel lama={lama} />
+          <div className="flex w-full max-w-md flex-col gap-4">
+            <Note>
+              The pad under him is the whole instrument: across sets the pitch, up and down sets the
+              vowel. Press it and drag to make him sing.
+            </Note>
+            <Note>
+              The wide fader at the bottom is the delay, the echo the plugin is named for. The two
+              round knobs set the glide between notes and his head size.
+            </Note>
+            <Note>
+              He began in 2002 with three audio students in Utrecht, in the Netherlands, who were
+              trying out vocal synthesis. One heard a singing monk in it, which suited his interest
+              in Tibetan Buddhism, and Frank, an animation student, built the 3D monk. They gave him
+              away free under the name AudioNerdz.
+            </Note>
+          </div>
         </div>
 
-        <div className={`${cell} px-6 py-8 lg:col-start-4 lg:col-span-2 lg:row-start-2`}>
+        <div className={`${cell} min-w-0 px-6 py-8 lg:col-start-4 lg:col-span-2 lg:row-start-2`}>
           <SynthControls lama={lama} />
+        </div>
+      </Sheet>
+
+      <Sheet id="delay-lama-roll" rows="lg:grid-rows-[96px_auto_auto_auto]">
+        <SheetRails span="lg:row-span-4" art="lamaRoll" />
+        <SheetTitle id="delay-lama-roll" title="Piano roll" />
+
+        {/* min-w-0: the roll scrolls in its own box, so it must not widen the sheet on a phone */}
+        <div
+          className={`${cell} flex min-w-0 flex-col gap-6 px-6 py-8 lg:col-start-2 lg:col-span-4 lg:row-start-2`}
+        >
+          <PianoRoll lama={lama} seq={seq} />
+          <Note className="max-w-3xl">
+            The demo is why many people know him. Word of the plugin spread to video-game music and
+            to long held notes behind songs, but it was last updated around 2004 and in time stopped
+            running on most computers, living on mostly as a meme, until in 2014 the monk sang the
+            hook of a worldwide hit. Load demo brings the tune back after you clear it.
+          </Note>
         </div>
 
         <div className={`${cell} px-6 py-8 lg:col-start-2 lg:col-span-4 lg:row-start-3`}>
           <OnScreenKeys lama={lama} />
         </div>
-      </Sheet>
-
-      <Sheet id="delay-lama-roll" rows="lg:grid-rows-[96px_auto_auto]">
-        <SheetRails span="lg:row-span-3" art="ledger" />
-        <SheetTitle
-          id="delay-lama-roll"
-          title="Piano roll"
-          note="1 to 4 bars, a 16th grid, a vowel per note"
-        />
-
-        <div className={`${cell} px-6 py-8 lg:col-start-2 lg:col-span-4 lg:row-start-2`}>
-          <PianoRoll lama={lama} seq={seq} />
-        </div>
 
         <div
-          className={`${cell} grid gap-6 px-6 py-8 text-gc-ink-soft text-sm leading-relaxed md:grid-cols-3 lg:col-start-2 lg:col-span-4 lg:row-start-3`}
+          className={`${cell} grid gap-6 px-6 py-8 text-gc-ink-soft text-sm leading-relaxed md:grid-cols-3 lg:col-start-2 lg:col-span-4 lg:row-start-4`}
         >
           <div>
-            <p className={`${caption} mb-2`}>The engine</p>
+            <h3 className={credit}>The engine</h3>
             <p>
               <a href={MONKSYNTH} target="_blank" rel="noopener noreferrer" className={link}>
                 MonkSynth
@@ -98,7 +120,7 @@ export default function DelayLamaPage() {
             </p>
           </div>
           <div>
-            <p className={`${caption} mb-2`}>The monk</p>
+            <h3 className={credit}>The monk</h3>
             <p>
               Delay Lama, the original freeware plugin and its artwork, by{" "}
               <a href={AUDIONERDZ} target="_blank" rel="noopener noreferrer" className={link}>
@@ -108,7 +130,7 @@ export default function DelayLamaPage() {
             </p>
           </div>
           <div>
-            <p className={`${caption} mb-2`}>This page</p>
+            <h3 className={credit}>This page</h3>
             <p>
               The web port, the piano roll and the WAV export are mine. Every credit is also on the{" "}
               <a href="/attributions" className={link}>
@@ -117,6 +139,11 @@ export default function DelayLamaPage() {
               page.
             </p>
           </div>
+          <Note className="md:col-span-3">
+            The makers left the project behind after school. Their site, audionerdz.nl, still looks
+            as it did in 2004 and asks everyone who downloads the plugin to donate in support of
+            Tibet. MonkSynth, JonET's free modern remake, is what this page runs.
+          </Note>
         </div>
       </Sheet>
 
