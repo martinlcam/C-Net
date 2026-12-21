@@ -14,6 +14,7 @@ import {
   type WorkletOptions,
   type WorkletReply,
 } from "./protocol"
+import type { ReverbSettings } from "./reverb"
 
 type Listener = (reply: WorkletReply) => void
 
@@ -37,7 +38,7 @@ export class DelayLamaAudio {
   }
 
   /** Make or wake the context. Call it only from a click, a key or a MIDI message. */
-  start(params: readonly number[]): Promise<void> {
+  start(params: readonly number[], reverb?: ReverbSettings): Promise<void> {
     if (this.ctx && this.node) {
       if (this.ctx.state === "suspended") return this.ctx.resume()
       return Promise.resolve()
@@ -46,7 +47,7 @@ export class DelayLamaAudio {
       const ctx = new AudioContext({ latencyHint: "interactive" })
       this.ctx = ctx
       await ctx.audioWorklet.addModule(WORKLET_URL)
-      const node = workletNode(ctx, { params: [...params] })
+      const node = workletNode(ctx, { params: [...params], reverb })
       node.port.onmessage = (e: MessageEvent<WorkletReply>) => {
         for (const l of this.listeners) l(e.data)
       }
@@ -90,7 +91,8 @@ export async function renderOffline(
   events: TimelineEvent[],
   frames: number,
   sampleRate = 48000,
-  backing: BackingEvent[] = []
+  backing: BackingEvent[] = [],
+  reverb?: ReverbSettings
 ): Promise<AudioBuffer> {
   const ctx = new OfflineAudioContext({ numberOfChannels: 2, length: frames, sampleRate })
   await ctx.audioWorklet.addModule(WORKLET_URL)
@@ -98,6 +100,7 @@ export async function renderOffline(
     params: params.length === NUM_PARAMS ? [...params] : [...DEFAULT_PARAMS],
     events,
     backing,
+    reverb,
   })
   node.connect(ctx.destination)
   return ctx.startRendering()

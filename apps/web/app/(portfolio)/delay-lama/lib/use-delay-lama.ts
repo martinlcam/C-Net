@@ -11,6 +11,7 @@ import {
 } from "@/lib/delay-lama/monk-anim"
 import { applyState, DEFAULT_PARAMS, P, type Preset } from "@/lib/delay-lama/params"
 import { midiToEvent, NOTE_ACTIVE } from "@/lib/delay-lama/processor"
+import { normalizeReverb, REVERB_OFF, type ReverbSettings } from "@/lib/delay-lama/reverb"
 
 /** Two octaves of the computer keyboard, as trackers lay them out: Z row low, Q row high. */
 const KEY_NOTES: Record<string, number> = {
@@ -53,6 +54,10 @@ export function useDelayLama() {
   const [params, setParams] = useState<number[]>(() => DEFAULT_PARAMS.slice())
   const paramsRef = useRef(params)
   paramsRef.current = params
+  /** the reverb after the monk: the page's, not MonkSynth's, off until it is turned up */
+  const [reverb, setReverbState] = useState<ReverbSettings>(REVERB_OFF)
+  const reverbRef = useRef(reverb)
+  reverbRef.current = reverb
   const [noteActive, setNoteActive] = useState(false)
   const [idle, setIdle] = useState<MonkIdle>(MONK_IDLE_START)
   const [audioOn, setAudioOn] = useState(false)
@@ -66,7 +71,7 @@ export function useDelayLama() {
   const [seqVowel, setSeqVowel] = useState<number | null>(null)
 
   const start = useCallback(async () => {
-    await audio.start(paramsRef.current)
+    await audio.start(paramsRef.current, reverbRef.current)
     setAudioOn(audio.running)
   }, [audio])
 
@@ -109,6 +114,17 @@ export function useDelayLama() {
         return next
       })
       void start().then(() => audio.send({ type: "param", id, value }))
+    },
+    [audio, start]
+  )
+
+  /** Change the reverb, all of it or some: the Reverb slider moves the amount, a song all three. */
+  const setReverb = useCallback(
+    (patch: Partial<ReverbSettings>) => {
+      const next = normalizeReverb({ ...reverbRef.current, ...patch })
+      reverbRef.current = next
+      setReverbState(next)
+      void start().then(() => audio.send({ type: "reverb", settings: next }))
     },
     [audio, start]
   )
@@ -250,6 +266,8 @@ export function useDelayLama() {
     start,
     params,
     setParam,
+    reverb,
+    setReverb,
     loadPreset,
     noteActive,
     monkFrame,

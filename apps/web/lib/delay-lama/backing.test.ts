@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test"
-import { BackingSynth, KICK_SECONDS } from "./backing"
+import {
+  type BackingEvent,
+  BackingSynth,
+  KICK_SECONDS,
+  PUMP_FALL,
+  PUMP_HOLD,
+  PUMP_RISE,
+  pumpGain,
+} from "./backing"
 import { renderExport } from "./render.test-util"
-import { type Song, songFrames, stepSeconds } from "./song"
+import { backingEvents, type Song, songFrames, stepSeconds } from "./song"
 
 const SR = 48000
 
@@ -108,5 +116,100 @@ describe("the WAV export with a backing", () => {
   test("is silent where the kick lane is muted", () => {
     const { l } = renderExport({ ...song, kick: { ...kick, muted: true } }, [], SR)
     expect(peak(l, 0, songFrames(song, SR))).toBe(0)
+  })
+})
+
+/** The level over 10 ms around frame i, in dB. */
+function levelDb(x: Float32Array, i: number) {
+  const w = Math.round(0.005 * SR)
+  const at = Math.round(i)
+  let s = 0
+  for (let k = at - w; k < at + w; k++) s += (x[k] ?? 0) ** 2
+  return 10 * Math.log10(s / (2 * w) + 1e-20)
+}
+
+describe("the bass's pump", () => {
+  const held: BackingEvent[] = [
+    { kind: "bassOn", frame: 0, note: 40, level: 1 },
+    { kind: "bassOff", frame: 2 * SR },
+  ]
+  const kickAt = SR
+  const pumped: Song = {
+    bpm: 128,
+    bars: 1,
+    notes: [],
+    kick: { steps: [0, 4, 8, 12], level: 1 },
+    bass: { notes: [{ step: 0, length: 16, note: 28 }], level: 1 },
+  }
+
+  test("its curve: down before the kick, held, then back up in a straight line", () => {
+    expect(pumpGain(-PUMP_FALL - 0.001, 0.9)).toBe(1)
+    expect(pumpGain(-PUMP_FALL / 2, 0.9)).toBeCloseTo(0.55, 6)
+    expect(pumpGain(0, 0.9)).toBeCloseTo(0.1, 6)
+    expect(pumpGain(PUMP_HOLD - 0.001, 0.9)).toBeCloseTo(0.1, 6)
+    expect(pumpGain(PUMP_HOLD + PUMP_RISE / 2, 0.9)).toBeCloseTo(0.55, 6)
+    expect(pumpGain(PUMP_HOLD + PUMP_RISE, 0.9)).toBe(1)
+    expect(pumpGain(0, 0)).toBe(1)
+  })
+
+  test("ducks the bass by its depth at the kick's frame and brings it back after", () => {
+    const depth = 0.92
+    const dry = render(held, 2 * SR).l
+    const { l } = render([...held, { kind: "pump", frame: kickAt, depth }], 2 * SR)
+    const dip = (t: number) => levelDb(l, kickAt + t * SR) - levelDb(dry, kickAt + t * SR)
+    // all the way down from the kick to the end of the hold: 20 log10(0.08), -22 dB
+    const bottom = 20 * Math.log10(1 - depth)
+    for (const t of [0.01, 0.05, 0.1]) expect(Math.abs(dip(t) - bottom)).toBeLessThan(1)
+    // falling before the kick, rising after the hold, and whole again once the rise is over
+    expect(Math.abs(dip(-PUMP_FALL - 0.01))).toBeLessThan(0.01)
+    expect(dip(-0.02)).toBeLessThan(-3)
+    expect(dip(PUMP_HOLD + PUMP_RISE / 2)).toBeGreaterThan(-8)
+    expect(dip(PUMP_HOLD + PUMP_RISE / 2)).toBeLessThan(-3)
+    expect(Math.abs(dip(PUMP_HOLD + PUMP_RISE + 0.01))).toBeLessThan(0.01)
+  })
+
+  test("leaves the kick alone: only the bass pumps", () => {
+    const kick: BackingEvent[] = [{ kind: "kick", frame: kickAt, level: 1 }]
+    const a = render(kick, 2 * SR).l
+    const b = render([...kick, { kind: "pump", frame: kickAt, depth: 0.9 }], 2 * SR).l
+    expect(b).toEqual(a)
+  })
+
+  test("a pump of 0, or none, renders the same, sample for sample", () => {
+    const a = render(held, 2 * SR).l
+    const b = render([...held, { kind: "pump", frame: kickAt, depth: 0 }], 2 * SR).l
+    expect(b).toEqual(a)
+    const bass = { notes: [{ step: 0, length: 16, note: 28 }], level: 1, pump: 0 }
+    expect(backingEvents({ ...pumped, bass }, SR)).toEqual(backingEvents(pumped, SR))
+  })
+
+  test("pumps on every kick step of a song, the kick muted or not, and not with no bass", () => {
+    const song: Song = {
+      ...pumped,
+      kick: { steps: [0, 4, 8, 12], level: 1, muted: true },
+      bass: { notes: [{ step: 0, length: 16, note: 28 }], level: 1, pump: 0.5 },
+    }
+    const pumps = backingEvents(song, SR).filter((e) => e.kind === "pump")
+    expect(pumps.map((e) => e.frame)).toEqual(
+      [0, 4, 8, 12].map((s) => Math.round(s * stepSeconds(128) * SR))
+    )
+    const mutedBass = { ...song, bass: { notes: [], level: 1, pump: 0.5, muted: true } }
+    expect(backingEvents(mutedBass, SR).some((e) => e.kind === "pump")).toBe(false)
+  })
+
+  test("clearing drops the pumps still to come, as it drops the notes", () => {
+    const b = new BackingSynth(SR)
+    b.schedule({ kind: "bassOn", frame: 0, note: 40, level: 1 })
+    b.schedule({ kind: "pump", frame: SR, depth: 0.9 })
+    const l = new Float32Array(2 * SR)
+    const r = new Float32Array(2 * SR)
+    b.process(l.subarray(0, 4800), r.subarray(0, 4800), 4800, 0)
+    b.clearScheduled()
+    for (let i = 4800; i < 2 * SR; i += 128) {
+      const n = Math.min(128, 2 * SR - i)
+      b.process(l.subarray(i, i + n), r.subarray(i, i + n), n, i)
+    }
+    const ref = render([{ kind: "bassOn", frame: 0, note: 40, level: 1 }], 2 * SR).l
+    expect(levelDb(l, SR + 0.05 * SR)).toBeCloseTo(levelDb(ref, SR + 0.05 * SR), 3)
   })
 })

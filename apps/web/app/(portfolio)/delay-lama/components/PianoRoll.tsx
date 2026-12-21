@@ -99,12 +99,24 @@ function LaneHead({
   )
 }
 
-/* A lane's level, in its header bar over the grid. */
+/* how far a pump takes the bass down at its bottom, as the header shows it */
+const pumpLabel = (v: number) =>
+  v > 0 ? `${Math.round(20 * Math.log10(1 - Math.min(v, 0.99)))} dB` : "off"
+
+/* A lane's level, and for the bass its pump, in its header bar over the grid. */
 function LaneLevel({
   name,
   level,
   onLevel,
-}: Readonly<{ name: string; level: number; onLevel: (v: number) => void }>) {
+  pump,
+  onPump,
+}: Readonly<{
+  name: string
+  level: number
+  onLevel: (v: number) => void
+  pump?: number
+  onPump?: (v: number) => void
+}>) {
   return (
     <div
       className="flex items-center gap-1.5 border-[#141516] border-t bg-gradient-to-b from-[#3f4247] to-[#35373c] px-2 text-[#a9acb2] text-[10px]"
@@ -121,10 +133,32 @@ function LaneLevel({
           aria-label={`${name} level`}
           data-testid={`seq-level-${name.toLowerCase()}`}
           onChange={(e) => onLevel(Number(e.target.value))}
-          className="h-3 w-24 accent-[#7dff9a]"
+          className="h-3 w-16 accent-[#7dff9a] sm:w-24"
         />
       </label>
       <span className="w-8 font-mono text-[#7dff9a]">{Math.round(level * 100)}%</span>
+      {onPump && (
+        <>
+          <label
+            className="ml-2 flex items-center gap-1.5"
+            title="Duck the bass on every kick step, as a sidechain would"
+          >
+            Pump
+            <input
+              type="range"
+              min={0}
+              max={0.97}
+              step={0.01}
+              value={pump ?? 0}
+              aria-label={`${name} pump`}
+              data-testid={`seq-pump-${name.toLowerCase()}`}
+              onChange={(e) => onPump(Number(e.target.value))}
+              className="h-3 w-16 accent-[#7dff9a] sm:w-24"
+            />
+          </label>
+          <span className="w-10 font-mono text-[#7dff9a]">{pumpLabel(pump ?? 0)}</span>
+        </>
+      )}
     </div>
   )
 }
@@ -134,7 +168,8 @@ function LaneLevel({
  * cell to draw a note and drag to lengthen it; drag a note to move it, its right end to resize
  * it; right-click, double-click or Delete removes it. Each note's bar in the lane below sets the
  * vowel it is sung on. Under him, a kick lane (press or drag along it to set and clear its 16ths)
- * and a bass lane drawn like his notes, each with a mute and a level.
+ * and a bass lane drawn like his notes, each with a mute and a level. The bass has a pump too,
+ * which ducks it on every kick step.
  */
 export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>) {
   const { song, setSong } = seq
@@ -759,7 +794,13 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
               )}
             </div>
 
-            <LaneLevel name="Bass" level={bass.level} onLevel={(level) => setBass({ level })} />
+            <LaneLevel
+              name="Bass"
+              level={bass.level}
+              onLevel={(level) => setBass({ level })}
+              pump={bass.pump}
+              onPump={(pump) => setBass({ pump })}
+            />
             <div
               ref={bassGrid}
               role="application"

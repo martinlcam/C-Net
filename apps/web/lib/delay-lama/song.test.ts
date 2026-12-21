@@ -103,6 +103,7 @@ describe("the kick and bass lanes", () => {
     expect(back?.song).toEqual(old.song)
     expect(back?.song.kick).toBeUndefined()
     expect(back?.song.bass).toBeUndefined()
+    expect(back?.song.reverb).toBeUndefined()
     if (!back) return
     expect(backingEvents(back.song, 48000)).toEqual([])
     expect(songEvents(back.song, 48000)).toEqual(songEvents(old.song, 48000))
@@ -110,6 +111,26 @@ describe("the kick and bass lanes", () => {
     const a = renderExport(back.song, [])
     const b = renderExport({ ...back.song, kick: { steps: [], level: 1 } }, [])
     expect(a.l).toEqual(b.l)
+  })
+
+  test("round-trip with a pump and a reverb, and mend them", () => {
+    const full: Song = {
+      ...withLanes,
+      bass: { ...bass, pump: 0.92 },
+      reverb: { amount: 0.45, decay: 3.5, tone: 1 },
+    }
+    expect(parseSession(serializeSession(full, [0.5]))?.song).toEqual(full)
+    const bad = {
+      ...full,
+      bass: { ...bass, pump: 7 },
+      reverb: { amount: -1, decay: "long", tone: 2 },
+    } as unknown as Song
+    const mended = normalizeSong(bad)
+    expect(mended.bass?.pump).toBe(1)
+    expect(mended.reverb).toEqual({ amount: 0, decay: 1.5, tone: 1 })
+    // a pump of 0 is no pump: the song stays as one saved without it
+    const none = normalizeSong({ ...withLanes, bass: { ...bass, pump: 0 } })
+    expect(none).toEqual(normalizeSong(withLanes))
   })
 
   test("are mended: kicks inside the song, once each; bass in range, one voice", () => {

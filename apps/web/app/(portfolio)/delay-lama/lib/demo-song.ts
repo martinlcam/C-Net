@@ -1,4 +1,5 @@
 import { P } from "@/lib/delay-lama/params"
+import type { ReverbSettings } from "@/lib/delay-lama/reverb"
 import { type BassNote, type Song, type SongNote, sameSong } from "@/lib/delay-lama/song"
 
 /*
@@ -12,11 +13,17 @@ import { type BassNote, type Song, type SongNote, sameSong } from "@/lib/delay-l
  * 270 ms, the last note about 550 ms on the call's B and 500 ms on the answer's E, and every
  * other note sounds about 65 ms of its 117 ms 16th before a hard cut. The song's gate sets the
  * short ones and each held note has its own; the 15 ms release of the demo's sound gives the
- * cut. The record lets a quiet room tail ring under the cuts; the demo stays dry.
+ * cut.
+ *
+ * Under the cuts the record lets a room ring, and the demo's reverb is set to match it: 10 ms
+ * after a held note's cut the record's tail is about 10 dB under the note, 20 dB by 100 ms, then
+ * falls some 23 dB a second; after the short notes it is 12 dB down at 10 ms and 23 dB by 100.
+ * The tail is wide (its sides barely correlate) and a little darker than the voice. Rendered
+ * and measured the same way, the demo's settings come within about 1.5 dB of those points.
  *
  * Under him, as in the record's drop, a four-on-the-floor kick and a bass on low E (E1) that
- * falls through D sharp to D on each phrase's last two 16ths. The record ducks its bass under
- * every kick; the demo does not.
+ * falls through D sharp to D on each phrase's last two 16ths. The record's bass pumps under
+ * every kick, about 22 dB down at the bottom, and so does the demo's.
  */
 
 const E3 = 52
@@ -50,6 +57,12 @@ const E1 = 28
 const DS1 = 27
 const D1 = 26
 
+/** The reverb fitted to the record's tail (see above). */
+export const DEMO_REVERB: ReverbSettings = { amount: 0.45, decay: 3.5, tone: 1 }
+
+/** The bass's pump: 1 - 0.92 leaves 0.08 of it at the bottom, 22 dB down, as on the record. */
+export const DEMO_PUMP = 0.92
+
 /** A phrase of the bass: low E, then the fall on its last two 16ths. */
 function bassPhrase(at: number): BassNote[] {
   return [
@@ -82,7 +95,8 @@ export const DEMO_SONG: Song = {
     { step: 56, length: 5, note: E3, vowel: O, gate: HELD_ANSWER_END },
   ],
   kick: { steps: Array.from({ length: 16 }, (_, i) => i * 4), level: 0.8 },
-  bass: { notes: [...bassPhrase(0), ...bassPhrase(32)], level: 0.7 },
+  bass: { notes: [...bassPhrase(0), ...bassPhrase(32)], level: 0.7, pump: DEMO_PUMP },
+  reverb: DEMO_REVERB,
 }
 
 /*
@@ -102,7 +116,8 @@ export function withDemoSound(params: readonly number[]): number[] {
   return next
 }
 
-/** Whether a song is still the demo, so the roll can say what it is. */
+/** Whether a song is still the demo, so the roll can say what it is. Its reverb is its sound,
+ * as the delay and release are, so a song with another reverb or none is still the demo. */
 export function isDemo(song: Song): boolean {
-  return sameSong(song, DEMO_SONG)
+  return sameSong({ ...song, reverb: undefined }, { ...DEMO_SONG, reverb: undefined })
 }

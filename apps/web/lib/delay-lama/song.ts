@@ -6,6 +6,7 @@
 import type { BackingEvent } from "./backing"
 import { NUM_PARAMS, P } from "./params"
 import type { TimelineEvent } from "./processor"
+import { normalizeReverb, type ReverbSettings } from "./reverb"
 
 export const STEPS_PER_BAR = 16
 export const MIN_BARS = 1
@@ -45,6 +46,8 @@ export type BassLane = {
   /** 0 to 1 */
   level: number
   muted?: boolean
+  /** how far the bass ducks on each of the kick lane's steps, 0 (left out: none) to 1 */
+  pump?: number
 }
 
 export type Song = {
@@ -59,6 +62,8 @@ export type Song = {
   /** the backing under the monk; a song saved before it had none and plays as it did */
   kick?: KickLane
   bass?: BassLane
+  /** the reverb the song is played with; left out, the page's own is kept */
+  reverb?: ReverbSettings
 }
 
 export const MIN_GATE = 0.1
@@ -126,6 +131,8 @@ export function normalizeSong(song: Song): Song {
   if (isFiniteNumber(song.gate) && song.gate < 1) out.gate = clamp(song.gate, MIN_GATE, 1)
   if (song.kick) out.kick = normalizeKick(song.kick, steps)
   if (song.bass) out.bass = normalizeBass(song.bass, steps)
+  if (typeof song.reverb === "object" && song.reverb !== null)
+    out.reverb = normalizeReverb(song.reverb)
   return out
 }
 
@@ -172,6 +179,7 @@ function normalizeBass(bass: BassLane, steps: number): BassLane {
   }
   const out: BassLane = { notes, level: laneLevel(bass.level, DEFAULT_BASS_LEVEL) }
   if (bass.muted === true) out.muted = true
+  if (isFiniteNumber(bass.pump) && bass.pump > 0) out.pump = clamp(bass.pump, 0, 1)
   return out
 }
 
@@ -213,6 +221,7 @@ export function parseSession(text: string | null): SavedSession | null {
   if (typeof s.gate === "number") song.gate = s.gate
   if (typeof s.kick === "object" && s.kick !== null) song.kick = s.kick
   if (typeof s.bass === "object" && s.bass !== null) song.bass = s.bass
+  if (typeof s.reverb === "object" && s.reverb !== null) song.reverb = s.reverb
   return { version: 1, song: normalizeSong(song), params }
 }
 
@@ -257,7 +266,8 @@ export function songEvents(song: Song, sampleRate: number, startFrame = 0): Time
 /*
  * One pass of the backing as events, from startFrame: a kick on each of its steps and the bass's
  * notes, none from a muted lane. A bass note that runs into the next is not let go: the next
- * takes the voice over at once.
+ * takes the voice over at once. A bass with a pump ducks on each of the kick lane's steps, the
+ * kick heard or not, as a sidechain keyed from a muted kick still pumps.
  */
 export function backingEvents(song: Song, sampleRate: number, startFrame = 0): BackingEvent[] {
   const framesPerStep = stepSeconds(song.bpm) * sampleRate
@@ -273,6 +283,9 @@ export function backingEvents(song: Song, sampleRate: number, startFrame = 0): B
       if (bass.notes[i + 1]?.step !== n.step + n.length)
         out.push({ kind: "bassOff", frame: at(n.step + n.length) })
     })
+    if (bass.pump && bass.pump > 0 && song.kick)
+      for (const step of song.kick.steps)
+        out.push({ kind: "pump", frame: at(step), depth: bass.pump })
   }
   const rank = (e: BackingEvent) => (e.kind === "bassOff" ? 0 : 1)
   return out.sort((a, b) => a.frame - b.frame || rank(a) - rank(b))

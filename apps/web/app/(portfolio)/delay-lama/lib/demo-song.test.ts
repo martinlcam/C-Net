@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test"
+import { PUMP_FALL, PUMP_HOLD } from "@/lib/delay-lama/backing"
 import { DEFAULT_PARAMS, P, PRESETS } from "@/lib/delay-lama/params"
 import { renderExport, soundingMs } from "@/lib/delay-lama/render.test-util"
+import { REVERB_OFF, type ReverbSettings } from "@/lib/delay-lama/reverb"
 import {
   backingEvents,
   HIGH_NOTE,
@@ -11,7 +13,7 @@ import {
   stepSeconds,
   totalSteps,
 } from "@/lib/delay-lama/song"
-import { DEMO_SONG, isDemo, withDemoSound } from "./demo-song"
+import { DEMO_PUMP, DEMO_REVERB, DEMO_SONG, isDemo, withDemoSound } from "./demo-song"
 
 const SR = 48000
 
@@ -21,8 +23,12 @@ const MONK_ONLY: Song = {
   kick: DEMO_SONG.kick && { ...DEMO_SONG.kick, muted: true },
   bass: DEMO_SONG.bass && { ...DEMO_SONG.bass, muted: true },
 }
-const renderDemo = (params: readonly number[], song: Song = MONK_ONLY) =>
-  renderExport(song, params, SR)
+/* dry unless a reverb is given: the note lengths are the voice's own, the room rings under them */
+const renderDemo = (
+  params: readonly number[],
+  song: Song = MONK_ONLY,
+  reverb: ReverbSettings = REVERB_OFF
+) => renderExport(song, params, SR, reverb)
 
 const SILENT = -50
 const framesPerStep = stepSeconds(DEMO_SONG.bpm) * SR
@@ -32,7 +38,8 @@ const framesPerStep = stepSeconds(DEMO_SONG.bpm) * SR
  * 10 dB under its body: the mean of two statements each of the call and the answer in the
  * official upload's intro (7.7 to 22.7 s), where the monk sings alone, band-passed 200 Hz to
  * 5 kHz, by the same measure soundingMs takes. Under the cut a quiet room tail rings on, about
- * 12 dB down, to -20 dB at 130 to 170 ms (600 to 700 ms after the held notes); the demo is dry.
+ * 12 dB down, to -20 dB at 130 to 170 ms (600 to 700 ms after the held notes): the demo's reverb,
+ * measured on its own below.
  */
 const RECORD_MS = [
   280, 70, 72.5, 70, 71.5, 71, 70, 71, 74.5, 71, 78.5, 69.5, 553, 269, 73.5, 71, 70, 71, 71, 70.5,
@@ -105,7 +112,7 @@ describe("the demo pattern", () => {
     })
   })
 
-  test("its sound is dry: no delay and a fast release, over any preset", () => {
+  test("its voice is dry: no delay and a fast release, over any preset", () => {
     for (const base of [DEFAULT_PARAMS, ...PRESETS.map((p) => p.values)]) {
       const sound = withDemoSound(base)
       expect(sound[P.Delay]).toBe(0)
@@ -114,7 +121,7 @@ describe("the demo pattern", () => {
     expect(DEFAULT_PARAMS[P.Delay]).toBe(0.8)
   })
 
-  test("rendered as exported, the monk falls silent between notes and right after the last", () => {
+  test("dry, the monk falls silent between notes and right after the last", () => {
     const { dbfs, frames } = renderDemo(withDemoSound(DEFAULT_PARAMS))
     expect(dbfs(0, frames)).toBeGreaterThan(-12)
     const notes = DEMO_SONG.notes
@@ -174,5 +181,85 @@ describe("the demo pattern", () => {
       isDemo({ ...DEMO_SONG, notes: DEMO_SONG.notes.map((n) => ({ ...n, gate: undefined })) })
     ).toBe(false)
     expect(isDemo(JSON.parse(JSON.stringify(DEMO_SONG)))).toBe(true)
+    // its reverb is its sound, not its notes
+    expect(isDemo({ ...DEMO_SONG, reverb: undefined })).toBe(true)
+    expect(isDemo({ ...DEMO_SONG, bass: DEMO_SONG.bass && { ...DEMO_SONG.bass, pump: 0.3 } })).toBe(
+      false
+    )
+  })
+
+  /*
+   * The record's tail after a held note's hard cut, from the intro, against the note's body:
+   * about 10 dB down 10 ms on, 20 dB by 100 ms, and some 20 dB down still at 200 ms, falling about
+   * 23 dB a second from there. The demo's reverb was fitted to these by rendering and measuring
+   * the demo the same way; these bounds allow the 3 to 4 dB the record varies by.
+   */
+  test("with its reverb, a tail rings after the last note as on the record, then dies", () => {
+    const { l, r, frames, dbfs } = renderDemo(withDemoSound(DEFAULT_PARAMS), MONK_ONLY, DEMO_REVERB)
+    const mono = l.map((v, i) => (v + r[i]) / 2)
+    const level = (at: number) => {
+      const w = Math.round(0.005 * SR)
+      let s = 0
+      for (let k = Math.round(at); k < at + w; k++) s += mono[k] ** 2
+      return 10 * Math.log10(s / w + 1e-20)
+    }
+    const last = DEMO_SONG.notes[DEMO_SONG.notes.length - 1]
+    const on = last.step * framesPerStep
+    const body: number[] = []
+    for (let t = 0.1; t < 0.4; t += 0.005) body.push(level(on + t * SR))
+    body.sort((a, b) => a - b)
+    const note = body[body.length >> 1]
+    // the cut: where the level first stays 8 dB under the body for 40 ms
+    let cut = on + 0.3 * SR
+    while ([0, 1, 2, 3, 4, 5, 6, 7].some((k) => level(cut + k * 0.005 * SR) >= note - 8))
+      cut += 0.005 * SR
+    const tailAt = (ms: number) => level(cut + (ms / 1000) * SR) - note
+    expect(tailAt(10)).toBeGreaterThan(-14)
+    expect(tailAt(10)).toBeLessThan(-6)
+    expect(tailAt(100)).toBeGreaterThan(-24)
+    expect(tailAt(100)).toBeLessThan(-15)
+    expect(tailAt(200)).toBeGreaterThan(-25)
+    expect(tailAt(200)).toBeLessThan(-15)
+    // it is quiet again before the export's 4 s tail is out
+    expect(dbfs(frames - 0.5 * SR, frames)).toBeLessThan(SILENT)
+  })
+
+  test("its reverb is the fitted one, and it carries it as a song", () => {
+    expect(DEMO_SONG.reverb).toEqual(DEMO_REVERB)
+    expect(DEMO_REVERB).toEqual({ amount: 0.45, decay: 3.5, tone: 1 })
+    expect(normalizeSong(DEMO_SONG).reverb).toEqual(DEMO_REVERB)
+  })
+
+  /*
+   * The record's bass pumps under each kick: measured on its 82 Hz harmonic over 64 beats of the
+   * drop it starts down about 45 ms before the kick, sits about 22 dB under its full level to
+   * 110 ms after it and is back by 185 ms. Heard on its own, with the kick muted (the pump is
+   * keyed by the kick's steps, heard or not), the demo's bass does the same on every kick.
+   */
+  test("its bass dips about 22 dB at every kick and is back to full between", () => {
+    expect(DEMO_SONG.bass?.pump).toBe(DEMO_PUMP)
+    const bassOnly: Song = {
+      ...DEMO_SONG,
+      notes: [],
+      kick: DEMO_SONG.kick && { ...DEMO_SONG.kick, muted: true },
+    }
+    const { l } = renderExport(bassOnly, withDemoSound(DEFAULT_PARAMS), SR)
+    const rms = (a: number, b: number) => {
+      let s = 0
+      for (let i = Math.round(a); i < Math.round(b); i++) s += l[i] ** 2
+      return 10 * Math.log10(s / (b - a) + 1e-20)
+    }
+    for (const step of DEMO_SONG.kick?.steps ?? []) {
+      // the first kick starts the bass: there is nothing before it to duck
+      const at = step * framesPerStep
+      const down = rms(at + 0.03 * SR, at + PUMP_HOLD * SR)
+      const full = rms(at + 0.25 * SR, at + 0.4 * SR)
+      expect(down - full).toBeLessThan(-19)
+      expect(down - full).toBeGreaterThan(-25)
+      if (step > 0) {
+        const before = rms(at - (PUMP_FALL + 0.06) * SR, at - (PUMP_FALL + 0.01) * SR)
+        expect(Math.abs(before - full)).toBeLessThan(3)
+      }
+    }
   })
 })

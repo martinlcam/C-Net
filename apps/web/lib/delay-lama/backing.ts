@@ -6,12 +6,21 @@
  * The kick is a sine whose pitch drops from 150 Hz to 48 Hz with a click of noise on top, gone
  * after 180 ms. The bass is one voice: a sine with a low-passed saw over it, so its low notes
  * still show on small speakers, with a short attack and release.
+ *
+ * The bass can pump under the kick, as the record's does: a pump event at each kick's frame
+ * pulls the bass down by its depth along a fixed curve, measured from the record's drop. The
+ * bass starts to fall 45 ms before the kick, is all the way down at it, stays down to 110 ms and
+ * is back to full by 185 ms, both ramps straight in amplitude. It is a gain the events set, not a
+ * detector, so the live loop and the export pump alike; the pumps are scheduled with the rest of
+ * the pass, which is what lets the fall start before its kick.
  */
 
 export type BackingEvent =
   | { kind: "kick"; frame: number; level: number }
   | { kind: "bassOn"; frame: number; note: number; level: number }
   | { kind: "bassOff"; frame: number }
+  /** duck the bass around this frame: depth 0 (none) to 1 (silent at the bottom) */
+  | { kind: "pump"; frame: number; depth: number }
 
 export const KICK_START_HZ = 150
 export const KICK_END_HZ = 48
@@ -26,6 +35,20 @@ const CLICK_DECAY = 0.0008
 const BASS_ATTACK = 0.004
 const BASS_RELEASE = 0.03
 const BASS_CUTOFF = 280
+/** the pump's curve: the fall before the kick, the time held down after it, the rise back */
+export const PUMP_FALL = 0.045
+export const PUMP_HOLD = 0.11
+export const PUMP_RISE = 0.075
+
+/** The bass's gain at t seconds from a pump of this depth's kick (negative before it). */
+export function pumpGain(t: number, depth: number): number {
+  if (t < -PUMP_FALL || t >= PUMP_HOLD + PUMP_RISE) return 1
+  if (t < 0) return 1 - (depth * (t + PUMP_FALL)) / PUMP_FALL
+  if (t < PUMP_HOLD) return 1 - depth
+  return 1 - depth * (1 - (t - PUMP_HOLD) / PUMP_RISE)
+}
+
+type Pump = { frame: number; depth: number }
 
 type Pending = BackingEvent & { seq: number }
 
@@ -50,15 +73,31 @@ export class BackingSynth {
   private lp2 = 0
   private env = 0
   private gate = false
+  // the pumps scheduled, past ones dropped once their curve is over, in frame order
+  private pumps: Pump[] = []
+  /** set by clearScheduled: the next block drops the pumps still to come */
+  private clearFrom = false
 
   constructor(readonly sampleRate: number) {}
 
   schedule(ev: BackingEvent): void {
+    if (ev.kind === "pump") {
+      if (ev.depth > 0) this.addPump({ frame: ev.frame, depth: Math.min(1, ev.depth) })
+      return
+    }
     this.pending.push({ ...ev, seq: this.seq++ })
   }
 
+  private addPump(p: Pump): void {
+    let i = this.pumps.length
+    while (i > 0 && this.pumps[i - 1].frame > p.frame) i--
+    this.pumps.splice(i, 0, p)
+  }
+
+  /** Drop what has not played; a pump already under way finishes its curve. */
   clearScheduled(): void {
     this.pending = []
+    this.clearFrom = true
   }
 
   /** Let the bass go; a kick already struck rings out its 180 ms. */
@@ -75,7 +114,7 @@ export class BackingSynth {
       this.bassHz = hz(ev.note)
       this.bassLevel = ev.level
       this.gate = true
-    } else {
+    } else if (ev.kind === "bassOff") {
       this.gate = false
     }
   }
@@ -83,6 +122,11 @@ export class BackingSynth {
   /** Add n frames of the backing, from absolute frame startFrame, into the outputs. */
   process(outL: Float32Array, outR: Float32Array, n: number, startFrame = 0): void {
     const end = startFrame + n
+    if (this.clearFrom) {
+      // pumps whose kick has not come yet go with the rest of what was scheduled
+      this.pumps = this.pumps.filter((p) => p.frame < startFrame)
+      this.clearFrom = false
+    }
     const due: Pending[] = []
     if (this.pending.length > 0) {
       const later: Pending[] = []
@@ -96,6 +140,13 @@ export class BackingSynth {
     const attackStep = 1 / (BASS_ATTACK * sr)
     const releaseStep = 1 / (BASS_RELEASE * sr)
     const lpA = 1 - Math.exp((-2 * Math.PI * BASS_CUTOFF) / sr)
+    // pumps whose rise ended before this block are done
+    const riseFrames = (PUMP_HOLD + PUMP_RISE) * sr
+    let gone = 0
+    while (gone < this.pumps.length && this.pumps[gone].frame + riseFrames <= startFrame) gone++
+    if (gone > 0) this.pumps.splice(0, gone)
+    const pumps = this.pumps
+    const fallFrames = PUMP_FALL * sr
     let next = 0
     for (let i = 0; i < n; i++) {
       while (next < due.length && Math.max(0, Math.floor(due[next].frame - startFrame)) <= i)
@@ -124,7 +175,13 @@ export class BackingSynth {
         this.lp1 += lpA * (this.sawPhase * 2 - 1 - this.lp1)
         this.lp2 += lpA * (this.lp1 - this.lp2)
         const tone = 0.7 * Math.sin(2 * Math.PI * this.sinePhase) + 0.6 * this.lp2
-        s += BASS_GAIN * this.bassLevel * this.env * tone
+        let pump = 1
+        const f = startFrame + i
+        for (const p of pumps) {
+          if (p.frame - fallFrames > f) break
+          pump = Math.min(pump, pumpGain((f - p.frame) / sr, p.depth))
+        }
+        s += BASS_GAIN * this.bassLevel * this.env * tone * pump
       }
       outL[i] += s
       if (outR !== outL) outR[i] += s

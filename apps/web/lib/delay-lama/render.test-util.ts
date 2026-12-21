@@ -1,24 +1,32 @@
-import { BackingSynth } from "./backing"
-import { MonkProcessor } from "./processor"
+import { LamaChain } from "./chain"
+import type { ReverbSettings } from "./reverb"
 import { backingEvents, type Song, songEvents, songFrames } from "./song"
 
 /*
  * Render a song as the WAV export does: the parameters and every event, the monk's and the
- * backing's, set up front, then the worklet's 128-frame blocks, the monk first and the backing
- * added over him, with the export's 4 s tail.
+ * backing's, set up front, then the worklet's chain in 128-frame blocks, with the export's 4 s
+ * tail. The reverb is the song's own unless one is given, as the page plays a loaded song.
  */
-export function renderExport(song: Song, params: readonly number[], sampleRate = 48000) {
-  const monk = new MonkProcessor(sampleRate, params)
-  for (const ev of songEvents(song, sampleRate)) monk.schedule(ev)
-  const backing = new BackingSynth(sampleRate)
-  for (const ev of backingEvents(song, sampleRate)) backing.schedule(ev)
-  const frames = songFrames(song, sampleRate) + 4 * sampleRate
+export function renderExport(
+  song: Song,
+  params: readonly number[],
+  sampleRate = 48000,
+  reverb: ReverbSettings | undefined = song.reverb,
+  passes = 1
+) {
+  const chain = new LamaChain(sampleRate, params, reverb)
+  const pass = songFrames(song, sampleRate)
+  for (let p = 0; p < passes; p++)
+    chain.schedule(
+      songEvents(song, sampleRate, p * pass),
+      backingEvents(song, sampleRate, p * pass)
+    )
+  const frames = passes * pass + 4 * sampleRate
   const l = new Float32Array(frames)
   const r = new Float32Array(frames)
   for (let i = 0; i < frames; i += 128) {
     const n = Math.min(128, frames - i)
-    monk.process(l.subarray(i, i + n), r.subarray(i, i + n), n, i)
-    backing.process(l.subarray(i, i + n), r.subarray(i, i + n), n, i)
+    chain.process(l.subarray(i, i + n), r.subarray(i, i + n), n, i)
   }
   /** the loudest sample from frame a to frame b, in dBFS */
   const dbfs = (a: number, b: number) => {

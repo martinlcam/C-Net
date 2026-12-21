@@ -5,6 +5,7 @@
 
 import type { BackingEvent } from "./backing"
 import type { OutputChange, TimelineEvent } from "./processor"
+import type { ReverbSettings } from "./reverb"
 
 export const WORKLET_NAME = "monksynth"
 export const WORKLET_URL = "/delay-lama/monksynth-worklet.js"
@@ -14,6 +15,8 @@ export type WorkletOptions = {
   events?: TimelineEvent[]
   /** the kick and bass under the monk, for an offline render */
   backing?: BackingEvent[]
+  /** the reverb's settings from the first frame */
+  reverb?: ReverbSettings
 }
 
 export type WorkletMessage =
@@ -22,6 +25,7 @@ export type WorkletMessage =
   | { type: "noteOff"; note: number; frame?: number }
   | { type: "events"; events: TimelineEvent[] }
   | { type: "backing"; events: BackingEvent[] }
+  | { type: "reverb"; settings: ReverbSettings }
   | { type: "clear" }
   | { type: "allOff" }
   | { type: "state"; values: number[] }
