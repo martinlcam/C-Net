@@ -75,8 +75,8 @@ export class BackingSynth {
   private gate = false
   // the pumps scheduled, past ones dropped once their curve is over, in frame order
   private pumps: Pump[] = []
-  /** set by clearScheduled: the next block drops the pumps still to come */
-  private clearFrom = false
+  /** the frame the next block starts at, so a clear knows which pumps are still to come */
+  private nextFrame = 0
 
   constructor(readonly sampleRate: number) {}
 
@@ -94,10 +94,14 @@ export class BackingSynth {
     this.pumps.splice(i, 0, p)
   }
 
-  /** Drop what has not played; a pump already under way finishes its curve. */
+  /*
+   * Drop what has not played; a pump whose kick has passed finishes its curve. The pumps go now,
+   * not at the next block: the page sends a clear and then the next pass at once, and the
+   * worklet can take both before it renders again, so a deferred clear would drop the new pumps.
+   */
   clearScheduled(): void {
     this.pending = []
-    this.clearFrom = true
+    this.pumps = this.pumps.filter((p) => p.frame < this.nextFrame)
   }
 
   /** Let the bass go; a kick already struck rings out its 180 ms. */
@@ -122,11 +126,7 @@ export class BackingSynth {
   /** Add n frames of the backing, from absolute frame startFrame, into the outputs. */
   process(outL: Float32Array, outR: Float32Array, n: number, startFrame = 0): void {
     const end = startFrame + n
-    if (this.clearFrom) {
-      // pumps whose kick has not come yet go with the rest of what was scheduled
-      this.pumps = this.pumps.filter((p) => p.frame < startFrame)
-      this.clearFrom = false
-    }
+    this.nextFrame = end
     const due: Pending[] = []
     if (this.pending.length > 0) {
       const later: Pending[] = []
