@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test"
 import { P } from "./params"
+import { renderExport } from "./render.test-util"
 import {
+  BASS_HIGH,
+  BASS_LOW,
+  type BassLane,
+  backingEvents,
   DEFAULT_SONG,
+  type KickLane,
   normalizeSong,
   noteName,
   parseSession,
@@ -61,6 +67,116 @@ describe("sessions", () => {
     )
     expect(mended?.song.notes).toEqual([{ step: 0, length: 2, note: 60, vowel: 0.5 }])
     expect(mended?.params).toEqual([0.5, 1])
+  })
+})
+
+describe("the kick and bass lanes", () => {
+  const kick: KickLane = { steps: [0, 4, 8, 12, 16, 20, 24, 28], level: 0.8 }
+  const bass: BassLane = { notes: [{ step: 0, length: 6, note: 28 }], level: 0.6, muted: true }
+  const withLanes: Song = {
+    bpm: 128,
+    bars: 2,
+    notes: [{ step: 0, length: 2, note: 60, vowel: 0.5, gate: 0.6 }],
+    gate: 0.5,
+    kick,
+    bass,
+  }
+
+  test("round-trip through a saved session with the notes' own gates", () => {
+    const back = parseSession(serializeSession(withLanes, [0.5]))
+    expect(back?.song).toEqual(withLanes)
+  })
+
+  test("a song saved before the lanes loads as it was, with no backing and the same events", () => {
+    // what the page saved before the lanes: no kick, no bass, no note gates
+    const old = {
+      version: 1,
+      song: {
+        bpm: 128,
+        bars: 1,
+        gate: 0.5,
+        notes: [{ step: 0, length: 1, note: 52, vowel: 0.25 }],
+      },
+      params: [0.5],
+    }
+    const back = parseSession(JSON.stringify(old))
+    expect(back?.song).toEqual(old.song)
+    expect(back?.song.kick).toBeUndefined()
+    expect(back?.song.bass).toBeUndefined()
+    if (!back) return
+    expect(backingEvents(back.song, 48000)).toEqual([])
+    expect(songEvents(back.song, 48000)).toEqual(songEvents(old.song, 48000))
+    // and it renders the same, sample for sample, as it would with no backing at all
+    const a = renderExport(back.song, [])
+    const b = renderExport({ ...back.song, kick: { steps: [], level: 1 } }, [])
+    expect(a.l).toEqual(b.l)
+  })
+
+  test("are mended: kicks inside the song, once each; bass in range, one voice", () => {
+    const s = normalizeSong({
+      bpm: 120,
+      bars: 1,
+      notes: [],
+      kick: { steps: [4, 0, 4, 99, -1, 2.4], level: 3 },
+      bass: {
+        notes: [
+          { step: 4, length: 8, note: 30 },
+          { step: 0, length: 8, note: 28 },
+          { step: 6, length: 1, note: 99 },
+          { step: 12, length: 9, note: BASS_LOW },
+        ],
+        level: Number.NaN,
+      },
+    })
+    expect(s.kick).toEqual({ steps: [0, 2, 4], level: 1 })
+    expect(s.bass?.notes).toEqual([
+      { step: 0, length: 4, note: 28 },
+      { step: 4, length: 8, note: 30 },
+      { step: 12, length: 4, note: BASS_LOW },
+    ])
+    expect(s.bass?.level).toBe(0.7)
+    expect(BASS_HIGH).toBeGreaterThan(BASS_LOW)
+  })
+
+  test("kick and bass events fall on the song's 16ths, as the monk's do", () => {
+    const sr = 48000
+    const fps = stepSeconds(128) * sr
+    const ev = backingEvents({ ...withLanes, bass: { ...bass, muted: false } }, sr, 500)
+    expect(ev.filter((e) => e.kind === "kick").map((e) => e.frame)).toEqual(
+      kick.steps.map((s) => 500 + Math.round(s * fps))
+    )
+    expect(ev.filter((e) => e.kind !== "kick")).toEqual([
+      { kind: "bassOn", frame: 500, note: 28, level: 0.6 },
+      { kind: "bassOff", frame: 500 + Math.round(6 * fps) },
+    ])
+    const monkOn = songEvents(withLanes, sr, 500).find((e) => e.kind === "noteOn")
+    expect(monkOn?.frame).toBe(ev[0].frame)
+  })
+
+  test("a muted lane sends nothing; a bass note running into the next is not let go", () => {
+    expect(backingEvents(withLanes, 48000).some((e) => e.kind !== "kick")).toBe(false)
+    expect(backingEvents({ ...withLanes, kick: { ...kick, muted: true } }, 48000).length).toBe(0)
+    const legato = backingEvents(
+      {
+        ...withLanes,
+        kick: undefined,
+        bass: {
+          notes: [
+            { step: 0, length: 2, note: 28 },
+            { step: 2, length: 2, note: 26 },
+          ],
+          level: 1,
+        },
+      },
+      48000
+    )
+    expect(legato.map((e) => e.kind)).toEqual(["bassOn", "bassOn", "bassOff"])
+  })
+
+  test("a note's own gate lets it go early, over the song's", () => {
+    const fps = stepSeconds(128) * 48000
+    const ev = songEvents(withLanes, 48000)
+    expect(ev.find((e) => e.kind === "noteOff")?.frame).toBe(Math.round(2 * 0.6 * fps))
   })
 })
 

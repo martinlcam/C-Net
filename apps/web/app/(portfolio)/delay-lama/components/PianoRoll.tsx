@@ -2,13 +2,21 @@
 
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react"
 import {
+  BASS_HIGH,
+  BASS_LOW,
+  type BassLane,
+  type BassNote,
+  DEFAULT_BASS_LEVEL,
+  DEFAULT_KICK_LEVEL,
   HIGH_NOTE,
+  type KickLane,
   LOW_NOTE,
   MAX_BARS,
   MAX_BPM,
   MIN_BARS,
   MIN_BPM,
   noteName,
+  type Song,
   type SongNote,
   STEPS_PER_BAR,
   totalSteps,
@@ -25,6 +33,11 @@ const RULER_H = 18
 const KEYS_W = 52
 const ROWS = HIGH_NOTE - LOW_NOTE + 1
 const LANE_H = 72
+/* the backing lanes: a header bar each, the kick's one row of 16ths, the bass's compact rows */
+const HEAD_H = 20
+const KICK_H = 22
+const BASS_ROW_H = 8
+const BASS_ROWS = BASS_HIGH - BASS_LOW + 1
 const BLACK = new Set([1, 3, 6, 8, 10])
 /** pixels at a note's right end that resize it rather than move it */
 const EDGE = 6
@@ -34,6 +47,14 @@ type Drag =
   | { kind: "move"; index: number; grab: number }
   | { kind: "resize"; index: number }
   | { kind: "vowel"; index: number }
+
+type BassDrag =
+  | { kind: "draw"; index: number }
+  | { kind: "move"; index: number; grab: number }
+  | { kind: "resize"; index: number }
+
+const kickLane = (s: Song): KickLane => s.kick ?? { steps: [], level: DEFAULT_KICK_LEVEL }
+const bassLane = (s: Song): BassLane => s.bass ?? { notes: [], level: DEFAULT_BASS_LEVEL }
 
 /** a colour per vowel, u to i, so a line's vowels read at a glance */
 const VOWEL_COLOURS = ["#5b8def", "#38c2b0", "#7fcf4e", "#efb23a", "#ec6a7c"]
@@ -51,11 +72,69 @@ const readout =
   "h-6 rounded-md border border-[#0c0c0c] bg-[#121314] px-1.5 font-mono text-[#7dff9a] shadow-[inset_0_1px_2px_rgb(0_0_0/0.6)] outline-none focus-visible:outline-2 focus-visible:outline-[#f5d142]"
 const sep = "mx-1 h-5 w-px bg-[#1a1b1d] shadow-[1px_0_0_rgb(255_255_255/0.08)]"
 
+/* A lane's name and its mute toggle, in the keys' column. */
+function LaneHead({
+  name,
+  muted,
+  onMute,
+}: Readonly<{ name: string; muted: boolean; onMute: () => void }>) {
+  return (
+    <div
+      className="flex items-center justify-between border-[#141516] border-t bg-gradient-to-b from-[#3f4247] to-[#35373c] px-1"
+      style={{ height: HEAD_H }}
+    >
+      <span className="font-semibold text-[#d6d6d6] text-[10px]">{name}</span>
+      <button
+        type="button"
+        aria-pressed={muted}
+        aria-label={`Mute ${name.toLowerCase()}`}
+        data-testid={`seq-mute-${name.toLowerCase()}`}
+        title={muted ? `Unmute the ${name.toLowerCase()}` : `Mute the ${name.toLowerCase()}`}
+        className={`grid h-[14px] w-[16px] place-items-center rounded-md border border-[#141516] font-bold text-[9px] leading-none shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] transition-colors duration-150 ease-snap focus-visible:outline-2 focus-visible:outline-[#f5d142] ${muted ? "bg-[#d9a23a] text-[#1b1b1b]" : "bg-[#4a4d53] text-[#c9cbd0] hover:bg-[#565a61]"}`}
+        onClick={onMute}
+      >
+        M
+      </button>
+    </div>
+  )
+}
+
+/* A lane's level, in its header bar over the grid. */
+function LaneLevel({
+  name,
+  level,
+  onLevel,
+}: Readonly<{ name: string; level: number; onLevel: (v: number) => void }>) {
+  return (
+    <div
+      className="flex items-center gap-1.5 border-[#141516] border-t bg-gradient-to-b from-[#3f4247] to-[#35373c] px-2 text-[#a9acb2] text-[10px]"
+      style={{ height: HEAD_H }}
+    >
+      <label className="flex items-center gap-1.5">
+        Level
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.01}
+          value={level}
+          aria-label={`${name} level`}
+          data-testid={`seq-level-${name.toLowerCase()}`}
+          onChange={(e) => onLevel(Number(e.target.value))}
+          className="h-3 w-24 accent-[#7dff9a]"
+        />
+      </label>
+      <span className="w-8 font-mono text-[#7dff9a]">{Math.round(level * 100)}%</span>
+    </div>
+  )
+}
+
 /*
  * A small piano roll for the monk: two octaves on a 16th grid over 1 to 4 bars. Press an empty
  * cell to draw a note and drag to lengthen it; drag a note to move it, its right end to resize
  * it; right-click, double-click or Delete removes it. Each note's bar in the lane below sets the
- * vowel it is sung on.
+ * vowel it is sung on. Under him, a kick lane (press or drag along it to set and clear its 16ths)
+ * and a bass lane drawn like his notes, each with a mute and a level.
  */
 export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>) {
   const { song, setSong } = seq
@@ -65,6 +144,12 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
   const drag = useRef<Drag | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const preview = useRef<number | null>(null)
+  const kickRow = useRef<HTMLDivElement>(null)
+  const bassGrid = useRef<HTMLDivElement>(null)
+  const kickPaint = useRef<boolean | null>(null)
+  const bassDrag = useRef<BassDrag | null>(null)
+  const kick = kickLane(song)
+  const bass = bassLane(song)
 
   const cellAt = (e: ReactPointerEvent, el: HTMLElement | null) => {
     const r = el?.getBoundingClientRect()
@@ -180,6 +265,100 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
     if (d?.kind !== "vowel") return
     const c = cellAt(e, lane.current)
     update(d.index, { vowel: Math.min(1, Math.max(0, 1 - c.y)) })
+  }
+
+  const setKick = (patch: Partial<KickLane>) =>
+    setSong((s) => ({ ...s, kick: { ...kickLane(s), ...patch } }))
+  const setBass = (patch: Partial<BassLane>) =>
+    setSong((s) => ({ ...s, bass: { ...bassLane(s), ...patch } }))
+
+  const paintKick = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const r = kickRow.current?.getBoundingClientRect()
+    if (!r || kickPaint.current === null) return
+    const step = Math.min(
+      steps - 1,
+      Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * steps))
+    )
+    const on = kickLane(song).steps.includes(step)
+    if (on === kickPaint.current) return
+    const next = kickPaint.current ? [...kick.steps, step] : kick.steps.filter((x) => x !== step)
+    setKick({ steps: next })
+  }
+  const onKickDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    const r = kickRow.current?.getBoundingClientRect()
+    if (!r) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const step = Math.min(
+      steps - 1,
+      Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * steps))
+    )
+    kickPaint.current = !kick.steps.includes(step)
+    paintKick(e)
+  }
+
+  const bassCell = (e: ReactPointerEvent) => {
+    const r = bassGrid.current?.getBoundingClientRect()
+    if (!r) return { step: 0, note: BASS_LOW, x: 0 }
+    const x = e.clientX - r.left
+    return {
+      step: Math.min(steps - 1, Math.max(0, Math.floor((x / r.width) * steps))),
+      note: Math.min(
+        BASS_HIGH,
+        Math.max(BASS_LOW, BASS_HIGH - Math.floor((e.clientY - r.top) / BASS_ROW_H))
+      ),
+      x,
+    }
+  }
+  const bassHit = (c: { step: number; note: number }) =>
+    bass.notes.findIndex((n) => n.note === c.note && c.step >= n.step && c.step < n.step + n.length)
+  const putBass = (notes: BassNote[], keep: BassNote) => {
+    const sorted = [...notes].sort((a, b) => a.step - b.step || a.note - b.note)
+    setBass({ notes: sorted })
+    return sorted.indexOf(keep)
+  }
+  const onBassDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    const c = bassCell(e)
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const hit = bassHit(c)
+    if (hit >= 0) {
+      const n = bass.notes[hit]
+      const r = bassGrid.current?.getBoundingClientRect()
+      const endX = r ? ((n.step + n.length) / steps) * r.width : 0
+      bassDrag.current =
+        endX - c.x <= EDGE
+          ? { kind: "resize", index: hit }
+          : { kind: "move", index: hit, grab: c.step - n.step }
+      return
+    }
+    // a note on the same step as another takes its place: the bass is one voice
+    const fresh: BassNote = { step: c.step, length: 4, note: c.note }
+    const index = putBass([...bass.notes.filter((n) => n.step !== c.step), fresh], fresh)
+    bassDrag.current = { kind: "draw", index }
+  }
+  const onBassMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = bassDrag.current
+    if (!d) return
+    const c = bassCell(e)
+    const n = bass.notes[d.index]
+    if (!n) return
+    if (d.kind === "draw" || d.kind === "resize") {
+      const length = Math.max(1, c.step - n.step + 1)
+      if (length !== n.length)
+        setBass({ notes: bass.notes.map((x, i) => (i === d.index ? { ...x, length } : x)) })
+    } else {
+      const step = Math.min(steps - n.length, Math.max(0, c.step - d.grab))
+      if (step !== n.step || c.note !== n.note) {
+        const moved = { ...n, step, note: c.note }
+        const others = bass.notes.filter((x, i) => i !== d.index && x.step !== step)
+        bassDrag.current = { ...d, index: putBass([...others, moved], moved) }
+      }
+    }
+  }
+  const removeBass = (e: ReactPointerEvent | React.MouseEvent) => {
+    const hit = bassHit(bassCell(e as ReactPointerEvent))
+    if (hit >= 0) setBass({ notes: bass.notes.filter((_, i) => i !== hit) })
   }
 
   const columns = (colour: string, every: number) =>
@@ -354,6 +533,39 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
               <span className="absolute top-0.5 right-1.5">i</span>
               <span className="absolute right-1.5 bottom-0.5">u</span>
             </div>
+            <LaneHead
+              name="Kick"
+              muted={!!kick.muted}
+              onMute={() => setKick({ muted: !kick.muted })}
+            />
+            <div className="border-[#141516] border-t bg-[#2b2d31]" style={{ height: KICK_H }} />
+            <LaneHead
+              name="Bass"
+              muted={!!bass.muted}
+              onMute={() => setBass({ muted: !bass.muted })}
+            />
+            <div className="border-[#141516] border-t">
+              {Array.from({ length: BASS_ROWS }, (_, r) => {
+                const note = BASS_HIGH - r
+                const black = BLACK.has(note % 12)
+                return (
+                  <div
+                    key={note}
+                    className={`relative ${black ? "bg-[#cfd0d2]" : "bg-[#ececec]"}`}
+                    style={{ height: BASS_ROW_H }}
+                  >
+                    {black && (
+                      <span className="absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#111] to-[#2d2d2d]" />
+                    )}
+                    {(note % 12 === 0 || note === BASS_HIGH) && (
+                      <span className="absolute right-1 bottom-[-1px] text-[#333] text-[8px] leading-[8px]">
+                        {noteName(note)}
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
           </div>
 
           <div>
@@ -501,6 +713,106 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
                 />
               )}
             </div>
+
+            <LaneLevel name="Kick" level={kick.level} onLevel={(level) => setKick({ level })} />
+            <div
+              ref={kickRow}
+              role="application"
+              data-testid="seq-kick"
+              aria-label="Kick lane: press or drag along it to set and clear kicks"
+              className="relative cursor-pointer touch-none border-[#141516] border-t"
+              style={{
+                height: KICK_H,
+                backgroundColor: "#303236",
+                backgroundImage: [
+                  columns("rgb(255 255 255 / 0.3)", STEPS_PER_BAR),
+                  columns("rgb(255 255 255 / 0.12)", 4),
+                  columns("rgb(255 255 255 / 0.05)", 1),
+                ].join(", "),
+                opacity: kick.muted ? 0.5 : 1,
+              }}
+              onPointerDown={onKickDown}
+              onPointerMove={paintKick}
+              onPointerUp={() => {
+                kickPaint.current = null
+              }}
+              onPointerCancel={() => {
+                kickPaint.current = null
+              }}
+            >
+              {kick.steps.map((k) => (
+                <span
+                  key={k}
+                  data-testid="seq-kick-hit"
+                  className="pointer-events-none absolute top-[3px] bottom-[3px] rounded-[2px] border border-black/60 bg-[#e07b39] shadow-[inset_0_2px_0_rgb(255_255_255/0.4)]"
+                  style={{
+                    left: `calc(${(k / steps) * 100}% + 1px)`,
+                    width: `calc(${100 / steps}% - 2px)`,
+                  }}
+                />
+              ))}
+              {seq.step !== null && (
+                <span
+                  className="pointer-events-none absolute top-0 h-full w-px bg-[#ffd23f]/70"
+                  style={{ left: `${(seq.step / steps) * 100}%` }}
+                />
+              )}
+            </div>
+
+            <LaneLevel name="Bass" level={bass.level} onLevel={(level) => setBass({ level })} />
+            <div
+              ref={bassGrid}
+              role="application"
+              data-testid="seq-bass"
+              aria-label="Bass lane"
+              className="relative cursor-cell touch-none border-[#141516] border-t"
+              style={{
+                height: BASS_ROWS * BASS_ROW_H,
+                backgroundColor: "#34363a",
+                backgroundImage: [
+                  columns("rgb(255 255 255 / 0.3)", STEPS_PER_BAR),
+                  columns("rgb(255 255 255 / 0.11)", 4),
+                  `linear-gradient(to bottom, ${Array.from({ length: BASS_ROWS }, (_, r) => {
+                    const c = BLACK.has((BASS_HIGH - r) % 12) ? "#2b2d30" : "transparent"
+                    return `${c} ${r * BASS_ROW_H}px ${(r + 1) * BASS_ROW_H}px`
+                  }).join(", ")})`,
+                ].join(", "),
+                opacity: bass.muted ? 0.5 : 1,
+              }}
+              onPointerDown={onBassDown}
+              onPointerMove={onBassMove}
+              onPointerUp={() => {
+                bassDrag.current = null
+              }}
+              onPointerCancel={() => {
+                bassDrag.current = null
+              }}
+              onDoubleClick={removeBass}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                removeBass(e)
+              }}
+            >
+              {bass.notes.map((n) => (
+                <div
+                  key={`${n.step}-${n.note}`}
+                  data-testid="seq-bass-note"
+                  className="pointer-events-none absolute rounded-[2px] border border-black/60 bg-[#b48cf0] shadow-[inset_0_1px_0_rgb(255_255_255/0.45)]"
+                  style={{
+                    left: `${(n.step / steps) * 100}%`,
+                    width: `${(n.length / steps) * 100}%`,
+                    top: (BASS_HIGH - n.note) * BASS_ROW_H,
+                    height: BASS_ROW_H,
+                  }}
+                />
+              ))}
+              {seq.step !== null && (
+                <span
+                  className="pointer-events-none absolute top-0 h-full w-px bg-[#ffd23f]/70"
+                  style={{ left: `${(seq.step / steps) * 100}%` }}
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -508,8 +820,8 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-[#141516] border-t bg-[#323438] px-2 py-1 text-[#b4b7bd]">
         <span>
           {sel
-            ? `${noteName(sel.note)}, ${sel.length}/16 at step ${sel.step + 1}, vowel ${vowelName(sel.vowel)} (${sel.vowel.toFixed(2)})`
-            : "Press the grid to draw a note; the lane under it sets each note's vowel."}
+            ? `${noteName(sel.note)}, ${sel.length}/16 at step ${sel.step + 1}, vowel ${vowelName(sel.vowel)} (${sel.vowel.toFixed(2)})${sel.gate !== undefined ? `, sounds ${Math.round(sel.gate * 100)}%` : ""}`
+            : "Press the grid to draw a note; the lane under it sets each note's vowel. Kick and bass are below."}
         </span>
         <span data-testid="seq-status" aria-live="polite">
           {seq.status}

@@ -4,6 +4,7 @@
  * the controls send. Offline renders build their own context with the song in processorOptions.
  */
 
+import type { BackingEvent } from "./backing"
 import { DEFAULT_PARAMS, NUM_PARAMS } from "./params"
 import type { TimelineEvent } from "./processor"
 import {
@@ -88,13 +89,15 @@ export async function renderOffline(
   params: readonly number[],
   events: TimelineEvent[],
   frames: number,
-  sampleRate = 48000
+  sampleRate = 48000,
+  backing: BackingEvent[] = []
 ): Promise<AudioBuffer> {
   const ctx = new OfflineAudioContext({ numberOfChannels: 2, length: frames, sampleRate })
   await ctx.audioWorklet.addModule(WORKLET_URL)
   const node = workletNode(ctx, {
     params: params.length === NUM_PARAMS ? [...params] : [...DEFAULT_PARAMS],
     events,
+    backing,
   })
   node.connect(ctx.destination)
   return ctx.startRendering()

@@ -3,14 +3,17 @@
  * to public/delay-lama/monksynth-worklet.js before dev and build.
  *
  * Messages in: param, noteOn, noteOff (each at an absolute frame, or the next block when none
- * is given), events (a list to schedule), clear (drop what is scheduled), allOff, state.
+ * is given), events (a list to schedule), backing (the kick's and bass's), clear (drop what is
+ * scheduled), allOff, state.
  * Messages out: out, the output changes of a block (note held, the vowel echo, a routed wheel's
  * pitch bend), with the vowel echo sent at most every 1/60 s.
  *
- * processorOptions.params and processorOptions.events set the state and schedule a whole song
- * at once, which an OfflineAudioContext needs: it starts rendering before any message arrives.
+ * processorOptions.params, .events and .backing set the state and schedule a whole song at
+ * once, which an OfflineAudioContext needs: it starts rendering before any message arrives.
+ * The backing (backing.ts) is added after the monk in each block, so both keep the same frames.
  */
 
+import { BackingSynth } from "./backing"
 import { P } from "./params"
 import { MonkProcessor, type OutputChange } from "./processor"
 import { WORKLET_NAME, type WorkletMessage, type WorkletOptions } from "./protocol"
@@ -25,6 +28,7 @@ declare class AudioWorkletProcessor {
 
 class MonkSynthWorklet extends AudioWorkletProcessor {
   private proc: MonkProcessor
+  private backing: BackingSynth
   private pendingVowel: number | null = null
   private lastVowelPost = -Infinity
 
@@ -33,6 +37,8 @@ class MonkSynthWorklet extends AudioWorkletProcessor {
     const opts = options?.processorOptions ?? {}
     this.proc = new MonkProcessor(sampleRate, opts.params)
     for (const ev of opts.events ?? []) this.proc.schedule(ev)
+    this.backing = new BackingSynth(sampleRate)
+    for (const ev of opts.backing ?? []) this.backing.schedule(ev)
     this.port.onmessage = (e: MessageEvent<WorkletMessage>) => this.onMessage(e.data)
   }
 
@@ -56,11 +62,16 @@ class MonkSynthWorklet extends AudioWorkletProcessor {
       case "events":
         for (const ev of m.events) this.proc.schedule(ev)
         break
+      case "backing":
+        for (const ev of m.events) this.backing.schedule(ev)
+        break
       case "clear":
         this.proc.clearScheduled()
+        this.backing.clearScheduled()
         break
       case "allOff":
         this.proc.allNotesOff()
+        this.backing.allOff()
         break
       case "state":
         this.proc.setState(m.values)
@@ -74,6 +85,7 @@ class MonkSynthWorklet extends AudioWorkletProcessor {
     if (!l) return true
     const r = out[1] ?? l
     const changes = this.proc.process(l, r, l.length, currentFrame)
+    this.backing.process(l, r, l.length, currentFrame)
 
     let send: OutputChange[] | null = null
     for (const c of changes) {

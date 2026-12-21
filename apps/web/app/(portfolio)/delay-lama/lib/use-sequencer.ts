@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { renderOffline } from "@/lib/delay-lama/audio"
 import { P } from "@/lib/delay-lama/params"
 import {
+  backingEvents,
   normalizeSong,
   parseSession,
   SONG_STORAGE_KEY,
@@ -28,8 +29,8 @@ type Pass = { start: number; song: Song }
 
 /*
  * Plays the song on the live worklet: each pass of the roll goes over as one batch of events at
- * exact frames, the next sent while the current one plays, so timing never rests on the main
- * thread. An edit is heard from the next pass on.
+ * exact frames, the monk's and the backing's alike, the next sent while the current one plays, so
+ * timing never rests on the main thread. An edit is heard from the next pass on.
  */
 export function useSequencer(lama: DelayLama, initial: Song) {
   // only lama's stable members go in the hooks' deps: the object itself is new each render
@@ -92,8 +93,11 @@ export function useSequencer(lama: DelayLama, initial: Song) {
       if (!ctx) return
       const s = songRef.current
       passes.current.push({ start, song: s })
-      const events = songEvents(s, ctx.sampleRate, Math.round(start * ctx.sampleRate))
-      audio.send({ type: "events", events })
+      const frame = Math.round(start * ctx.sampleRate)
+      audio.send({ type: "events", events: songEvents(s, ctx.sampleRate, frame) })
+      // the kick and bass at the same frames, so they keep time with the monk
+      const backing = backingEvents(s, ctx.sampleRate, frame)
+      if (backing.length > 0) audio.send({ type: "backing", events: backing })
     },
     [audio]
   )
@@ -186,7 +190,8 @@ export function useSequencer(lama: DelayLama, initial: Song) {
         owed ? withDemoSound(paramsRef.current) : paramsRef.current,
         songEvents(s, EXPORT_RATE),
         frames,
-        EXPORT_RATE
+        EXPORT_RATE,
+        backingEvents(s, EXPORT_RATE)
       )
       const channels = [buf.getChannelData(0), buf.getChannelData(1)]
       const loudest = peak(channels)
