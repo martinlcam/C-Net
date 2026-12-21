@@ -80,9 +80,10 @@ export default function DelayLamaPage() {
         <SheetRails span="lg:row-span-4" art="lamaRoll" />
         <SheetTitle id="delay-lama-roll" title="Piano roll" />
 
-        {/* min-w-0: the roll scrolls in its own box, so it must not widen the sheet on a phone */}
+        {/* min-w-0: the roll scrolls in its own box, so it must not widen the sheet on a phone.
+            The negative margin lays the box over the line under the title, so none is drawn */}
         <div
-          className={`${cell} flex min-w-0 flex-col gap-6 px-6 py-8 lg:col-start-2 lg:col-span-4 lg:row-start-2`}
+          className={`${cell} flex min-w-0 flex-col gap-6 px-6 py-8 lg:col-start-2 lg:col-span-4 lg:row-start-2 -mt-(--sh-dp)`}
         >
           <PianoRoll lama={lama} seq={seq} />
           <Note plain className="max-w-3xl">

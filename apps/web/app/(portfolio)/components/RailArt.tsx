@@ -89,17 +89,22 @@ const ARTS: Record<RailArtName, Art> = {
     right: [{ at: "-top-(--sh-reach) -left-px h-96 w-11", fill: "blue" }],
   },
   /* the Delay Lama page's own: pulse and ledger at half a rail wide, held against the window's
-     edge with a gap between them and the sheet, so none of them meets the monk's boxes */
+     edge with a gap between them and the sheet, so none of them meets the monk's boxes. The
+     blue sits a little lower than the violet across from it, so the two do not pair up */
   lama: {
-    left: [{ at: "left-0 w-1/2 top-28 h-40", fill: "violet", cut: "br" }],
-    right: [{ at: "-top-(--sh-reach) right-0 h-96 w-1/2", fill: "blue" }],
+    left: [{ at: "left-0 w-1/2 top-36 h-96", fill: "blue" }],
+    right: [{ at: "right-0 w-1/2 top-28 h-40", fill: "violet", cut: "bl" }],
   },
-  /* tall blocks the height of the roll's own row, beside it */
+  /* blocks the height of the roll's own row, beside it but out of step with it and each
+     other: the green climbs over the break into the sheet above (the 97px is the title strip
+     and its line), the violet drops past the roll into the keys */
   lamaRoll: {
-    left: [{ at: "inset-y-0 left-0 w-1/2", row: "lg:row-start-2 lg:row-end-3", fill: "violet" }],
+    left: [
+      { at: "left-0 top-1/4 h-full w-1/2", row: "lg:row-start-2 lg:row-end-3", fill: "violet" },
+    ],
     right: [
       {
-        at: "inset-y-0 right-0 w-1/2",
+        at: "right-0 top-[calc(-40%-97px)] h-full w-1/2",
         row: "lg:row-start-2 lg:row-end-3",
         fill: "green",
         cut: "bl",
