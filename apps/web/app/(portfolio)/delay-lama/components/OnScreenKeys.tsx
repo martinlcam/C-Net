@@ -1,18 +1,46 @@
 "use client"
 
-import { useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { noteName } from "@/lib/delay-lama/song"
 import type { DelayLama } from "../lib/use-delay-lama"
 
 const BLACK = new Set([1, 3, 6, 8, 10])
 
+/* A white key is drawn this many times taller than it is wide, as on a piano (about 23 by
+   105 mm a key), and never wider than MAX_WHITE: a wide screen shows more octaves, not wider
+   keys. An octave is only added while each white key keeps at least MIN_WHITE. */
+const KEY_RATIO = 4.6
+const MAX_WHITE = 46
+const MIN_WHITE = 36
+const MIN_OCTAVES = 2
+const MAX_OCTAVES = 5
+/** the highest C the keys reach: C9 */
+const TOP_NOTE = 120
+
+export function octavesFor(width: number): number {
+  const fit = Math.floor((width / MIN_WHITE - 1) / 7)
+  return Math.min(MAX_OCTAVES, Math.max(MIN_OCTAVES, fit))
+}
+
 /*
- * Two octaves of keys from the octave chosen, played with a pointer. A press slides to the key
- * under it, as the monk would glide, and lifting lets go.
+ * Keys from the octave chosen, as many octaves as the width holds, played with a pointer. A
+ * press slides to the key under it, as the monk would glide, and lifting lets go.
  */
 export function OnScreenKeys({ lama }: Readonly<{ lama: DelayLama }>) {
-  const base = (lama.octave + 1) * 12
-  const notes = Array.from({ length: 25 }, (_, i) => base + i)
+  const box = useRef<HTMLDivElement>(null)
+  const [octaves, setOctaves] = useState(MIN_OCTAVES)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const measure = () => setOctaves(octavesFor(el.clientWidth))
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  // the high octaves shift down rather than run past C9
+  const base = Math.min((lama.octave + 1) * 12, TOP_NOTE - octaves * 12)
+  const notes = Array.from({ length: octaves * 12 + 1 }, (_, i) => base + i)
   const whites = notes.filter((n) => !BLACK.has(n % 12))
   const down = useRef<number | null>(null)
 
@@ -43,7 +71,7 @@ export function OnScreenKeys({ lama }: Readonly<{ lama: DelayLama }>) {
             text="−"
           />
           <span className="min-w-20 text-center font-mono text-gc-ink-soft text-xs">
-            {noteName(base)} to {noteName(base + 24)}
+            {noteName(base)} to {noteName(base + octaves * 12)}
           </span>
           <OctaveButton
             label="Octave up"
@@ -69,31 +97,40 @@ export function OnScreenKeys({ lama }: Readonly<{ lama: DelayLama }>) {
           if (n !== null) press(n)
         }}
       >
-        <div className="relative isolate h-24 w-full sm:h-28">
-          <div className="flex h-full">
-            {whites.map((n) => (
-              <Key key={n} note={n} lama={lama} onPress={press} white />
-            ))}
+        <div ref={box} className="w-full">
+          {/* the width is capped and the height follows it, so the keys keep their shape */}
+          <div
+            className="relative isolate mx-auto"
+            style={{
+              width: `min(100%, ${whites.length * MAX_WHITE}px)`,
+              aspectRatio: `${whites.length} / ${KEY_RATIO}`,
+            }}
+          >
+            <div className="flex h-full">
+              {whites.map((n) => (
+                <Key key={n} note={n} lama={lama} onPress={press} white />
+              ))}
+            </div>
+            {notes
+              .filter((n) => BLACK.has(n % 12))
+              .map((n) => {
+                // a black key straddles the line between the white key below it and the next one
+                const i = whites.filter((w) => w < n).length
+                const step = 100 / whites.length
+                return (
+                  <div
+                    key={n}
+                    className="pointer-events-none absolute top-0 z-10 h-[60%]"
+                    style={{
+                      left: `${i * step - step * 0.3}%`,
+                      width: `${step * 0.6}%`,
+                    }}
+                  >
+                    <Key note={n} lama={lama} onPress={press} />
+                  </div>
+                )
+              })}
           </div>
-          {notes
-            .filter((n) => BLACK.has(n % 12))
-            .map((n) => {
-              // a black key straddles the line between the white key below it and the next one
-              const i = whites.filter((w) => w < n).length
-              const step = 100 / whites.length
-              return (
-                <div
-                  key={n}
-                  className="pointer-events-none absolute top-0 z-10 h-[60%]"
-                  style={{
-                    left: `${i * step - step * 0.3}%`,
-                    width: `${step * 0.6}%`,
-                  }}
-                >
-                  <Key note={n} lama={lama} onPress={press} />
-                </div>
-              )
-            })}
         </div>
       </fieldset>
     </div>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { renderOffline } from "@/lib/delay-lama/audio"
+import { P } from "@/lib/delay-lama/params"
 import {
   normalizeSong,
   parseSession,
@@ -14,7 +15,7 @@ import {
   totalSteps,
 } from "@/lib/delay-lama/song"
 import { encodeWav, peak } from "@/lib/delay-lama/wav"
-import { DEMO_SONG } from "./demo-song"
+import { DEMO_SONG, DEMO_SOUND, isDemo, withDemoSound } from "./demo-song"
 import type { DelayLama } from "./use-delay-lama"
 
 /** seconds of the delay's tail after the last note in an export */
@@ -32,7 +33,7 @@ type Pass = { start: number; song: Song }
  */
 export function useSequencer(lama: DelayLama, initial: Song) {
   // only lama's stable members go in the hooks' deps: the object itself is new each render
-  const { audio, start: startAudio, setSeqVowel, loadPreset } = lama
+  const { audio, start: startAudio, setSeqVowel, loadPreset, setParam } = lama
   const paramsRef = useRef(lama.params)
   paramsRef.current = lama.params
   const [song, setSongState] = useState<Song>(initial)
@@ -47,6 +48,23 @@ export function useSequencer(lama: DelayLama, initial: Song) {
   const passes = useRef<Pass[]>([])
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
   const raf = useRef(0)
+  /*
+   * The demo's dry sound is owed until it is first played or exported: the page opens on the
+   * demo, but audio waits for a press. A visitor who moves the delay or release first keeps theirs.
+   */
+  const demoSoundOwed = useRef(isDemo(initial))
+  const delay = lama.params[P.Delay]
+  const release = lama.params[P.Release]
+  const opened = useRef({ delay, release })
+  useEffect(() => {
+    if (delay !== opened.current.delay || release !== opened.current.release)
+      demoSoundOwed.current = false
+  }, [delay, release])
+
+  const applyDemoSound = useCallback(() => {
+    demoSoundOwed.current = false
+    for (const [id, value] of DEMO_SOUND) setParam(id, value)
+  }, [setParam])
 
   const setSong = useCallback((s: Song | ((prev: Song) => Song)) => {
     setSongState((prev) => {
@@ -85,6 +103,7 @@ export function useSequencer(lama: DelayLama, initial: Song) {
     const ctx = audio.ctx
     if (!ctx) return
     stop()
+    if (demoSoundOwed.current && isDemo(songRef.current)) applyDemoSound()
     setPlaying(true)
     schedulePass(ctx.currentTime + 0.08)
     const passSeconds = (p: Pass) => songFrames(p.song, ctx.sampleRate) / ctx.sampleRate
@@ -115,7 +134,7 @@ export function useSequencer(lama: DelayLama, initial: Song) {
       raf.current = requestAnimationFrame(tick)
     }
     raf.current = requestAnimationFrame(tick)
-  }, [audio, startAudio, setSeqVowel, schedulePass, stop])
+  }, [audio, startAudio, setSeqVowel, schedulePass, stop, applyDemoSound])
 
   useEffect(() => stop, [stop])
 
@@ -152,8 +171,9 @@ export function useSequencer(lama: DelayLama, initial: Song) {
 
   const loadDemo = useCallback(() => {
     setSong(DEMO_SONG)
+    applyDemoSound()
     setStatus("Demo loaded")
-  }, [setSong])
+  }, [setSong, applyDemoSound])
 
   const exportWav = useCallback(async () => {
     setExporting(true)
@@ -161,8 +181,9 @@ export function useSequencer(lama: DelayLama, initial: Song) {
     try {
       const s = songRef.current
       const frames = songFrames(s, EXPORT_RATE) + EXPORT_TAIL * EXPORT_RATE
+      const owed = demoSoundOwed.current && isDemo(s)
       const buf = await renderOffline(
-        paramsRef.current,
+        owed ? withDemoSound(paramsRef.current) : paramsRef.current,
         songEvents(s, EXPORT_RATE),
         frames,
         EXPORT_RATE
