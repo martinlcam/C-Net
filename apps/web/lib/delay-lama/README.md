@@ -52,3 +52,8 @@ The editor (`panel.ts`, `monk-anim.ts`, `app/(portfolio)/delay-lama/`):
 - Not in MonkSynth: the computer keyboard and on-screen keys, the settings MonkSynth only exposes
   to a host (vibrato, envelope, unison and the rest) as range inputs, presets in a menu, and the
   piano roll with its WAV export.
+- Also not in MonkSynth (`reverb.ts`, `backing.ts`, `chain.ts`): a reverb after the monk, a
+  Freeverb-style comb and allpass network with early reflections, off unless the Reverb slider or
+  a song turns it up; and the roll's kick and bass, whose bass can pump on the kick's steps. The
+  worklet runs the monk, his reverb and then the backing, so the backing stays dry, and the same
+  chain renders the export.

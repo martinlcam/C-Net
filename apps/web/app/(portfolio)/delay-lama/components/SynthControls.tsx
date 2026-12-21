@@ -115,6 +115,7 @@ export function SynthControls({ lama }: Readonly<{ lama: DelayLama }>) {
             {ids.map((id) => (
               <ParamRange key={id} id={id} lama={lama} />
             ))}
+            {g === 0 && <ReverbRange lama={lama} />}
           </fieldset>
         ))}
       </div>
@@ -138,6 +139,34 @@ function ParamRange({ id, lama }: Readonly<{ id: number; lama: DelayLama }>) {
         step={0.001}
         value={value}
         onChange={(e) => lama.setParam(id, Number(e.target.value))}
+        className="h-4 w-full cursor-pointer accent-gc-ink"
+      />
+    </label>
+  )
+}
+
+/*
+ * The reverb after the monk, which MonkSynth does not have: how much of it is heard. Off by
+ * default, so he sounds as the plugin does; a song can bring its own, decay and tone with it.
+ */
+function ReverbRange({ lama }: Readonly<{ lama: DelayLama }>) {
+  const { amount, decay } = lama.reverb
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="flex items-baseline justify-between text-gc-ink-soft text-xs">
+        Reverb
+        <span className="font-mono text-[11px] text-gc-muted">
+          {amount > 0 ? `${Math.round(amount * 100)}%, ${decay.toFixed(1)} s` : "off"}
+        </span>
+      </span>
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.01}
+        value={amount}
+        data-testid="lama-reverb"
+        onChange={(e) => lama.setReverb({ amount: Number(e.target.value) })}
         className="h-4 w-full cursor-pointer accent-gc-ink"
       />
     </label>

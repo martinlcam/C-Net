@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { renderOffline } from "@/lib/delay-lama/audio"
 import { P } from "@/lib/delay-lama/params"
+import { REVERB_OFF } from "@/lib/delay-lama/reverb"
 import {
+  backingEvents,
   normalizeSong,
   parseSession,
   SONG_STORAGE_KEY,
@@ -18,7 +20,7 @@ import { encodeWav, peak } from "@/lib/delay-lama/wav"
 import { DEMO_SONG, DEMO_SOUND, isDemo, withDemoSound } from "./demo-song"
 import type { DelayLama } from "./use-delay-lama"
 
-/** seconds of the delay's tail after the last note in an export */
+/** seconds of the delay's and reverb's tail after the last note in an export */
 const EXPORT_TAIL = 4
 const EXPORT_RATE = 48000
 /** how far ahead a loop's next pass is handed to the worklet */
@@ -28,14 +30,16 @@ type Pass = { start: number; song: Song }
 
 /*
  * Plays the song on the live worklet: each pass of the roll goes over as one batch of events at
- * exact frames, the next sent while the current one plays, so timing never rests on the main
- * thread. An edit is heard from the next pass on.
+ * exact frames, the monk's and the backing's alike, the next sent while the current one plays, so
+ * timing never rests on the main thread. An edit is heard from the next pass on.
  */
 export function useSequencer(lama: DelayLama, initial: Song) {
   // only lama's stable members go in the hooks' deps: the object itself is new each render
-  const { audio, start: startAudio, setSeqVowel, loadPreset, setParam } = lama
+  const { audio, start: startAudio, setSeqVowel, loadPreset, setParam, setReverb } = lama
   const paramsRef = useRef(lama.params)
   paramsRef.current = lama.params
+  const reverbRef = useRef(lama.reverb)
+  reverbRef.current = lama.reverb
   const [song, setSongState] = useState<Song>(initial)
   const songRef = useRef(song)
   const [playing, setPlaying] = useState(false)
@@ -49,22 +53,26 @@ export function useSequencer(lama: DelayLama, initial: Song) {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
   const raf = useRef(0)
   /*
-   * The demo's dry sound is owed until it is first played or exported: the page opens on the
-   * demo, but audio waits for a press. A visitor who moves the delay or release first keeps theirs.
+   * The demo's sound (no delay, a short release and its reverb) is owed until it is first played
+   * or exported: the page opens on the demo, but audio waits for a press. A visitor who moves the
+   * delay, release or reverb first keeps theirs.
    */
   const demoSoundOwed = useRef(isDemo(initial))
   const delay = lama.params[P.Delay]
   const release = lama.params[P.Release]
-  const opened = useRef({ delay, release })
+  const reverbAmount = lama.reverb.amount
+  const opened = useRef({ delay, release, reverbAmount })
   useEffect(() => {
-    if (delay !== opened.current.delay || release !== opened.current.release)
+    const o = opened.current
+    if (delay !== o.delay || release !== o.release || reverbAmount !== o.reverbAmount)
       demoSoundOwed.current = false
-  }, [delay, release])
+  }, [delay, release, reverbAmount])
 
   const applyDemoSound = useCallback(() => {
     demoSoundOwed.current = false
     for (const [id, value] of DEMO_SOUND) setParam(id, value)
-  }, [setParam])
+    if (DEMO_SONG.reverb) setReverb(DEMO_SONG.reverb)
+  }, [setParam, setReverb])
 
   const setSong = useCallback((s: Song | ((prev: Song) => Song)) => {
     setSongState((prev) => {
@@ -92,8 +100,11 @@ export function useSequencer(lama: DelayLama, initial: Song) {
       if (!ctx) return
       const s = songRef.current
       passes.current.push({ start, song: s })
-      const events = songEvents(s, ctx.sampleRate, Math.round(start * ctx.sampleRate))
-      audio.send({ type: "events", events })
+      const frame = Math.round(start * ctx.sampleRate)
+      audio.send({ type: "events", events: songEvents(s, ctx.sampleRate, frame) })
+      // the kick and bass at the same frames, so they keep time with the monk
+      const backing = backingEvents(s, ctx.sampleRate, frame)
+      if (backing.length > 0) audio.send({ type: "backing", events: backing })
     },
     [audio]
   )
@@ -140,7 +151,10 @@ export function useSequencer(lama: DelayLama, initial: Song) {
 
   const save = useCallback(() => {
     try {
-      localStorage.setItem(SONG_STORAGE_KEY, serializeSession(songRef.current, paramsRef.current))
+      // the reverb goes with the song, as the delay and release go with the parameters
+      const reverb = reverbRef.current
+      const s = { ...songRef.current, reverb: reverb.amount > 0 ? reverb : undefined }
+      localStorage.setItem(SONG_STORAGE_KEY, serializeSession(s, paramsRef.current))
       setStatus("Saved in this browser")
     } catch {
       setStatus("This browser would not save it")
@@ -155,8 +169,10 @@ export function useSequencer(lama: DelayLama, initial: Song) {
     }
     setSong(session.song)
     if (session.params.length > 0) loadPreset({ name: "Saved", values: session.params })
+    // a session saved without a reverb was saved dry, as every one was before it had one
+    setReverb(session.song.reverb ?? REVERB_OFF)
     setStatus("Loaded")
-  }, [loadPreset, setSong])
+  }, [loadPreset, setSong, setReverb])
 
   // a visitor who saved a song comes back to it; anyone else starts on the demo. Only the notes
   // come back here: the saved sound waits for Load, which starts audio, and audio needs a press
@@ -186,7 +202,9 @@ export function useSequencer(lama: DelayLama, initial: Song) {
         owed ? withDemoSound(paramsRef.current) : paramsRef.current,
         songEvents(s, EXPORT_RATE),
         frames,
-        EXPORT_RATE
+        EXPORT_RATE,
+        backingEvents(s, EXPORT_RATE),
+        owed ? DEMO_SONG.reverb : reverbRef.current
       )
       const channels = [buf.getChannelData(0), buf.getChannelData(1)]
       const loudest = peak(channels)
