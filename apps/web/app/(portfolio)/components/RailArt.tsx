@@ -17,7 +17,16 @@ type Piece = {
   mark?: boolean
 }
 
-export type RailArtName = "pillar" | "notch" | "ledger" | "signal" | "index" | "draft" | "pulse"
+export type RailArtName =
+  | "pillar"
+  | "notch"
+  | "ledger"
+  | "signal"
+  | "index"
+  | "draft"
+  | "pulse"
+  | "lama"
+  | "lamaRoll"
 
 const fills: Record<Accent, string> = {
   green: "bg-gc-green",
@@ -65,6 +74,16 @@ const ARTS: Record<RailArtName, { left: Piece[]; right: Piece[] }> = {
   pulse: {
     left: [{ at: "left-0 -right-px top-28 h-40", fill: "violet", cut: "br" }],
     right: [{ at: "-top-(--sh-reach) -left-px h-96 w-11", fill: "blue" }],
+  },
+  /* the Delay Lama page's own: pulse and ledger at half a rail wide, held against the window's
+     edge with a gap between them and the sheet, so none of them meets the monk's boxes */
+  lama: {
+    left: [{ at: "left-0 w-1/2 top-28 h-40", fill: "violet", cut: "br" }],
+    right: [{ at: "-top-(--sh-reach) right-0 h-96 w-1/2", fill: "blue" }],
+  },
+  lamaRoll: {
+    left: [{ at: "top-24 left-0 h-11 w-1/2", fill: "violet" }],
+    right: [{ at: "right-0 w-1/2 top-24 h-16", fill: "green", cut: "bl" }],
   },
 }
 

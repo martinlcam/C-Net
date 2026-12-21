@@ -157,6 +157,12 @@
   height: var(--gc-strip-h);
   background: var(--color-gc-ink);
   clip-path: polygon(var(--gc-strip-h) 0, 100% 0, 100% 100%, 0 100%);
+  /* the tabs' padding is measured against the strip, so all of them fit in it */
+  container-type: inline-size;
+  /* the most a tab is padded each side, and what the words of every tab take together with the
+     strip's own left padding: what is left of the strip is shared out between the tabs */
+  --gc-tab-pad: 34px;
+  --gc-tab-words: 560px;
 }
 
 /* Radix wraps the list in a box of its own */
@@ -199,7 +205,7 @@
 .tabLink {
   display: flex;
   align-items: center;
-  padding: 0 34px;
+  padding: 0 clamp(8px, calc((100cqw - var(--gc-tab-words)) / 16), var(--gc-tab-pad));
   color: var(--color-gc-paper);
   font-size: 17px;
   text-decoration: none;
@@ -540,8 +546,12 @@
     --gc-band-left: 400px;
   }
 
+  .nav {
+    --gc-tab-pad: 22px;
+    --gc-tab-words: 500px;
+  }
+
   .tabLink {
-    padding: 0 22px;
     font-size: 15px;
   }
 }

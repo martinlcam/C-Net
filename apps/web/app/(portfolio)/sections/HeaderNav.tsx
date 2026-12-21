@@ -8,6 +8,7 @@ import {
   Brain,
   Gamepad2,
   House,
+  KeyboardMusic,
   LayoutGrid,
   type LucideIcon,
   Mail,
@@ -156,6 +157,25 @@ const navItems: NavItem[] = [
         note: "Putting my brain on the internet",
         href: "/bd/writeup",
         icon: BookOpen,
+      },
+    ],
+  },
+  {
+    title: "Delay Lama",
+    href: "/delay-lama",
+    kicker: "A singing monk",
+    links: [
+      {
+        label: "Play the monk",
+        note: "Sing from the pad, the keys or MIDI",
+        href: "/delay-lama",
+        icon: Music,
+      },
+      {
+        label: "Piano roll",
+        note: "Write him a tune, a vowel per note",
+        href: "/delay-lama#delay-lama-roll",
+        icon: KeyboardMusic,
       },
     ],
   },
