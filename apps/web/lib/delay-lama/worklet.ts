@@ -4,8 +4,9 @@
  *
  * Messages in: param, noteOn, noteOff (each at an absolute frame, or the next block when none
  * is given), events (a list to schedule), backing (the kick's and bass's), reverb (its settings,
- * from the next block), clear (drop what is scheduled), allOff, state.
- * Messages out: out, the output changes of a block (note held, the vowel echo, a routed wheel's
+ * from the next block), clear (drop what is scheduled), allOff, state, hello (answered with this
+ * bundle's PROTOCOL_VERSION, so the page can tell a stale cached worklet).
+ * Messages out: hello, out, the output changes of a block (note held, the vowel echo, a routed wheel's
  * pitch bend), with the vowel echo sent at most every 1/60 s.
  *
  * processorOptions.params, .events, .backing and .reverb set the state and schedule a whole song
@@ -17,7 +18,13 @@
 import { LamaChain } from "./chain"
 import { P } from "./params"
 import type { OutputChange } from "./processor"
-import { WORKLET_NAME, type WorkletMessage, type WorkletOptions } from "./protocol"
+import {
+  PROTOCOL_VERSION,
+  WORKLET_NAME,
+  type WorkletMessage,
+  type WorkletOptions,
+  type WorkletReply,
+} from "./protocol"
 
 declare const sampleRate: number
 declare const currentFrame: number
@@ -74,6 +81,9 @@ class MonkSynthWorklet extends AudioWorkletProcessor {
         break
       case "state":
         this.chain.monk.setState(m.values)
+        break
+      case "hello":
+        this.port.postMessage({ type: "hello", version: PROTOCOL_VERSION } satisfies WorkletReply)
         break
     }
   }

@@ -3,6 +3,7 @@
 import { cell, Reveal, Sheet, SheetRails, SheetTitle } from "../components/Sheet"
 import { FooterSection } from "../sections/FooterSection"
 import { HeaderSection } from "../sections/HeaderSection"
+import { EngineNotice } from "./components/EngineNotice"
 import { LamaPanel } from "./components/LamaPanel"
 import { Note } from "./components/Note"
 import { OnScreenKeys } from "./components/OnScreenKeys"
@@ -71,7 +72,10 @@ export default function DelayLamaPage() {
           </div>
         </div>
 
-        <div className={`${cell} min-w-0 px-6 py-8 lg:col-start-4 lg:col-span-2 lg:row-start-2`}>
+        <div
+          className={`${cell} flex min-w-0 flex-col gap-6 px-6 py-8 lg:col-start-4 lg:col-span-2 lg:row-start-2`}
+        >
+          <EngineNotice lama={lama} />
           <SynthControls lama={lama} />
         </div>
       </Sheet>
@@ -85,6 +89,7 @@ export default function DelayLamaPage() {
         <div
           className={`${cell} flex min-w-0 flex-col gap-6 px-6 py-8 lg:col-start-2 lg:col-span-4 lg:row-start-2 -mt-(--sh-dp)`}
         >
+          <EngineNotice lama={lama} />
           <PianoRoll lama={lama} seq={seq} />
           <Note plain className="max-w-3xl">
             The demo is why many people know him. Word of the plugin spread to video-game music and

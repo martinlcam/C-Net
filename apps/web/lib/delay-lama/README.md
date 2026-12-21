@@ -30,6 +30,9 @@ The plugin layer (`processor.ts`, `worklet.ts`):
   itself.
 - The vowel the face and fader follow while the pad drives it is posted to the page at most every
   1/60 s, not every block.
+- The page loads the bundled worklet at its content hash (`?v=`, from `next.config.js`) and says
+  hello with `PROTOCOL_VERSION` on start; a worklet that does not answer with the same version
+  is an older cached copy, and the page asks for a reload.
 - MIDI CC7 goes to Level, as the controller maps it; Web MIDI messages are turned into the
   events a host would send (`midiToEvent`).
 

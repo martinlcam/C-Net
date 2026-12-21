@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { DelayLamaAudio } from "@/lib/delay-lama/audio"
+import { DelayLamaAudio, type EngineState } from "@/lib/delay-lama/audio"
 import {
   MONK_IDLE_START,
   MONK_TICK_MS,
@@ -61,6 +61,8 @@ export function useDelayLama() {
   const [noteActive, setNoteActive] = useState(false)
   const [idle, setIdle] = useState<MonkIdle>(MONK_IDLE_START)
   const [audioOn, setAudioOn] = useState(false)
+  /** "stale" when the worklet the browser loaded is not the one this page was built with */
+  const [engine, setEngine] = useState<EngineState>("unknown")
   const [midi, setMidi] = useState<MidiState>("off")
   const [midiInputs, setMidiInputs] = useState<string[]>([])
   const [octave, setOctave] = useState(4)
@@ -74,6 +76,8 @@ export function useDelayLama() {
     await audio.start(paramsRef.current, reverbRef.current)
     setAudioOn(audio.running)
   }, [audio])
+
+  useEffect(() => audio.onEngine(setEngine), [audio])
 
   useEffect(() => {
     const off = audio.onReply((r) => {
@@ -263,6 +267,7 @@ export function useDelayLama() {
   return {
     audio,
     audioOn,
+    engine,
     start,
     params,
     setParam,
