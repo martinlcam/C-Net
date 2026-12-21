@@ -17,11 +17,12 @@ import {
 import { isDemo } from "../lib/demo-song"
 import type { DelayLama } from "../lib/use-delay-lama"
 import type { useSequencer } from "../lib/use-sequencer"
-import { buttonDark, buttonLine, field, label } from "./SynthControls"
 
 type Seq = ReturnType<typeof useSequencer>
 
 const ROW_H = 16
+const RULER_H = 18
+const KEYS_W = 52
 const ROWS = HIGH_NOTE - LOW_NOTE + 1
 const LANE_H = 72
 const BLACK = new Set([1, 3, 6, 8, 10])
@@ -33,6 +34,22 @@ type Drag =
   | { kind: "move"; index: number; grab: number }
   | { kind: "resize"; index: number }
   | { kind: "vowel"; index: number }
+
+/** a colour per vowel, u to i, so a line's vowels read at a glance */
+const VOWEL_COLOURS = ["#5b8def", "#38c2b0", "#7fcf4e", "#efb23a", "#ec6a7c"]
+const vowelColour = (v: number) => VOWEL_COLOURS[Math.round(Math.min(1, Math.max(0, v)) * 4)]
+
+/*
+ * The roll is its own window in a desktop DAW's manner rather than the site's: dark grey, a
+ * system UI font, small bevelled toolbar buttons. These are its colours and controls.
+ */
+const SYSTEM_FONT = 'system-ui, -apple-system, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif'
+const tool =
+  "inline-flex h-6 items-center gap-1 rounded-md border border-[#141516] bg-gradient-to-b from-[#4a4d53] to-[#393b40] px-2 text-[#e4e4e4] shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] transition-colors duration-150 ease-snap hover:from-[#565a61] hover:to-[#43464b] active:from-[#2e3034] active:to-[#36383c] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#f5d142] focus-visible:outline-offset-1"
+const toolOn = "from-[#2f5f3a] to-[#244a2d] text-[#9dff9d] hover:from-[#356b41] hover:to-[#2a5434]"
+const readout =
+  "h-6 rounded-md border border-[#0c0c0c] bg-[#121314] px-1.5 font-mono text-[#7dff9a] shadow-[inset_0_1px_2px_rgb(0_0_0/0.6)] outline-none focus-visible:outline-2 focus-visible:outline-[#f5d142]"
+const sep = "mx-1 h-5 w-px bg-[#1a1b1d] shadow-[1px_0_0_rgb(255_255_255/0.08)]"
 
 /*
  * A small piano roll for the monk: two octaves on a 16th grid over 1 to 4 bars. Press an empty
@@ -165,32 +182,62 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
     update(d.index, { vowel: Math.min(1, Math.max(0, 1 - c.y)) })
   }
 
-  const columns = (alpha: string, every: number) =>
-    `repeating-linear-gradient(to right, ${alpha} 0 1px, transparent 1px calc(100% / ${steps / every}))`
+  const columns = (colour: string, every: number) =>
+    `repeating-linear-gradient(to right, ${colour} 0 1px, transparent 1px calc(100% / ${steps / every}))`
 
   const sel = selected !== null ? song.notes[selected] : undefined
+  const bars = Array.from({ length: song.bars }, (_, b) => b)
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
+    <section
+      aria-label="Piano roll window"
+      className="flex flex-col overflow-hidden rounded-lg border border-[#141516] bg-[#2b2d31] text-[#d6d6d6] text-[11px] shadow-[0_8px_24px_rgb(0_0_0/0.25)]"
+      style={{ fontFamily: SYSTEM_FONT }}
+    >
+      <div className="flex min-h-[24px] flex-wrap items-center justify-between gap-x-3 border-[#141516] border-b bg-gradient-to-b from-[#45484e] to-[#34363b] px-2 py-1">
+        <span className="flex items-center gap-1.5 font-semibold text-[#ececec]">
+          <span aria-hidden="true" className="grid h-3 w-3 grid-cols-2 gap-px">
+            <span className="bg-[#7fcf4e]" />
+            <span className="bg-[#efb23a]" />
+            <span className="bg-[#5b8def]" />
+            <span className="bg-[#ec6a7c]" />
+          </span>
+          Piano Roll: Monk
+        </span>
+        {isDemo(song) && (
+          <span data-testid="seq-demo-caption" className="text-[#a9acb2]">
+            Demo pattern, after Freaks (2014)
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1 border-[#141516] border-b bg-[#323438] px-2 py-1.5">
         <button
           type="button"
           data-testid="seq-play"
-          className={buttonDark}
+          aria-pressed={seq.playing}
+          className={`${tool} ${seq.playing ? toolOn : ""}`}
           onClick={() => (seq.playing ? seq.stop() : void seq.play())}
         >
-          {seq.playing ? "Stop" : "Play"}
+          <span aria-hidden="true">&#9654;</span>
+          Play
+        </button>
+        <button type="button" className={tool} disabled={!seq.playing} onClick={seq.stop}>
+          <span aria-hidden="true" className="inline-block h-2 w-2 bg-current" />
+          Stop
         </button>
         <button
           type="button"
           aria-pressed={seq.loop}
-          className={`${buttonLine} ${seq.loop ? "border-gc-ink bg-gc-surface" : ""}`}
+          className={`${tool} ${seq.loop ? toolOn : ""}`}
           onClick={() => seq.setLoop(!seq.loop)}
         >
-          Loop {seq.loop ? "on" : "off"}
+          <span aria-hidden="true">&#8635;</span>
+          Loop
         </button>
-        <label className="flex flex-col gap-1.5">
-          <span className={label}>Tempo</span>
+        <span className={sep} aria-hidden="true" />
+        <label className="flex items-center gap-1">
+          <span className="text-[#a9acb2]">BPM</span>
           <input
             type="number"
             min={MIN_BPM}
@@ -200,16 +247,16 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
               const bpm = Number(e.target.value)
               if (bpm >= MIN_BPM && bpm <= MAX_BPM) setSong({ ...song, bpm })
             }}
-            className={`${field} w-20 font-mono`}
+            className={`${readout} w-14`}
             aria-label="Tempo in beats per minute"
           />
         </label>
-        <label className="flex flex-col gap-1.5">
-          <span className={label}>Bars</span>
+        <label className="flex items-center gap-1">
+          <span className="text-[#a9acb2]">Bars</span>
           <select
             value={song.bars}
             onChange={(e) => setSong({ ...song, bars: Number(e.target.value) })}
-            className={field}
+            className={`${readout} pr-0.5`}
           >
             {Array.from({ length: MAX_BARS - MIN_BARS + 1 }, (_, i) => i + MIN_BARS).map((b) => (
               <option key={b} value={b}>
@@ -218,54 +265,47 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
             ))}
           </select>
         </label>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <button type="button" data-testid="seq-save" className={buttonLine} onClick={seq.save}>
-            Save
-          </button>
-          <button type="button" data-testid="seq-load" className={buttonLine} onClick={seq.load}>
-            Load
-          </button>
-          <button
-            type="button"
-            data-testid="seq-demo"
-            className={buttonLine}
-            onClick={() => {
-              seq.loadDemo()
-              setSelected(null)
-            }}
-          >
-            Load demo
-          </button>
-          <button
-            type="button"
-            className={buttonLine}
-            onClick={() => {
-              setSong({ ...song, notes: [] })
-              setSelected(null)
-            }}
-          >
-            Clear
-          </button>
-          <button
-            type="button"
-            data-testid="seq-export"
-            className={buttonDark}
-            disabled={seq.exporting}
-            onClick={() => void seq.exportWav()}
-          >
-            Export WAV
-          </button>
-        </div>
+        <span className={sep} aria-hidden="true" />
+        <button type="button" data-testid="seq-save" className={tool} onClick={seq.save}>
+          Save
+        </button>
+        <button type="button" data-testid="seq-load" className={tool} onClick={seq.load}>
+          Load
+        </button>
+        <button
+          type="button"
+          data-testid="seq-demo"
+          className={tool}
+          onClick={() => {
+            seq.loadDemo()
+            setSelected(null)
+          }}
+        >
+          Load demo
+        </button>
+        <button
+          type="button"
+          className={tool}
+          onClick={() => {
+            setSong({ ...song, notes: [] })
+            setSelected(null)
+          }}
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          data-testid="seq-export"
+          className={tool}
+          disabled={seq.exporting}
+          onClick={() => void seq.exportWav()}
+        >
+          Export WAV
+        </button>
       </div>
 
-      {isDemo(song) && (
-        <p data-testid="seq-demo-caption" className="-mb-2 text-gc-muted text-xs">
-          Demo pattern, after Freaks (2014)
-        </p>
-      )}
-
       <div
-        className="overflow-x-auto rounded-lg border border-gc-surface-hover bg-gc-paper"
+        className="overflow-x-auto bg-[#1e1f22]"
         // keys pressed here edit the roll and must not also sing
         onKeyDownCapture={(e) => {
           if ((e.key === "Delete" || e.key === "Backspace") && selected !== null) {
@@ -275,29 +315,77 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
           }
         }}
       >
-        <div className="grid min-w-[640px] grid-cols-[44px_1fr]">
-          <div aria-hidden="true">
+        <div className="grid min-w-[640px]" style={{ gridTemplateColumns: `${KEYS_W}px 1fr` }}>
+          <div
+            aria-hidden="true"
+            className="sticky left-0 z-10 border-[#141516] border-r bg-[#2b2d31]"
+          >
+            <div className="border-[#141516] border-b bg-[#383a3f]" style={{ height: RULER_H }} />
             {Array.from({ length: ROWS }, (_, r) => {
               const note = HIGH_NOTE - r
+              const black = BLACK.has(note % 12)
+              // a line under each white key, the way a keyboard's keys meet
+              const meets = !black && !BLACK.has((note - 1) % 12)
               return (
                 <div
                   key={note}
-                  className={`flex items-center justify-end border-gc-surface-hover border-r pr-1.5 font-mono text-[9px] ${BLACK.has(note % 12) ? "bg-gc-surface text-gc-muted" : "text-gc-ink-soft"}`}
+                  className={`relative bg-[#ececec] ${meets ? "border-[#8d8f93] border-b" : ""}`}
                   style={{ height: ROW_H }}
                 >
-                  {note % 12 === 0 || note === HIGH_NOTE ? noteName(note) : ""}
+                  {black && (
+                    <span className="absolute top-1/2 right-0 left-[60%] h-px bg-[#8d8f93]" />
+                  )}
+                  {black && (
+                    <span className="absolute inset-y-0 left-0 w-[60%] rounded-r-[2px] bg-gradient-to-r from-[#111] to-[#2d2d2d] shadow-[1px_0_0_rgb(0_0_0/0.4)]" />
+                  )}
+                  {(note % 12 === 0 || note === HIGH_NOTE) && (
+                    <span className="absolute right-1 bottom-0 text-[#333] text-[9px] leading-[14px]">
+                      {noteName(note)}
+                    </span>
+                  )}
                 </div>
               )
             })}
             <div
-              className="flex items-center justify-end border-gc-surface-hover border-t border-r pr-1.5 font-mono text-[9px] text-gc-muted"
+              className="relative border-[#141516] border-t bg-[#2b2d31] text-[#a9acb2] text-[9px]"
               style={{ height: LANE_H }}
             >
-              vowel
+              <span className="absolute top-1 left-1.5">Vowel</span>
+              <span className="absolute top-0.5 right-1.5">i</span>
+              <span className="absolute right-1.5 bottom-0.5">u</span>
             </div>
           </div>
 
           <div>
+            <div
+              className="relative border-[#141516] border-b bg-gradient-to-b from-[#3e4045] to-[#34363a] text-[#c9cbd0]"
+              style={{
+                height: RULER_H,
+                backgroundImage: columns("rgb(255 255 255 / 0.35)", STEPS_PER_BAR),
+              }}
+              aria-hidden="true"
+            >
+              <span
+                className="absolute inset-x-0 bottom-0 h-1"
+                style={{ backgroundImage: columns("rgb(255 255 255 / 0.25)", 4) }}
+              />
+              {bars.map((b) => (
+                <span
+                  key={b}
+                  className="absolute top-0 pl-1 text-[10px] leading-[16px]"
+                  style={{ left: `${((b * STEPS_PER_BAR) / steps) * 100}%` }}
+                >
+                  {b + 1}
+                </span>
+              ))}
+              {seq.step !== null && (
+                <span
+                  className="absolute bottom-0 h-0 w-0 -translate-x-1/2 border-x-[5px] border-x-transparent border-t-[6px] border-t-[#ffd23f]"
+                  style={{ left: `${(seq.step / steps) * 100}%` }}
+                />
+              )}
+            </div>
+
             <div
               ref={grid}
               role="application"
@@ -305,17 +393,17 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
               // biome-ignore lint/a11y/noNoninteractiveTabindex: focus lets Delete remove a note
               tabIndex={0}
               data-testid="seq-grid"
-              className="relative cursor-cell touch-none outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-gc-blue)]"
+              className="relative cursor-cell touch-none outline-none focus-visible:shadow-[inset_0_0_0_2px_#f5d142]"
               style={{
                 height: ROWS * ROW_H,
+                backgroundColor: "#3a3c41",
                 backgroundImage: [
-                  columns("rgb(22 22 22 / 0.45)", STEPS_PER_BAR),
-                  columns("rgb(22 22 22 / 0.18)", 4),
-                  columns("rgb(22 22 22 / 0.06)", 1),
+                  columns("rgb(255 255 255 / 0.34)", STEPS_PER_BAR),
+                  columns("rgb(255 255 255 / 0.13)", 4),
+                  columns("rgb(255 255 255 / 0.045)", 1),
+                  `repeating-linear-gradient(to bottom, transparent 0 ${ROW_H - 1}px, rgb(0 0 0 / 0.28) ${ROW_H - 1}px ${ROW_H}px)`,
                   `linear-gradient(to bottom, ${Array.from({ length: ROWS }, (_, r) => {
-                    const c = BLACK.has((HIGH_NOTE - r) % 12)
-                      ? "var(--color-gc-surface)"
-                      : "transparent"
+                    const c = BLACK.has((HIGH_NOTE - r) % 12) ? "#2e3034" : "transparent"
                     return `${c} ${r * ROW_H}px ${(r + 1) * ROW_H}px`
                   }).join(", ")})`,
                 ].join(", "),
@@ -344,15 +432,17 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
                 <div
                   key={`${n.step}-${n.note}`}
                   data-testid="seq-note"
-                  className={`pointer-events-none absolute rounded-sm border ${i === selected ? "border-gc-ink bg-gc-blue" : "border-gc-ink/60 bg-gc-violet"}`}
+                  className={`pointer-events-none absolute overflow-hidden rounded-[2px] border shadow-[inset_0_2px_0_rgb(255_255_255/0.45),inset_0_-1px_0_rgb(0_0_0/0.25)] ${i === selected ? "border-white" : "border-black/60"}`}
                   style={{
                     left: `${(n.step / steps) * 100}%`,
                     width: `${(n.length / steps) * 100}%`,
-                    top: (HIGH_NOTE - n.note) * ROW_H + 1,
-                    height: ROW_H - 2,
+                    top: (HIGH_NOTE - n.note) * ROW_H,
+                    height: ROW_H - 1,
+                    backgroundColor: vowelColour(n.vowel),
+                    filter: i === selected ? "brightness(1.2)" : undefined,
                   }}
                 >
-                  <span className="absolute top-0 left-1 font-mono text-[9px] text-gc-ink leading-[13px]">
+                  <span className="absolute top-0 left-0.5 font-semibold text-[#111] text-[9px] leading-[14px]">
                     {vowelName(n.vowel)}
                   </span>
                 </div>
@@ -360,21 +450,23 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
               {seq.step !== null && (
                 <span
                   data-testid="seq-playhead"
-                  className="pointer-events-none absolute top-0 h-full bg-gc-ink/10"
-                  style={{ left: `${(seq.step / steps) * 100}%`, width: `${100 / steps}%` }}
+                  className="pointer-events-none absolute top-0 h-full w-[2px] -translate-x-1/2 bg-[#ffd23f] shadow-[0_0_6px_rgb(255_210_63/0.7)]"
+                  style={{ left: `${(seq.step / steps) * 100}%` }}
                 />
               )}
             </div>
 
             <div
               ref={lane}
-              title="Drag a note's bar up or down to change its vowel"
-              className="relative touch-none border-gc-surface-hover border-t"
+              title="Drag a note's stem up or down to change its vowel"
+              className="relative touch-none border-[#141516] border-t"
               style={{
                 height: LANE_H,
+                backgroundColor: "#26282b",
                 backgroundImage: [
-                  columns("rgb(22 22 22 / 0.45)", STEPS_PER_BAR),
-                  columns("rgb(22 22 22 / 0.12)", 4),
+                  columns("rgb(255 255 255 / 0.26)", STEPS_PER_BAR),
+                  columns("rgb(255 255 255 / 0.07)", 4),
+                  `repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 25%)`,
                 ].join(", "),
               }}
               onPointerDown={onLaneDown}
@@ -385,20 +477,35 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
               {song.notes.map((n, i) => (
                 <span
                   key={`${n.step}-${n.note}`}
-                  className={`pointer-events-none absolute bottom-0 rounded-t-sm ${i === selected ? "bg-gc-blue" : "bg-gc-violet"}`}
+                  className="pointer-events-none absolute bottom-0 flex justify-center"
                   style={{
-                    left: `calc(${(n.step / steps) * 100}% + 1px)`,
-                    width: `max(3px, calc(${(1 / steps) * 100}% - 2px))`,
-                    height: `${Math.max(2, n.vowel * 100)}%`,
+                    left: `${(n.step / steps) * 100}%`,
+                    width: `max(6px, ${(1 / steps) * 100}%)`,
+                    height: `${Math.max(4, n.vowel * 100)}%`,
                   }}
-                />
+                >
+                  <span
+                    className="h-full w-[2px]"
+                    style={{ backgroundColor: vowelColour(n.vowel) }}
+                  />
+                  <span
+                    className={`absolute -top-[3px] h-[6px] w-[6px] rounded-full border ${i === selected ? "border-white" : "border-black/60"}`}
+                    style={{ backgroundColor: vowelColour(n.vowel) }}
+                  />
+                </span>
               ))}
+              {seq.step !== null && (
+                <span
+                  className="pointer-events-none absolute top-0 h-full w-px bg-[#ffd23f]/70"
+                  style={{ left: `${(seq.step / steps) * 100}%` }}
+                />
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-gc-muted text-xs">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-[#141516] border-t bg-[#323438] px-2 py-1 text-[#b4b7bd]">
         <span>
           {sel
             ? `${noteName(sel.note)}, ${sel.length}/16 at step ${sel.step + 1}, vowel ${vowelName(sel.vowel)} (${sel.vowel.toFixed(2)})`
@@ -408,6 +515,6 @@ export function PianoRoll({ lama, seq }: Readonly<{ lama: DelayLama; seq: Seq }>
           {seq.status}
         </span>
       </div>
-    </div>
+    </section>
   )
 }
