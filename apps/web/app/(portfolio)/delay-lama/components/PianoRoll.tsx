@@ -24,6 +24,7 @@ import {
 } from "@/lib/delay-lama/song"
 import { isDemo } from "../lib/demo-song"
 import type { DelayLama } from "../lib/use-delay-lama"
+import { useScrollSafeRange } from "../lib/use-scroll-safe-range"
 import type { useSequencer } from "../lib/use-sequencer"
 
 type Seq = ReturnType<typeof useSequencer>
@@ -117,6 +118,8 @@ function LaneLevel({
   pump?: number
   onPump?: (v: number) => void
 }>) {
+  const levelRange = useScrollSafeRange(onLevel)
+  const pumpRange = useScrollSafeRange((v) => onPump?.(v))
   return (
     <div
       className="flex items-center gap-1.5 border-[#141516] border-t bg-gradient-to-b from-[#3f4247] to-[#35373c] px-2 text-[#a9acb2] text-[10px]"
@@ -132,8 +135,8 @@ function LaneLevel({
           value={level}
           aria-label={`${name} level`}
           data-testid={`seq-level-${name.toLowerCase()}`}
-          onChange={(e) => onLevel(Number(e.target.value))}
-          className="h-3 w-16 accent-[#7dff9a] sm:w-24"
+          {...levelRange}
+          className="h-3 w-16 touch-pan-y accent-[#7dff9a] sm:w-24"
         />
       </label>
       <span className="w-8 font-mono text-[#7dff9a]">{Math.round(level * 100)}%</span>
@@ -152,8 +155,8 @@ function LaneLevel({
               value={pump ?? 0}
               aria-label={`${name} pump`}
               data-testid={`seq-pump-${name.toLowerCase()}`}
-              onChange={(e) => onPump(Number(e.target.value))}
-              className="h-3 w-16 accent-[#7dff9a] sm:w-24"
+              {...pumpRange}
+              className="h-3 w-16 touch-pan-y accent-[#7dff9a] sm:w-24"
             />
           </label>
           <span className="w-10 font-mono text-[#7dff9a]">{pumpLabel(pump ?? 0)}</span>
