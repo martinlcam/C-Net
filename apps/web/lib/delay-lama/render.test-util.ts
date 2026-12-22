@@ -61,3 +61,63 @@ export function soundingMs(samples: Float32Array, from: number, sampleRate: numb
     if (level(i) < floor) return ((i - on) / sampleRate) * 1000
   return Infinity
 }
+
+/*
+ * What a small speaker leaves of a signal: a 4th-order Butterworth high-pass at fc, as two
+ * biquads. A laptop's speakers roll off under about 200 Hz and a phone's under 350 to 400.
+ */
+export function highpass(x: ArrayLike<number>, fc: number, sampleRate: number): Float64Array {
+  return butterworth(x, fc, sampleRate, true)
+}
+
+/** The other side: what is under fc, by a 4th-order Butterworth low-pass. */
+export function lowpass(x: ArrayLike<number>, fc: number, sampleRate: number): Float64Array {
+  return butterworth(x, fc, sampleRate, false)
+}
+
+function butterworth(x: ArrayLike<number>, fc: number, sampleRate: number, high: boolean) {
+  let y = Float64Array.from(x)
+  const w = (2 * Math.PI * fc) / sampleRate
+  const c = Math.cos(w)
+  for (const q of [0.5411961, 1.306563]) {
+    const alpha = Math.sin(w) / (2 * q)
+    const b1 = (high ? -(1 + c) : 1 - c) / (1 + alpha)
+    const b0 = Math.abs(b1) / 2
+    const a1 = (-2 * c) / (1 + alpha)
+    const a2 = (1 - alpha) / (1 + alpha)
+    const out = new Float64Array(y.length)
+    let x1 = 0
+    let x2 = 0
+    let y1 = 0
+    let y2 = 0
+    for (let i = 0; i < y.length; i++) {
+      const v = b0 * (y[i] + x2) + b1 * x1 - a1 * y1 - a2 * y2
+      x2 = x1
+      x1 = y[i]
+      y2 = y1
+      y1 = v
+      out[i] = v
+    }
+    y = out
+  }
+  return y
+}
+
+/** The mean level from frame a to frame b, in dBFS. */
+export function rmsDb(x: ArrayLike<number>, a: number, b: number): number {
+  const from = Math.max(0, Math.round(a))
+  const to = Math.min(x.length, Math.round(b))
+  let s = 0
+  for (let i = from; i < to; i++) s += x[i] * x[i]
+  return 10 * Math.log10(s / (to - from) + 1e-20)
+}
+
+/** The loudest 10 ms from frame a to frame b, in dBFS: how loud a hit is at its peak. */
+export function loudestDb(x: ArrayLike<number>, a: number, b: number, sampleRate: number): number {
+  const w = Math.round(0.01 * sampleRate)
+  const hop = Math.max(1, Math.round(0.0025 * sampleRate))
+  let best = -Infinity
+  for (let i = Math.round(a); i + w <= Math.round(b); i += hop)
+    best = Math.max(best, rmsDb(x, i, i + w))
+  return best
+}

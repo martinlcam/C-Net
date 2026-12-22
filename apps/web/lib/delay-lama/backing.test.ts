@@ -8,13 +8,13 @@ import {
   PUMP_RISE,
   pumpGain,
 } from "./backing"
-import { renderExport } from "./render.test-util"
+import { highpass, loudestDb, lowpass, renderExport, rmsDb } from "./render.test-util"
 import { backingEvents, type Song, songFrames, stepSeconds } from "./song"
 
 const SR = 48000
 
-function render(events: Parameters<BackingSynth["schedule"]>[0][], frames: number) {
-  const b = new BackingSynth(SR)
+function render(events: Parameters<BackingSynth["schedule"]>[0][], frames: number, sr = SR) {
+  const b = new BackingSynth(sr)
   for (const e of events) b.schedule(e)
   const l = new Float32Array(frames)
   const r = new Float32Array(frames)
@@ -46,7 +46,7 @@ function lowEnergy(x: Float32Array, a: number, b: number) {
 }
 
 /** Zero crossings per second over a span: twice the frequency of a plain tone. */
-function crossingsHz(x: Float32Array, a: number, b: number) {
+function crossingsHz(x: ArrayLike<number>, a: number, b: number) {
   let n = 0
   for (let i = a + 1; i < b; i++) if (x[i - 1] < 0 !== x[i] < 0) n++
   return n / 2 / ((b - a) / SR)
@@ -61,26 +61,35 @@ describe("the backing synth", () => {
     expect(peak(l, 1000 + KICK_SECONDS * SR + 1, SR)).toBe(0)
   })
 
-  test("the kick drops in pitch, from about 150 Hz towards 50", () => {
-    const { l } = render([{ kind: "kick", frame: 0, level: 1 }], SR)
-    const early = crossingsHz(l, 0.001 * SR, 0.012 * SR)
+  test("the kick drops in pitch, from above 250 Hz through 150 towards 50", () => {
+    // under its beater: the sweep is the body's
+    const l = lowpass(render([{ kind: "kick", frame: 0, level: 1 }], SR).l, 600, SR)
+    // its first whole cycle, from one crossing to the next but one
+    const turns: number[] = []
+    for (let i = 1; turns.length < 3; i++) if (l[i - 1] < 0 !== l[i] < 0) turns.push(i)
+    const first = SR / (turns[2] - turns[0])
+    const early = crossingsHz(l, 0.012 * SR, 0.03 * SR)
     const late = crossingsHz(l, 0.08 * SR, 0.16 * SR)
-    expect(early).toBeGreaterThan(100)
+    expect(first).toBeGreaterThan(200)
+    expect(first).toBeLessThan(300)
+    expect(early).toBeGreaterThan(90)
+    expect(early).toBeLessThan(first)
     expect(late).toBeGreaterThan(40)
     expect(late).toBeLessThan(60)
   })
 
   test("the bass plays its note's pitch, then lets go", () => {
-    // E2, 82.4 Hz: its sine leads the crossings
-    const { l } = render(
+    // E2, 82.4 Hz: under its buzz, the sine's crossings
+    const { l: all } = render(
       [
         { kind: "bassOn", frame: 0, note: 40, level: 1 },
         { kind: "bassOff", frame: SR / 2 },
       ],
       SR
     )
+    const l = lowpass(all, 120, SR)
     expect(Math.abs(crossingsHz(l, 0.1 * SR, 0.4 * SR) - 82.4)).toBeLessThan(4)
-    expect(peak(l, SR / 2 + 0.04 * SR, SR)).toBe(0)
+    expect(peak(all, SR / 2 + 0.04 * SR, SR)).toBe(0)
   })
 
   test("clear drops what is scheduled; allOff lets the bass go", () => {
@@ -93,6 +102,118 @@ describe("the backing synth", () => {
     b.allOff()
     b.process(l.subarray(4800), l.subarray(4800), SR - 4800, 4800)
     expect(peak(l, 4800 + 0.04 * SR, SR)).toBe(0)
+  })
+})
+
+/*
+ * A laptop's speakers play next to nothing under about 200 Hz and a phone's under about 400, so
+ * a 4th-order high-pass at each stands in for them. The kick and bass used to sit almost wholly
+ * under 100 Hz and went unheard on both. WAS is what the voices before measured the same way, at
+ * level 1 and 48 kHz: the kick was a 150 to 48 Hz sine with a 1 ms click, the bass a sine with a
+ * saw under a 280 Hz low-pass.
+ */
+const WAS = {
+  kick: { over200: -25.8, over400: -34.7, under120: -22.2 },
+  bassE1: { over200: -41.1, over400: -50.7, under120: -26.3 },
+  bassE2: { over200: -38.1, over400: -47.8, under120: -25.6 },
+}
+const E1 = 28
+const E2 = 40
+
+describe.each([48000, 44100])("the backing on small speakers, at %d Hz", (sr) => {
+  const kick = render([{ kind: "kick", frame: 0, level: 1 }], sr / 2, sr).l
+  const bass = (note: number) => render([{ kind: "bassOn", frame: 0, note, level: 1 }], sr, sr).l
+  const kickOver = (fc: number) => loudestDb(highpass(kick, fc, sr), 0, 0.2 * sr, sr)
+  const bassOver = (note: number, fc: number) => rmsDb(highpass(bass(note), fc, sr), sr / 2, sr)
+
+  test("the kick's hit carries above 200 Hz and above 400 Hz, some 8 dB more than it did", () => {
+    expect(kickOver(200)).toBeGreaterThan(WAS.kick.over200 + 6)
+    expect(kickOver(400)).toBeGreaterThan(WAS.kick.over400 + 6)
+    // and not a new drum: no more than 10 dB up
+    expect(kickOver(200)).toBeLessThan(WAS.kick.over200 + 10)
+    expect(kickOver(400)).toBeLessThan(WAS.kick.over400 + 10)
+  })
+
+  test("the kick's beater rings a few ms around 2 kHz, then leaves the body alone", () => {
+    const beater = highpass(kick, 1000, sr)
+    const hit = rmsDb(beater, 0, 0.01 * sr)
+    expect(hit).toBeGreaterThan(-32)
+    expect(rmsDb(beater, 0.04 * sr, 0.06 * sr)).toBeLessThan(hit - 30)
+  })
+
+  test("the bass's notes carry above 200 Hz and above 400 Hz, where they had next to nothing", () => {
+    expect(bassOver(E1, 200)).toBeGreaterThan(WAS.bassE1.over200 + 13)
+    expect(bassOver(E1, 400)).toBeGreaterThan(WAS.bassE1.over400 + 20)
+    expect(bassOver(E2, 200)).toBeGreaterThan(WAS.bassE2.over200 + 13)
+    expect(bassOver(E2, 400)).toBeGreaterThan(WAS.bassE2.over400 + 20)
+  })
+
+  test("both keep the low end they had, within 2 dB", () => {
+    const under = (x: Float32Array, a: number, b: number) => rmsDb(lowpass(x, 120, sr), a, b)
+    expect(Math.abs(under(kick, 0, 0.2 * sr) - WAS.kick.under120)).toBeLessThan(2)
+    expect(Math.abs(under(bass(E1), sr / 2, sr) - WAS.bassE1.under120)).toBeLessThan(2)
+    expect(Math.abs(under(bass(E2), sr / 2, sr) - WAS.bassE2.under120)).toBeLessThan(2)
+  })
+
+  test("neither comes near clipping at full level, alone or together", () => {
+    expect(peak(kick, 0, kick.length)).toBeLessThan(0.35)
+    for (let note = 24; note <= 40; note++) expect(peak(bass(note), 0, sr)).toBeLessThan(0.3)
+  })
+
+  test("what is left of the bass above 400 Hz still gives its pitch: E1, D sharp, D", () => {
+    for (const note of [E1, 27, 26]) {
+      const x = highpass(bass(note), 400, sr).subarray(sr / 2, sr)
+      // the lag the signal repeats at, among the periods of 30 to 70 Hz
+      let best = 0
+      let at = 0
+      for (let lag = Math.floor(sr / 70); lag <= Math.ceil(sr / 30); lag++) {
+        let c = 0
+        for (let i = 0; i + lag < x.length; i++) c += x[i] * x[i + lag]
+        c /= x.length - lag
+        if (c > best) {
+          best = c
+          at = lag
+        }
+      }
+      const want = 440 * 2 ** ((note - 69) / 12)
+      expect(Math.abs(sr / at / want - 1)).toBeLessThan(0.01)
+    }
+  })
+
+  test("the pump ducks the buzz with the rest of the bass", () => {
+    const held: BackingEvent[] = [{ kind: "bassOn", frame: 0, note: E1, level: 1 }]
+    const depth = 0.92
+    const buzz = (events: BackingEvent[]) => highpass(render(events, 2 * sr, sr).l, 400, sr)
+    const dry = buzz(held)
+    const wet = buzz([...held, { kind: "pump", frame: sr, depth }])
+    const dip = (a: number, b: number) =>
+      rmsDb(wet, sr + a * sr, sr + b * sr) - rmsDb(dry, sr + a * sr, sr + b * sr)
+    expect(Math.abs(dip(0.02, 0.1) - 20 * Math.log10(1 - depth))).toBeLessThan(1)
+    expect(Math.abs(dip(0.3, 0.45))).toBeLessThan(0.1)
+  })
+})
+
+describe("the backing at 44.1 and 48 kHz", () => {
+  test("sounds the same: its levels in each band agree within half a dB", () => {
+    const at = (sr: number) => {
+      const kick = render([{ kind: "kick", frame: 0, level: 1 }], sr / 2, sr).l
+      const bass = render([{ kind: "bassOn", frame: 0, note: E1, level: 1 }], sr, sr).l
+      return [
+        rmsDb(lowpass(kick, 120, sr), 0, 0.2 * sr),
+        loudestDb(highpass(kick, 200, sr), 0, 0.2 * sr, sr),
+        loudestDb(highpass(kick, 400, sr), 0, 0.2 * sr, sr),
+        rmsDb(highpass(kick, 1000, sr), 0, 0.02 * sr),
+        rmsDb(lowpass(bass, 120, sr), sr / 2, sr),
+        rmsDb(highpass(bass, 200, sr), sr / 2, sr),
+        rmsDb(highpass(bass, 400, sr), sr / 2, sr),
+        rmsDb(highpass(bass, 1000, sr), sr / 2, sr),
+      ]
+    }
+    const a = at(48000)
+    const b = at(44100)
+    a.forEach((v, i) => {
+      expect(Math.abs(v - b[i])).toBeLessThan(0.5)
+    })
   })
 })
 
