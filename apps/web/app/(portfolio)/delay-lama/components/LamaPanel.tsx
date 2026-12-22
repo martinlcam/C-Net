@@ -13,6 +13,7 @@ import {
   MONK,
   PANEL_H,
   PANEL_W,
+  panelFitScale,
   panelScale,
   SLIDER_ZOOM,
   SLIDERS,
@@ -34,6 +35,12 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 type Props = { lama: DelayLama; maxScale?: number }
 
+/** below the page's lg breakpoint, where the panel stacks over the rest */
+const NARROW = "(max-width: 1023.98px)"
+
+/* the controls take every touch on them, so dragging one never scrolls or zooms the page */
+const grab = { touchAction: "none" } as const
+
 /*
  * The classic Delay Lama face, drawn as MonkSynth's editor draws it: the theme's bitmaps at their
  * own pixels in a 360 x 510 box, scaled by a whole number with no smoothing so it stays sharp.
@@ -47,8 +54,16 @@ export function LamaPanel({ lama, maxScale = 2 }: Readonly<Props>) {
     const el = holder.current
     if (!el) return
     const resize = () => {
-      const w = el.parentElement?.clientWidth ?? PANEL_W
-      setScale(panelScale(w, window.innerHeight - 96, maxScale))
+      const parent = el.parentElement
+      const w = parent?.clientWidth ?? PANEL_W
+      if (!parent || !window.matchMedia(NARROW).matches) {
+        setScale(panelScale(w, window.innerHeight - 96, maxScale))
+        return
+      }
+      // the panel is the page's one column here: it takes the width inside the padding
+      const cs = getComputedStyle(parent)
+      const inner = w - Number.parseFloat(cs.paddingLeft) - Number.parseFloat(cs.paddingRight)
+      setScale(panelFitScale(inner, window.innerHeight - 24, maxScale))
     }
     resize()
     const ro = new ResizeObserver(resize)
@@ -66,7 +81,11 @@ export function LamaPanel({ lama, maxScale = 2 }: Readonly<Props>) {
     <div
       ref={holder}
       className="relative mx-auto select-none"
-      style={{ width: px(PANEL_W * scale), height: px(PANEL_H * scale) }}
+      style={{
+        width: px(PANEL_W * scale),
+        height: px(PANEL_H * scale),
+        WebkitTouchCallout: "none",
+      }}
     >
       <div
         data-testid="lama-panel"
@@ -77,7 +96,9 @@ export function LamaPanel({ lama, maxScale = 2 }: Readonly<Props>) {
           transform: `scale(${scale})`,
           imageRendering: "pixelated",
           backgroundImage: `url(${THEME}/background.png)`,
-          touchAction: "none",
+          // the monk and the wood around the controls still scroll the page, without a
+          // double-tap zoom; the pad, knobs and faders take their own touches
+          touchAction: "manipulation",
         }}
       >
         <div
@@ -157,7 +178,13 @@ function XYPad({ lama, scale }: Readonly<{ lama: DelayLama; scale: number }>) {
       role="application"
       aria-label="Pitch and vowel pad: press to sing, move across for pitch and up for the vowel"
       className="absolute cursor-crosshair"
-      style={{ left: px(XY_PAD.x), top: px(XY_PAD.y), width: px(XY_PAD.w), height: px(XY_PAD.h) }}
+      style={{
+        ...grab,
+        left: px(XY_PAD.x),
+        top: px(XY_PAD.y),
+        width: px(XY_PAD.w),
+        height: px(XY_PAD.h),
+      }}
       onPointerDown={(e) => {
         if (e.button !== 0) return
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -291,6 +318,7 @@ function Knob({ spec, lama }: Readonly<{ spec: KnobSpec; lama: DelayLama }>) {
       data-frame={knobFrame(value)}
       className="absolute cursor-ns-resize outline-none focus-visible:shadow-[0_0_0_2px_var(--color-gc-blue)]"
       style={{
+        ...grab,
         left: px(spec.rect.x),
         top: px(spec.rect.y),
         width: px(spec.rect.w),
@@ -355,6 +383,7 @@ function Slider({ spec, lama }: Readonly<{ spec: SliderSpec; lama: DelayLama }>)
       data-testid={`lama-slider-${spec.id}`}
       className={`absolute outline-none focus-visible:shadow-[0_0_0_2px_var(--color-gc-blue)] ${spec.vertical ? "cursor-ns-resize" : "cursor-ew-resize"}`}
       style={{
+        ...grab,
         left: px(spec.rect.x),
         top: px(spec.rect.y),
         width: px(spec.rect.w),

@@ -63,13 +63,12 @@ export class DelayLamaAudio {
 
   /** Make or wake the context. Call it only from a click, a key or a MIDI message. */
   start(params: readonly number[], reverb?: ReverbSettings): Promise<void> {
-    if (this.ctx && this.node) {
-      if (this.ctx.state === "suspended") return this.ctx.resume()
-      return Promise.resolve()
-    }
+    if (this.ctx && this.node) return this.wake()
     this.starting ??= (async () => {
       const ctx = new AudioContext({ latencyHint: "interactive" })
       this.ctx = ctx
+      // asked at once, while the gesture still counts: Safari refuses a resume after an await
+      void ctx.resume().catch(() => {})
       await ctx.audioWorklet.addModule(WORKLET_URL)
       const node = workletNode(ctx, { params: [...params], reverb })
       node.port.onmessage = (e: MessageEvent<WorkletReply>) => {
@@ -91,6 +90,17 @@ export class DelayLamaAudio {
       }, HELLO_TIMEOUT_MS)
     })()
     return this.starting
+  }
+
+  /*
+   * Resume a context that is not running: suspended, or "interrupted" as iOS leaves it after a
+   * call or the screen locking. A touch counts as a gesture only when it lifts, so the page also
+   * calls this on every pointerup and touchend, to wake one that a touch's press created asleep.
+   */
+  wake(): Promise<void> {
+    const ctx = this.ctx
+    if (!ctx || ctx.state === "running" || ctx.state === "closed") return Promise.resolve()
+    return ctx.resume().catch(() => {})
   }
 
   onReply(l: Listener): () => void {

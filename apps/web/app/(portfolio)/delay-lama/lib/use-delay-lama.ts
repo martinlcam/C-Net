@@ -76,8 +76,23 @@ export function useDelayLama() {
   const [seqVowel, setSeqVowel] = useState<number | null>(null)
 
   const start = useCallback(async () => {
+    // iOS mutes Web Audio with the ring switch unless the page says it plays media
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+    if (session && session.type !== "playback") session.type = "playback"
     await audio.start(paramsRef.current, reverbRef.current)
     setAudioOn(audio.running)
+  }, [audio])
+
+  // a touch is a gesture only as it lifts: wake a context its press made but could not start
+  useEffect(() => {
+    const wake = () => void audio.wake().then(() => setAudioOn(audio.running))
+    const opts = { capture: true, passive: true }
+    window.addEventListener("pointerup", wake, opts)
+    window.addEventListener("touchend", wake, opts)
+    return () => {
+      window.removeEventListener("pointerup", wake, opts)
+      window.removeEventListener("touchend", wake, opts)
+    }
   }, [audio])
 
   useEffect(() => audio.onEngine(setEngine), [audio])

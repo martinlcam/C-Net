@@ -8,7 +8,7 @@ import { LamaPanel } from "./components/LamaPanel"
 import { Note } from "./components/Note"
 import { OnScreenKeys } from "./components/OnScreenKeys"
 import { PianoRoll } from "./components/PianoRoll"
-import { SynthControls } from "./components/SynthControls"
+import { buttonDark, buttonLine, SynthControls } from "./components/SynthControls"
 import { DEMO_SONG } from "./lib/demo-song"
 import { useDelayLama } from "./lib/use-delay-lama"
 import { useSequencer } from "./lib/use-sequencer"
@@ -58,18 +58,34 @@ export default function DelayLamaPage() {
           </Reveal>
         </div>
 
+        {/* on a phone the panel runs edge to edge, so the cell drops its side padding there and
+            the words above it keep the intro's */}
         <div
-          className={`${cell} flex flex-col items-center gap-6 px-4 py-8 lg:col-start-2 lg:col-span-2 lg:row-start-2`}
+          className={`${cell} flex min-w-0 flex-col items-center gap-6 px-0 py-8 sm:px-4 lg:col-start-2 lg:col-span-2 lg:row-start-2`}
         >
-          <LamaPanel lama={lama} />
-          <div className="flex w-full max-w-md flex-col gap-4">
+          <div className="flex w-full max-w-md flex-col gap-4 px-6 sm:px-0">
             <Note plain>
               He began in 2002 with three audio students in Utrecht, in the Netherlands, who were
               trying out vocal synthesis. One heard a singing monk in it, which suited his interest
               in Tibetan Buddhism, and Frank, an animation student, built the 3D monk. They gave him
               away free under the name AudioNerdz.
             </Note>
+            {/* kept once audio is on, saying so, so the panel under it does not jump */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:hidden">
+              <button
+                type="button"
+                className={lama.audioOn ? buttonLine : buttonDark}
+                onClick={() => void lama.start()}
+                data-testid="lama-start-top"
+              >
+                {lama.audioOn ? "Audio on" : "Start audio"}
+              </button>
+              <span className="text-gc-muted text-sm">
+                {lama.audioOn ? "Touch the pad under him to sing" : "or touch the pad under him"}
+              </span>
+            </div>
           </div>
+          <LamaPanel lama={lama} />
         </div>
 
         <div
@@ -87,11 +103,11 @@ export default function DelayLamaPage() {
         {/* min-w-0: the roll scrolls in its own box, so it must not widen the sheet on a phone.
             The negative margin lays the box over the line under the title, so none is drawn */}
         <div
-          className={`${cell} flex min-w-0 flex-col gap-6 px-6 py-8 lg:col-start-2 lg:col-span-4 lg:row-start-2 -mt-(--sh-dp)`}
+          className={`${cell} flex min-w-0 flex-col gap-6 px-3 py-8 sm:px-6 lg:col-start-2 lg:col-span-4 lg:row-start-2 -mt-(--sh-dp)`}
         >
           <EngineNotice lama={lama} />
           <PianoRoll lama={lama} seq={seq} />
-          <Note plain className="max-w-3xl">
+          <Note plain className="max-w-3xl px-3 sm:px-0">
             The demo is why many people know him. Word of the plugin spread to video-game music and
             to long held notes behind songs, but it was last updated around 2004 and in time stopped
             running on most computers, living on mostly as a meme, until in 2014 the monk sang the

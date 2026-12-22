@@ -13,18 +13,23 @@ const KEY_RATIO = 4.6
 const MAX_WHITE = 46
 const MIN_WHITE = 36
 const MIN_OCTAVES = 2
+/** a phone too narrow for two octaves at MIN_WHITE gets one, with keys a finger can hit */
+const PHONE_OCTAVES = 1
+const PHONE_WIDTH = 2 * 7 * MIN_WHITE
 const MAX_OCTAVES = 5
 /** the highest C the keys reach: C9 */
 const TOP_NOTE = 120
 
 export function octavesFor(width: number): number {
+  if (width > 0 && width < PHONE_WIDTH) return PHONE_OCTAVES
   const fit = Math.floor((width / MIN_WHITE - 1) / 7)
   return Math.min(MAX_OCTAVES, Math.max(MIN_OCTAVES, fit))
 }
 
 /*
  * Keys from the octave chosen, as many octaves as the width holds, played with a pointer. A
- * press slides to the key under it, as the monk would glide, and lifting lets go.
+ * press slides to the key under it, as the monk would glide, and lifting lets go. Each finger is
+ * followed on its own, so a second one can join while the first holds its key.
  */
 export function OnScreenKeys({ lama }: Readonly<{ lama: DelayLama }>) {
   const box = useRef<HTMLDivElement>(null)
@@ -42,18 +47,23 @@ export function OnScreenKeys({ lama }: Readonly<{ lama: DelayLama }>) {
   const base = Math.min((lama.octave + 1) * 12, TOP_NOTE - octaves * 12)
   const notes = Array.from({ length: octaves * 12 + 1 }, (_, i) => base + i)
   const whites = notes.filter((n) => !BLACK.has(n % 12))
-  const down = useRef<number | null>(null)
+  /** the key each pointer holds, by its id */
+  const down = useRef(new Map<number, number>())
+  const heldByOther = (note: number, id: number) =>
+    [...down.current].some(([p, n]) => p !== id && n === note)
 
-  const press = (note: number) => {
-    if (down.current === note) return
-    const prev = down.current
-    down.current = note
-    lama.noteOn(note)
-    if (prev !== null) lama.noteOff(prev)
+  const press = (id: number, note: number) => {
+    const prev = down.current.get(id)
+    if (prev === note) return
+    down.current.set(id, note)
+    if (!heldByOther(note, id)) lama.noteOn(note)
+    if (prev !== undefined && !heldByOther(prev, id)) lama.noteOff(prev)
   }
-  const release = () => {
-    if (down.current !== null) lama.noteOff(down.current)
-    down.current = null
+  const release = (e: React.PointerEvent) => {
+    const note = down.current.get(e.pointerId)
+    if (note === undefined) return
+    down.current.delete(e.pointerId)
+    if (!heldByOther(note, e.pointerId)) lama.noteOff(note)
   }
   const noteAt = (x: number, y: number) => {
     const el = document.elementFromPoint(x, y) as HTMLElement | null
@@ -87,14 +97,15 @@ export function OnScreenKeys({ lama }: Readonly<{ lama: DelayLama }>) {
           no height to take a percentage of, which left the keys a 23px strip over an empty box */}
       <fieldset
         aria-label="Keyboard"
-        className="m-0 min-w-0 border-0 p-0 touch-none select-none"
+        className="m-0 min-w-0 border-0 p-0 touch-none select-none [-webkit-touch-callout:none]"
+        onContextMenu={(e) => e.preventDefault()}
         onPointerUp={release}
         onPointerCancel={release}
         onPointerLeave={release}
         onPointerMove={(e) => {
-          if (down.current === null) return
+          if (!down.current.has(e.pointerId)) return
           const n = noteAt(e.clientX, e.clientY)
-          if (n !== null) press(n)
+          if (n !== null) press(e.pointerId, n)
         }}
       >
         <div ref={box} className="w-full">
@@ -142,7 +153,12 @@ function Key({
   lama,
   onPress,
   white = false,
-}: Readonly<{ note: number; lama: DelayLama; onPress: (n: number) => void; white?: boolean }>) {
+}: Readonly<{
+  note: number
+  lama: DelayLama
+  onPress: (pointer: number, n: number) => void
+  white?: boolean
+}>) {
   const on = lama.held.has(note)
   return (
     <button
@@ -154,7 +170,7 @@ function Key({
       onPointerDown={(e) => {
         // a touch captures its first key; let it go so sliding across reaches the others
         e.currentTarget.releasePointerCapture(e.pointerId)
-        onPress(note)
+        onPress(e.pointerId, note)
       }}
       className={
         white
@@ -177,7 +193,7 @@ function OctaveButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="size-8 rounded-lg border border-gc-surface-hover text-gc-ink outline-none transition-colors duration-150 ease-snap hover:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
+      className="size-8 touch-manipulation rounded-lg border pointer-coarse:size-11 border-gc-surface-hover text-gc-ink outline-none transition-colors duration-150 ease-snap hover:border-gc-ink focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
     >
       {text}
     </button>
