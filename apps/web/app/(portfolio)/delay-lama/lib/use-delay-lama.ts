@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { DelayLamaAudio, type EngineState } from "@/lib/delay-lama/audio"
+import { SendQueue } from "@/lib/delay-lama/gestures"
 import {
   MONK_IDLE_START,
   MONK_TICK_MS,
@@ -51,6 +52,8 @@ export type MidiState = "off" | "connecting" | "on" | "unsupported" | "denied"
  */
 export function useDelayLama() {
   const audio = useMemo(() => new DelayLamaAudio(), [])
+  /** what the controls send, kept in the order they sent it while audio starts */
+  const queue = useMemo(() => new SendQueue(), [])
   const [params, setParams] = useState<number[]>(() => DEFAULT_PARAMS.slice())
   const paramsRef = useRef(params)
   paramsRef.current = params
@@ -132,9 +135,9 @@ export function useDelayLama() {
         next[id] = value
         return next
       })
-      void start().then(() => audio.send({ type: "param", id, value }))
+      queue.after(start(), () => audio.send({ type: "param", id, value }))
     },
-    [audio, start]
+    [audio, start, queue]
   )
 
   /** Change the reverb, all of it or some: the Reverb slider moves the amount, a song all three. */
@@ -143,26 +146,26 @@ export function useDelayLama() {
       const next = normalizeReverb({ ...reverbRef.current, ...patch })
       reverbRef.current = next
       setReverbState(next)
-      void start().then(() => audio.send({ type: "reverb", settings: next }))
+      queue.after(start(), () => audio.send({ type: "reverb", settings: next }))
     },
-    [audio, start]
+    [audio, start, queue]
   )
 
   const loadPreset = useCallback(
     (preset: Preset) => {
       const next = applyState(paramsRef.current, preset.values)
       setParams(next)
-      void start().then(() => audio.send({ type: "state", values: next }))
+      queue.after(start(), () => audio.send({ type: "state", values: next }))
     },
-    [audio, start]
+    [audio, start, queue]
   )
 
   const noteOn = useCallback(
     (note: number) => {
       setHeld((h) => new Set(h).add(note))
-      void start().then(() => audio.send({ type: "noteOn", note, velocity: 1 }))
+      queue.after(start(), () => audio.send({ type: "noteOn", note, velocity: 1 }))
     },
-    [audio, start]
+    [audio, start, queue]
   )
 
   const noteOff = useCallback(
@@ -172,15 +175,16 @@ export function useDelayLama() {
         n.delete(note)
         return n
       })
-      audio.send({ type: "noteOff", note })
+      // behind its note-on, which may still be waiting for the worklet to load
+      queue.next(() => audio.send({ type: "noteOff", note }))
     },
-    [audio]
+    [audio, queue]
   )
 
   const allOff = useCallback(() => {
     setHeld(new Set())
-    audio.send({ type: "allOff" })
-  }, [audio])
+    queue.next(() => audio.send({ type: "allOff" }))
+  }, [audio, queue])
 
   // the computer keyboard, ignored while typing in a field
   useEffect(() => {

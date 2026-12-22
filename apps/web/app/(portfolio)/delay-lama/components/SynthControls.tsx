@@ -10,6 +10,7 @@ import {
   pitchBendModeToNormalized,
 } from "@/lib/delay-lama/params"
 import type { DelayLama } from "../lib/use-delay-lama"
+import { useScrollSafeRange } from "../lib/use-scroll-safe-range"
 import { Note } from "./Note"
 
 /* on a touch screen: 44px to hit, and no wait for a double-tap zoom */
@@ -128,6 +129,7 @@ export function SynthControls({ lama }: Readonly<{ lama: DelayLama }>) {
 function ParamRange({ id, lama }: Readonly<{ id: number; lama: DelayLama }>) {
   const info = PARAM_INFO[id]
   const value = lama.params[id]
+  const range = useScrollSafeRange((v) => lama.setParam(id, v))
   return (
     <label className="flex flex-col gap-1">
       <span className="flex items-baseline justify-between text-gc-ink-soft text-xs">
@@ -140,8 +142,8 @@ function ParamRange({ id, lama }: Readonly<{ id: number; lama: DelayLama }>) {
         max={1}
         step={0.001}
         value={value}
-        onChange={(e) => lama.setParam(id, Number(e.target.value))}
-        className="h-4 w-full cursor-pointer accent-gc-ink"
+        {...range}
+        className="h-4 w-full cursor-pointer touch-pan-y accent-gc-ink"
       />
     </label>
   )
@@ -153,6 +155,7 @@ function ParamRange({ id, lama }: Readonly<{ id: number; lama: DelayLama }>) {
  */
 function ReverbRange({ lama }: Readonly<{ lama: DelayLama }>) {
   const { amount, decay } = lama.reverb
+  const range = useScrollSafeRange((v) => lama.setReverb({ amount: v }))
   return (
     <label className="flex flex-col gap-1">
       <span className="flex items-baseline justify-between text-gc-ink-soft text-xs">
@@ -168,8 +171,8 @@ function ReverbRange({ lama }: Readonly<{ lama: DelayLama }>) {
         step={0.01}
         value={amount}
         data-testid="lama-reverb"
-        onChange={(e) => lama.setReverb({ amount: Number(e.target.value) })}
-        className="h-4 w-full cursor-pointer accent-gc-ink"
+        {...range}
+        className="h-4 w-full cursor-pointer touch-pan-y accent-gc-ink"
       />
     </label>
   )

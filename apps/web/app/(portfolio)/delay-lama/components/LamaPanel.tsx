@@ -1,6 +1,7 @@
 "use client"
 
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react"
+import { wheelTurns } from "@/lib/delay-lama/gestures"
 import { monkFrameOffset } from "@/lib/delay-lama/monk-anim"
 import {
   INFO_BUTTON,
@@ -277,7 +278,8 @@ function keyStep(e: React.KeyboardEvent, value: number, onChange: (v: number) =>
   }
 }
 
-/* The wheel moves a control by 0.01 a notch, as wheel-inc-value says; the page must not scroll. */
+/* The wheel moves a control that has the focus by 0.01 a notch, as wheel-inc-value says, and
+   the page does not scroll then. */
 function useWheel(ref: React.RefObject<HTMLElement | null>, apply: (delta: number) => void) {
   const applyRef = useRef(apply)
   applyRef.current = apply
@@ -285,6 +287,8 @@ function useWheel(ref: React.RefObject<HTMLElement | null>, apply: (delta: numbe
     const el = ref.current
     if (!el) return
     const onWheel = (e: WheelEvent) => {
+      // over a control that was not pressed or tabbed to, the wheel is scrolling the page
+      if (!wheelTurns(el, document.activeElement)) return
       e.preventDefault()
       const d = e.deltaY !== 0 ? -Math.sign(e.deltaY) : Math.sign(e.deltaX)
       applyRef.current(d * WHEEL_STEP)
