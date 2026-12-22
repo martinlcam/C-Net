@@ -6,9 +6,15 @@
  * Both are voiced to carry on a laptop's or a phone's speaker, which plays next to nothing under
  * 200 to 400 Hz, and to keep their low end for anything larger.
  *
- * The kick is a sine whose pitch drops from 280 Hz through 150 to 48 Hz, as the record's sweeps
- * from above 250, driven into a soft clip so its attack carries harmonics, with a beater on top:
- * a burst of noise around 2 kHz that rings a few ms. It is gone after 180 ms.
+ * The kick is one sine whose pitch falls all the way from the beater's click to the sub, as the
+ * record's does: from above 5 kHz through 1.5 kHz and 280 Hz to 150 and on to 48 Hz. The record's
+ * falls through 2 kHz to 500 Hz in about 5 ms at full scale; this kick has far less level to
+ * spend under the monk, so it takes about 13 ms over the same fall and another 15 from 500 to
+ * 200 Hz, which is the knock a small speaker plays. For its first tens of ms the sine is raised
+ * and driven hard into a soft clip, nearly square, so the knock is as loud as its peak allows and
+ * its harmonics carry on above 500 Hz while the pitch is under it; the drive and the raise die
+ * away over 25 ms and leave the low sine it always had. The click is the top of the sweep: there
+ * is no noise in it. It is gone after 180 ms.
  *
  * The bass is one voice with a short attack and release: a sine for the low end, and over it a
  * buzz, as the record's bass has: a saw at the note and one an octave up, their lows taken out
@@ -31,6 +37,10 @@ export type BackingEvent =
   /** duck the bass around this frame: depth 0 (none) to 1 (silent at the bottom) */
   | { kind: "pump"; frame: number; depth: number }
 
+/** the kick's pitch: its click and its knock, each falling away at its own rate, over the
+ * body's fall from its start through 150 Hz to its end */
+export const KICK_CLICK_HZ = 4000
+export const KICK_KNOCK_HZ = 1500
 export const KICK_START_HZ = 280
 export const KICK_BODY_HZ = 150
 export const KICK_END_HZ = 48
@@ -38,7 +48,9 @@ export const KICK_SECONDS = 0.18
 /** the kick's and the bass's level at level 1, under the monk's */
 const KICK_GAIN = 0.3
 const BASS_GAIN = 0.17
-/** the kick's pitch falls fast from its start to its body, then slowly to its end */
+/** how fast each part of the kick's pitch falls away: the click, the knock, the start, the body */
+const KICK_CLICK = 0.002
+const KICK_KNOCK = 0.012
 const KICK_PUNCH = 0.012
 const KICK_SWEEP = 0.03
 const KICK_DECAY = 0.07
@@ -47,12 +59,11 @@ const KICK_FADE = 0.02
  * after it that keeps the low end it had unclipped */
 const KICK_DRIVE = 2
 const KICK_BODY = 1.45
-/** the beater: noise through a band-pass at this pitch and width, with this decay and level */
-const CLICK_HZ = 2000
-const CLICK_Q = 0.7
-const CLICK_ATTACK = 0.0005
-const CLICK_DECAY = 0.006
-const CLICK_GAIN = 0.9
+/** the attack: this much more drive and this much more level at the hit, falling away at this
+ * rate, so the click and the knock are near square and the tail is the sine it was */
+const KICK_ATTACK_DRIVE = 6
+const KICK_ATTACK_GAIN = 0.75
+const KICK_ATTACK = 0.025
 const BASS_ATTACK = 0.004
 const BASS_RELEASE = 0.03
 /** the bass's sine and its buzz; the octave saw against the note's, set half a cycle off so
@@ -111,12 +122,6 @@ export class BackingSynth {
   private kickAt = -1
   private kickPhase = 0
   private kickLevel = 0
-  private noise = 0x12345
-  // the beater's band-pass: its last two inputs and outputs
-  private cx1 = 0
-  private cx2 = 0
-  private cy1 = 0
-  private cy2 = 0
   // the bass: pitch, phase, the buzz's filters (two poles up, two down, then the smear), the
   // envelope and where it is heading
   private bassHz = 0
@@ -171,7 +176,6 @@ export class BackingSynth {
       this.kickAt = 0
       this.kickPhase = 0
       this.kickLevel = ev.level
-      this.cx1 = this.cx2 = this.cy1 = this.cy2 = 0
     } else if (ev.kind === "bassOn") {
       this.bassHz = hz(ev.note)
       this.bassLevel = ev.level
@@ -201,14 +205,6 @@ export class BackingSynth {
     const lpA = 1 - Math.exp((-2 * Math.PI * BUZZ_HIGH_HZ) / sr)
     const smearTan = Math.tan((Math.PI * SMEAR_HZ) / sr)
     const smear = (smearTan - 1) / (smearTan + 1)
-    // the beater's band-pass (a biquad, peak gain 1), and its noise scaled so the band holds
-    // the same energy at any sample rate
-    const w = (2 * Math.PI * CLICK_HZ) / sr
-    const alpha = Math.sin(w) / (2 * CLICK_Q)
-    const cb = alpha / (1 + alpha)
-    const ca1 = (-2 * Math.cos(w)) / (1 + alpha)
-    const ca2 = (1 - alpha) / (1 + alpha)
-    const noiseGain = CLICK_GAIN * Math.sqrt(sr / 48000)
     // pumps whose rise ended before this block are done
     const riseFrames = (PUMP_HOLD + PUMP_RISE) * sr
     let gone = 0
@@ -226,24 +222,24 @@ export class BackingSynth {
         const f =
           KICK_END_HZ +
           (KICK_BODY_HZ - KICK_END_HZ) * Math.exp(-t / KICK_SWEEP) +
-          (KICK_START_HZ - KICK_BODY_HZ) * Math.exp(-t / KICK_PUNCH)
+          (KICK_START_HZ - KICK_BODY_HZ) * Math.exp(-t / KICK_PUNCH) +
+          KICK_KNOCK_HZ * Math.exp(-t / KICK_KNOCK) +
+          KICK_CLICK_HZ * Math.exp(-t / KICK_CLICK)
         this.kickPhase += (2 * Math.PI * f) / sr
         const left = kickFrames - this.kickAt
         const fade = left < fadeFrames ? left / fadeFrames : 1
         // clipped after its decay, so the attack is driven and the tail stays a sine
+        const attack = Math.exp(-t / KICK_ATTACK)
         const body =
-          (Math.tanh(KICK_DRIVE * Math.sin(this.kickPhase) * Math.exp(-t / KICK_DECAY)) /
+          (Math.tanh(
+            (KICK_DRIVE + KICK_ATTACK_DRIVE * attack) *
+              Math.sin(this.kickPhase) *
+              Math.exp(-t / KICK_DECAY)
+          ) /
             KICK_DRIVE) *
-          KICK_BODY
-        this.noise = (this.noise * 1103515245 + 12345) >>> 0
-        const white = ((this.noise / 0xffffffff) * 2 - 1) * noiseGain
-        const band = cb * (white - this.cx2) - ca1 * this.cy1 - ca2 * this.cy2
-        this.cx2 = this.cx1
-        this.cx1 = white
-        this.cy2 = this.cy1
-        this.cy1 = band
-        const click = band * (1 - Math.exp(-t / CLICK_ATTACK)) * Math.exp(-t / CLICK_DECAY)
-        s += KICK_GAIN * this.kickLevel * (body + click) * fade
+          KICK_BODY *
+          (1 + KICK_ATTACK_GAIN * attack)
+        s += KICK_GAIN * this.kickLevel * body * fade
         if (++this.kickAt >= kickFrames) this.kickAt = -1
       }
       if (this.gate) this.env = Math.min(1, this.env + attackStep)

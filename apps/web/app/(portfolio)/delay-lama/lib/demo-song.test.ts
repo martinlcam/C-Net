@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test"
 import { PUMP_FALL, PUMP_HOLD } from "@/lib/delay-lama/backing"
 import { DEFAULT_PARAMS, P, PRESETS } from "@/lib/delay-lama/params"
 import {
+  bandpass,
   highpass,
-  loudestDb,
+  KICK_BANDS,
+  KICK_WINDOW,
   lowpass,
   renderExport,
   rmsDb,
@@ -275,8 +277,26 @@ describe("the demo pattern", () => {
    * 4th-order high-pass at each stands in for them. Through them the demo's kick and bass used to
    * fall far under the monk (the kick's hits 8 and 17 dB under his notes, the bass 24 and 34 dB)
    * and were not heard at all. The monk's level is that of his notes: the 90th centile of the
-   * level over 10 ms. The kick's is its loudest 10 ms, the bass's its body between two pumps.
+   * level over 10 ms. The bass's is its body between two pumps.
+   *
+   * The kick was first held to its loudest 10 ms against the monk's notes, and by that it stood
+   * level with him (-0.2 dB from 200 Hz, -8.8 from 400) while on a real laptop it was not heard:
+   * what it had above 200 Hz was a few ms long and fell on the monk's own onsets. So it is held
+   * to what a hit is heard by: on each beat, its energy over the 60 ms from its frame, in each of
+   * three bands (KICK_BANDS), against the monk's with his reverb and the bass's over the same
+   * 60 ms in the same band, as a ratio in dB. That kick measured -2 to -16 dB in the middle one
+   * at the median, and as low as -12 in its best band on the beats of the monk's low notes.
+   *
+   * RECORD is the same ratio for the record's own kick: the 28 beats of its first drop (52.74 s
+   * on) averaged in step, which keeps the kick, alike on every beat, and so leaves the rest of
+   * the mix when it is taken away; the median over the beats, through each proxy. The record
+   * spends its whole peak on its kick, which the demo cannot under the monk, so the demo's stands
+   * a few dB less clear in the upper two bands.
    */
+  const RECORD: Record<number, readonly number[]> = {
+    200: [16.2, 10.2, 8.1],
+    400: [15.6, 10.0, 8.1],
+  }
   describe.each([48000, 44100])("on small speakers, exported at %d Hz", (sr) => {
     const sound = withDemoSound(DEFAULT_PARAMS)
     const muted = <T>(lane: T | undefined) => lane && { ...lane, muted: true }
@@ -284,36 +304,75 @@ describe("the demo pattern", () => {
     const monk = stem({ ...DEMO_SONG, kick: muted(DEMO_SONG.kick), bass: muted(DEMO_SONG.bass) })
     const kick = stem({ ...DEMO_SONG, notes: [], bass: muted(DEMO_SONG.bass) })
     const bass = stem({ ...DEMO_SONG, notes: [], kick: muted(DEMO_SONG.kick) })
+    // two passes of the loop, as it plays: the bass runs on, and the reverb rings over the turn
+    const twice = (song: Song) => {
+      const { l, r } = renderExport(song, sound, sr, DEMO_SONG.reverb, 2)
+      return l.map((v, i) => (v + r[i]) / 2)
+    }
+    const kickTwice = twice({ ...DEMO_SONG, notes: [], bass: muted(DEMO_SONG.bass) })
+    const maskerTwice = twice({ ...DEMO_SONG, kick: muted(DEMO_SONG.kick) })
     const fps = stepSeconds(DEMO_SONG.bpm) * sr
     const beats = DEMO_SONG.kick?.steps ?? []
     const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
 
     const levels = (fc: number) => {
       const through = (x: Float32Array) => (fc > 0 ? highpass(x, fc, sr) : Float64Array.from(x))
-      const [m, k, b] = [through(monk), through(kick), through(bass)]
+      const [m, b] = [through(monk), through(bass)]
       const w = Math.round(0.01 * sr)
       const notes: number[] = []
       for (let i = 0; i + w < totalSteps(DEMO_SONG) * fps; i += w >> 2)
         notes.push(rmsDb(m, i, i + w))
       notes.sort((p, q) => p - q)
       const monkDb = notes[Math.floor(notes.length * 0.9)]
-      const kickDb = mean(beats.map((s) => loudestDb(k, s * fps, s * fps + 0.18 * sr, sr)))
       const bassDb = mean(beats.map((s) => rmsDb(b, s * fps + 0.25 * sr, s * fps + 0.4 * sr)))
-      return { kick: kickDb - monkDb, bass: bassDb - monkDb }
+      return { bass: bassDb - monkDb }
     }
 
-    test("a laptop's, from 200 Hz: the kick and the bass within 10 dB of the monk", () => {
-      const { kick, bass } = levels(200)
-      expect(kick).toBeGreaterThan(-6)
-      expect(kick).toBeLessThan(3)
+    /** The kick over what masks it, in dB, through a proxy: [band][beat], over both passes. */
+    const kickOverMasker = (fc: number) =>
+      KICK_BANDS.map(([lo, hi]) => {
+        const k = bandpass(highpass(kickTwice, fc, sr), lo, hi, sr)
+        const m = bandpass(highpass(maskerTwice, fc, sr), lo, hi, sr)
+        const pass = totalSteps(DEMO_SONG) * fps
+        return [0, pass].flatMap((from) =>
+          beats.map((s) => {
+            const at = from + Math.round(s * fps)
+            return rmsDb(k, at, at + KICK_WINDOW * sr) - rmsDb(m, at, at + KICK_WINDOW * sr)
+          })
+        )
+      })
+    const median = (xs: number[]) => xs.slice().sort((p, q) => p - q)[xs.length >> 1]
+
+    test.each([
+      200, 400,
+    ])("from %d Hz, the kick stands over the monk and the bass on every beat", (fc) => {
+      const ratios = kickOverMasker(fc)
+      expect(ratios[0]).toHaveLength(2 * beats.length)
+      ratios[0].forEach((_, beat) => {
+        const here = ratios.map((band) => band[beat])
+        // well clear in its best band, and not under in any
+        expect(Math.max(...here)).toBeGreaterThan(4)
+        expect(Math.min(...here)).toBeGreaterThan(-1)
+      })
+      ratios.forEach((band, i) => {
+        // on most beats 3 to 6 dB clear or more, and within 7 dB of the record's kick
+        expect(median(band)).toBeGreaterThan(3)
+        expect(Math.abs(median(band) - RECORD[fc][i])).toBeLessThan(7)
+      })
+    })
+
+    // was "a laptop's, from 200 Hz: the kick and the bass within 10 dB of the monk", with the
+    // kick's loudest 10 ms from -6 to +3 dB of him: the kick is held to the test above instead
+    test("a laptop's, from 200 Hz: the bass within 10 dB of the monk", () => {
+      const { bass } = levels(200)
       expect(bass).toBeGreaterThan(-10)
       expect(bass).toBeLessThan(-5)
     })
 
-    test("a phone's, from 400 Hz: the kick's hit within 10 dB of the monk, the bass within 12", () => {
-      const { kick, bass } = levels(400)
-      expect(kick).toBeGreaterThan(-10)
-      expect(kick).toBeLessThan(-4)
+    // was "a phone's, from 400 Hz: the kick's hit within 10 dB of the monk, the bass within 12",
+    // with the kick's loudest 10 ms from -10 to -4 dB of him
+    test("a phone's, from 400 Hz: the bass within 12 dB of the monk", () => {
+      const { bass } = levels(400)
       expect(bass).toBeGreaterThan(-12)
       expect(bass).toBeLessThan(-7)
     })

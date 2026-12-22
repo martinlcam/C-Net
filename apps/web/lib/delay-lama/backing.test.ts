@@ -8,7 +8,15 @@ import {
   PUMP_RISE,
   pumpGain,
 } from "./backing"
-import { highpass, loudestDb, lowpass, renderExport, rmsDb } from "./render.test-util"
+import {
+  bandpass,
+  highpass,
+  KICK_BANDS,
+  KICK_WINDOW,
+  lowpass,
+  renderExport,
+  rmsDb,
+} from "./render.test-util"
 import { backingEvents, type Song, songFrames, stepSeconds } from "./song"
 
 const SR = 48000
@@ -61,19 +69,21 @@ describe("the backing synth", () => {
     expect(peak(l, 1000 + KICK_SECONDS * SR + 1, SR)).toBe(0)
   })
 
-  test("the kick drops in pitch, from above 250 Hz through 150 towards 50", () => {
-    // under its beater: the sweep is the body's
-    const l = lowpass(render([{ kind: "kick", frame: 0, level: 1 }], SR).l, 600, SR)
-    // its first whole cycle, from one crossing to the next but one
-    const turns: number[] = []
-    for (let i = 1; turns.length < 3; i++) if (l[i - 1] < 0 !== l[i] < 0) turns.push(i)
-    const first = SR / (turns[2] - turns[0])
-    const early = crossingsHz(l, 0.012 * SR, 0.03 * SR)
+  // was "from above 250 Hz through 150 towards 50", when the sweep began at 280 Hz
+  test("the kick drops in pitch, from a click in the kHz through its knock to 50 Hz", () => {
+    const { l } = render([{ kind: "kick", frame: 0, level: 1 }], SR)
+    const click = crossingsHz(l, 0, 0.002 * SR)
+    const high = crossingsHz(l, 0.004 * SR, 0.012 * SR)
+    const knock = crossingsHz(l, 0.017 * SR, 0.032 * SR)
+    const body = crossingsHz(l, 0.04 * SR, 0.07 * SR)
     const late = crossingsHz(l, 0.08 * SR, 0.16 * SR)
-    expect(first).toBeGreaterThan(200)
-    expect(first).toBeLessThan(300)
-    expect(early).toBeGreaterThan(90)
-    expect(early).toBeLessThan(first)
+    expect(click).toBeGreaterThan(2000)
+    expect(high).toBeGreaterThan(500)
+    expect(high).toBeLessThan(2000)
+    expect(knock).toBeGreaterThan(200)
+    expect(knock).toBeLessThan(500)
+    expect(body).toBeGreaterThan(60)
+    expect(body).toBeLessThan(120)
     expect(late).toBeGreaterThan(40)
     expect(late).toBeLessThan(60)
   })
@@ -108,37 +118,59 @@ describe("the backing synth", () => {
 /*
  * A laptop's speakers play next to nothing under about 200 Hz and a phone's under about 400, so
  * a 4th-order high-pass at each stands in for them. The kick and bass used to sit almost wholly
- * under 100 Hz and went unheard on both. WAS is what the voices before measured the same way, at
- * level 1 and 48 kHz: the kick was a 150 to 48 Hz sine with a 1 ms click, the bass a sine with a
- * saw under a 280 Hz low-pass.
+ * under 100 Hz and went unheard on both. WAS is what the first voices measured, at level 1 and
+ * 48 kHz: the kick was a 150 to 48 Hz sine with a 1 ms click, the bass a sine with a saw under a
+ * 280 Hz low-pass. Its over200 and over400 are the loudest 10 ms above each; the kick is no
+ * longer held to those, see KICK_WAS.
  */
 const WAS = {
-  kick: { over200: -25.8, over400: -34.7, under120: -22.2 },
+  kick: { under120: -22.2 },
   bassE1: { over200: -41.1, over400: -50.7, under120: -26.3 },
   bassE2: { over200: -38.1, over400: -47.8, under120: -25.6 },
 }
+/*
+ * The kick after that was a 280 to 48 Hz sweep with 6 ms of noise at 2 kHz, judged by its
+ * loudest 10 ms, and by that it stood level with the monk; on a laptop it still was not heard.
+ * Its 60 ms of energy in each band is what it was heard by, or not: at level 1 and 48 kHz, in
+ * dBFS, the knock (200 to 500 Hz), the click's body (500 Hz to 2 kHz) and its top (2 to 6 kHz).
+ */
+const KICK_WAS = [-24.7, -36.9, -40.0]
 const E1 = 28
 const E2 = 40
 
 describe.each([48000, 44100])("the backing on small speakers, at %d Hz", (sr) => {
   const kick = render([{ kind: "kick", frame: 0, level: 1 }], sr / 2, sr).l
   const bass = (note: number) => render([{ kind: "bassOn", frame: 0, note, level: 1 }], sr, sr).l
-  const kickOver = (fc: number) => loudestDb(highpass(kick, fc, sr), 0, 0.2 * sr, sr)
   const bassOver = (note: number, fc: number) => rmsDb(highpass(bass(note), fc, sr), sr / 2, sr)
+  const kickIn = ([lo, hi]: readonly [number, number], from: number, to: number) =>
+    rmsDb(bandpass(kick, lo, hi, sr), from * sr, to * sr)
 
-  test("the kick's hit carries above 200 Hz and above 400 Hz, some 8 dB more than it did", () => {
-    expect(kickOver(200)).toBeGreaterThan(WAS.kick.over200 + 6)
-    expect(kickOver(400)).toBeGreaterThan(WAS.kick.over400 + 6)
-    // and not a new drum: no more than 10 dB up
-    expect(kickOver(200)).toBeLessThan(WAS.kick.over200 + 10)
-    expect(kickOver(400)).toBeLessThan(WAS.kick.over400 + 10)
+  // was "the kick's hit carries above 200 Hz and above 400 Hz, some 8 dB more than it did", by
+  // its loudest 10 ms, and capped 10 dB over the first kick
+  test("the kick has 60 ms of energy in every band a small speaker plays, far more than it did", () => {
+    const now = KICK_BANDS.map((b) => kickIn(b, 0, KICK_WINDOW))
+    expect(now[0]).toBeGreaterThan(KICK_WAS[0] + 4)
+    expect(now[1]).toBeGreaterThan(KICK_WAS[1] + 18)
+    expect(now[2]).toBeGreaterThan(KICK_WAS[2] + 18)
+    // and no louder than this: it is still a kick under the monk
+    now.forEach((v, i) => {
+      expect(v).toBeLessThan([-16, -14, -18][i])
+    })
   })
 
-  test("the kick's beater rings a few ms around 2 kHz, then leaves the body alone", () => {
-    const beater = highpass(kick, 1000, sr)
-    const hit = rmsDb(beater, 0, 0.01 * sr)
-    expect(hit).toBeGreaterThan(-32)
-    expect(rmsDb(beater, 0.04 * sr, 0.06 * sr)).toBeLessThan(hit - 30)
+  // was "the kick's beater rings a few ms around 2 kHz, then leaves the body alone": the beater
+  // was noise; now the click is the top of the sweep
+  test("the kick's click, then its knock, each some tens of ms long, then only the body", () => {
+    const [knock, body, top] = KICK_BANDS
+    // the top in the first 10 ms, the click's body to 20 ms, the knock from 10 to 40 ms
+    expect(kickIn(top, 0, 0.01)).toBeGreaterThan(-15)
+    expect(kickIn(body, 0, 0.02)).toBeGreaterThan(-14)
+    expect(kickIn(knock, 0.01, 0.04)).toBeGreaterThan(-18)
+    // the knock comes after the click, and all of it is over by 60 ms
+    expect(kickIn(knock, 0, 0.01)).toBeLessThan(kickIn(knock, 0.01, 0.04) - 15)
+    expect(kickIn(top, 0.03, 0.06)).toBeLessThan(kickIn(top, 0, 0.01) - 40)
+    expect(kickIn(body, 0.04, 0.06)).toBeLessThan(kickIn(body, 0, 0.02) - 25)
+    expect(kickIn(knock, 0.06, 0.1)).toBeLessThan(kickIn(knock, 0.01, 0.04) - 25)
   })
 
   test("the bass's notes carry above 200 Hz and above 400 Hz, where they had next to nothing", () => {
@@ -156,7 +188,8 @@ describe.each([48000, 44100])("the backing on small speakers, at %d Hz", (sr) =>
   })
 
   test("neither comes near clipping at full level, alone or together", () => {
-    expect(peak(kick, 0, kick.length)).toBeLessThan(0.35)
+    // the kick's attack is raised to 0.38 (its peak was 0.31): its level is in its knock
+    expect(peak(kick, 0, kick.length)).toBeLessThan(0.4)
     for (let note = 24; note <= 40; note++) expect(peak(bass(note), 0, sr)).toBeLessThan(0.3)
   })
 
@@ -200,9 +233,7 @@ describe("the backing at 44.1 and 48 kHz", () => {
       const bass = render([{ kind: "bassOn", frame: 0, note: E1, level: 1 }], sr, sr).l
       return [
         rmsDb(lowpass(kick, 120, sr), 0, 0.2 * sr),
-        loudestDb(highpass(kick, 200, sr), 0, 0.2 * sr, sr),
-        loudestDb(highpass(kick, 400, sr), 0, 0.2 * sr, sr),
-        rmsDb(highpass(kick, 1000, sr), 0, 0.02 * sr),
+        ...KICK_BANDS.map(([lo, hi]) => rmsDb(bandpass(kick, lo, hi, sr), 0, KICK_WINDOW * sr)),
         rmsDb(lowpass(bass, 120, sr), sr / 2, sr),
         rmsDb(highpass(bass, 200, sr), sr / 2, sr),
         rmsDb(highpass(bass, 400, sr), sr / 2, sr),

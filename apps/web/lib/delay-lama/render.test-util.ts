@@ -75,6 +75,23 @@ export function lowpass(x: ArrayLike<number>, fc: number, sampleRate: number): F
   return butterworth(x, fc, sampleRate, false)
 }
 
+/** What lies between lo and hi: the high-pass, then the low-pass. */
+export function bandpass(x: ArrayLike<number>, lo: number, hi: number, sampleRate: number) {
+  return lowpass(highpass(x, lo, sampleRate), hi, sampleRate)
+}
+
+/*
+ * The bands a kick is heard in on a small speaker (its knock, its click's body, its click's top),
+ * and the window its energy is taken over. A hit is heard by its energy over some tens of ms
+ * against what else sounds in the same band at the same time, not by its loudest instant.
+ */
+export const KICK_BANDS: ReadonlyArray<readonly [lo: number, hi: number]> = [
+  [200, 500],
+  [500, 2000],
+  [2000, 6000],
+]
+export const KICK_WINDOW = 0.06
+
 function butterworth(x: ArrayLike<number>, fc: number, sampleRate: number, high: boolean) {
   let y = Float64Array.from(x)
   const w = (2 * Math.PI * fc) / sampleRate
