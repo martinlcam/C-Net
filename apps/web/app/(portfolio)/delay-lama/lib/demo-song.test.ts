@@ -1,7 +1,14 @@
 import { describe, expect, test } from "bun:test"
 import { PUMP_FALL, PUMP_HOLD } from "@/lib/delay-lama/backing"
 import { DEFAULT_PARAMS, P, PRESETS } from "@/lib/delay-lama/params"
-import { renderExport, soundingMs } from "@/lib/delay-lama/render.test-util"
+import {
+  highpass,
+  loudestDb,
+  lowpass,
+  renderExport,
+  rmsDb,
+  soundingMs,
+} from "@/lib/delay-lama/render.test-util"
 import { REVERB_OFF, type ReverbSettings } from "@/lib/delay-lama/reverb"
 import {
   backingEvents,
@@ -261,5 +268,68 @@ describe("the demo pattern", () => {
         expect(Math.abs(before - full)).toBeLessThan(3)
       }
     }
+  })
+
+  /*
+   * A laptop's speakers play next to nothing under about 200 Hz and a phone's under about 400; a
+   * 4th-order high-pass at each stands in for them. Through them the demo's kick and bass used to
+   * fall far under the monk (the kick's hits 8 and 17 dB under his notes, the bass 24 and 34 dB)
+   * and were not heard at all. The monk's level is that of his notes: the 90th centile of the
+   * level over 10 ms. The kick's is its loudest 10 ms, the bass's its body between two pumps.
+   */
+  describe.each([48000, 44100])("on small speakers, exported at %d Hz", (sr) => {
+    const sound = withDemoSound(DEFAULT_PARAMS)
+    const muted = <T>(lane: T | undefined) => lane && { ...lane, muted: true }
+    const stem = (song: Song) => renderExport(song, sound, sr).l
+    const monk = stem({ ...DEMO_SONG, kick: muted(DEMO_SONG.kick), bass: muted(DEMO_SONG.bass) })
+    const kick = stem({ ...DEMO_SONG, notes: [], bass: muted(DEMO_SONG.bass) })
+    const bass = stem({ ...DEMO_SONG, notes: [], kick: muted(DEMO_SONG.kick) })
+    const fps = stepSeconds(DEMO_SONG.bpm) * sr
+    const beats = DEMO_SONG.kick?.steps ?? []
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+
+    const levels = (fc: number) => {
+      const through = (x: Float32Array) => (fc > 0 ? highpass(x, fc, sr) : Float64Array.from(x))
+      const [m, k, b] = [through(monk), through(kick), through(bass)]
+      const w = Math.round(0.01 * sr)
+      const notes: number[] = []
+      for (let i = 0; i + w < totalSteps(DEMO_SONG) * fps; i += w >> 2)
+        notes.push(rmsDb(m, i, i + w))
+      notes.sort((p, q) => p - q)
+      const monkDb = notes[Math.floor(notes.length * 0.9)]
+      const kickDb = mean(beats.map((s) => loudestDb(k, s * fps, s * fps + 0.18 * sr, sr)))
+      const bassDb = mean(beats.map((s) => rmsDb(b, s * fps + 0.25 * sr, s * fps + 0.4 * sr)))
+      return { kick: kickDb - monkDb, bass: bassDb - monkDb }
+    }
+
+    test("a laptop's, from 200 Hz: the kick and the bass within 10 dB of the monk", () => {
+      const { kick, bass } = levels(200)
+      expect(kick).toBeGreaterThan(-6)
+      expect(kick).toBeLessThan(3)
+      expect(bass).toBeGreaterThan(-10)
+      expect(bass).toBeLessThan(-5)
+    })
+
+    test("a phone's, from 400 Hz: the kick's hit within 10 dB of the monk, the bass within 12", () => {
+      const { kick, bass } = levels(400)
+      expect(kick).toBeGreaterThan(-10)
+      expect(kick).toBeLessThan(-4)
+      expect(bass).toBeGreaterThan(-12)
+      expect(bass).toBeLessThan(-7)
+    })
+
+    test("the low end is what it was, within 2 dB", () => {
+      // under 120 Hz over one pass, before the voices were changed: kick -27.9, bass -31.6 dBFS
+      const pass = totalSteps(DEMO_SONG) * fps
+      expect(Math.abs(rmsDb(lowpass(kick, 120, sr), 0, pass) - -27.9)).toBeLessThan(2)
+      expect(Math.abs(rmsDb(lowpass(bass, 120, sr), 0, pass) - -31.6)).toBeLessThan(2)
+    })
+
+    test("the whole mix peaks under -3 dBFS, over four passes of the loop", () => {
+      // the bass runs on from pass to pass, so its phase against the monk differs in each
+      const { dbfs, frames } = renderExport(DEMO_SONG, sound, sr, DEMO_SONG.reverb, 4)
+      expect(dbfs(0, frames)).toBeLessThan(-3)
+      expect(dbfs(0, frames)).toBeGreaterThan(-8)
+    })
   })
 })
