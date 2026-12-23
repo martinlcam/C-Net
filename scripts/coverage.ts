@@ -9,7 +9,14 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
 
-const WORKSPACES = ["packages/core", "packages/engine", "apps/web", "apps/workers", "apps/bayd"]
+const WORKSPACES = [
+  "packages/core",
+  "packages/engine",
+  "apps/web",
+  "apps/workers",
+  "apps/bayd",
+  "apps/realtime",
+]
 if (process.env.DATABASE_URL) WORKSPACES.push("apps/api")
 else console.log("DATABASE_URL is not set: skipping apps/api, whose tests need a database.")
 const root = resolve(import.meta.dir, "..")

@@ -7,6 +7,15 @@ export {
   parseSize,
   type VaultRole,
 } from "./access/allowlist"
+export {
+  allowedPageOrigins,
+  decideOrigin,
+  type GateDecision,
+  isAllowedPageOrigin,
+  isPrivateLanDevOrigin,
+  type RequestFacts,
+  wsOriginAllowed,
+} from "./access/origin-gate"
 export { verifyToken } from "./auth/jwt"
 export type { AuthenticatedUser, JWTPayload } from "./auth/types"
 export { decrypt, encrypt, getEncryptionPassword } from "./encryption"

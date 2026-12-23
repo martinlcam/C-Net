@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./access/allowlist": "./src/access/allowlist.ts",
+    "./access/origin-gate": "./src/access/origin-gate.ts",
     "./env": "./src/env.ts",
     "./paths": "./src/paths.ts",
     "./vault/file-types": "./src/vault/file-types.ts"

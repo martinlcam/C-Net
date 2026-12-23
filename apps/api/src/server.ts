@@ -1,9 +1,11 @@
+import { isPrivateLanDevOrigin } from "@cnet/core"
 import cookieParser from "cookie-parser"
 import cors, { type CorsOptions } from "cors"
 import express from "express"
 import { RegisterRoutes } from "./generated/routes"
 import { registerMediaStream } from "./media/stream"
 import { errorHandler } from "./middleware/error.middleware"
+import { originGate } from "./middleware/origin-gate.middleware"
 import { rateLimit } from "./middleware/rate-limit.middleware"
 import { registerYtDownload } from "./utilities/download"
 import { registerVaultDownload } from "./vault/download"
@@ -14,23 +16,6 @@ const defaultDevOrigins = ["http://localhost:3001", "http://127.0.0.1:3001"]
 // The loose rules below are for development only, and only when the process says so
 // explicitly: a server whose NODE_ENV is missing or misspelt gets the strict ones.
 const isDev = () => process.env.NODE_ENV === "development"
-
-function isPrivateLanDevOrigin(origin: string): boolean {
-  if (!isDev()) return false
-  try {
-    const u = new URL(origin)
-    if (u.port !== "3001") return false
-    if (u.protocol !== "http:" && u.protocol !== "https:") return false
-    const h = u.hostname
-    if (h === "localhost" || h === "127.0.0.1") return true
-    if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(h)) return true
-    if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true
-    if (/^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(h)) return true
-    return false
-  } catch {
-    return false
-  }
-}
 
 function parseAllowlist(): string[] {
   const raw = process.env.CORS_ORIGIN?.trim()
@@ -70,6 +55,8 @@ function corsOriginCallback(
 export function createApp(): express.Express {
   const app = express()
 
+  // First of all: a request a browser sent from a page that is not C-Net's never runs.
+  app.use(originGate())
   // CORS must run before body parsers so OPTIONS preflight gets headers reliably (Express 5 + fetch preflight).
   app.use(
     cors({
