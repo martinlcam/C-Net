@@ -56,7 +56,10 @@ https://192.168.1.84:8443 {
 	bind 192.168.1.84
 	tls internal
 	@notnitro not remote_ip <NITRO_IP>
-	respond @notnitro 404
+	# handle, not a bare respond: Caddy runs handle before respond, so a bare respond never fired.
+	handle @notnitro {
+		respond 404
+	}
 	@authz path /svc/jackbox/authz
 	handle @authz {
 		uri strip_prefix /svc
