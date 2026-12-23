@@ -1,6 +1,13 @@
 # deploy/Caddyfile — single origin for the Cloudflare Tunnel.
 # TLS terminates at Cloudflare; Caddy serves plain HTTP on :80 to cloudflared.
 # reverse_proxy auto-upgrades WebSocket connections.
+{
+	# The :8443 Jackbox authz site below is the only HTTPS site. Do not redirect plain
+	# http://192.168.1.84/ to it, and do not try to install Caddy's root into this CT's store.
+	auto_https disable_redirects
+	skip_install_trust
+}
+
 # www -> apex (canonical)
 www.martin.cam:80 {
 	redir https://martin.cam{uri} permanent
@@ -16,6 +23,13 @@ bci.martin.cam:80 {
 
 # martin.cam, staging.martin.cam, and direct -> the app (single origin)
 :80 {
+	# No page of the app may be framed by another origin (the stream host included). 'self' and
+	# not 'none': the vault's file preview frames /svc/vault downloads from the same origin.
+	header {
+		Content-Security-Policy "frame-ancestors 'self'"
+		X-Frame-Options SAMEORIGIN
+	}
+
 	# Backend API: strip /svc, forward to Express (serves its tsoa routes at root).
 	handle_path /svc/* {
 		reverse_proxy 127.0.0.1:4000
@@ -29,6 +43,27 @@ bci.martin.cam:80 {
 	# Everything else -> Next.js (portfolio + /cnet + /bd + /api/auth/*).
 	handle {
 		reverse_proxy 127.0.0.1:3001
+	}
+}
+
+# Jackbox authz, for the stream host's edge Caddy only (docs/jackbox.md). It forwards to the
+# API's second listener on 127.0.0.1:4005, which answers only GET /jackbox/authz and is not
+# reachable through /svc above. Replace <NITRO_IP> with the Nitro's LAN address (the edge VM is
+# NATed out of it) before copying this file into CT 110; Caddy will not start with it in.
+# The edge pins this site's internal root, from
+# /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt.
+https://192.168.1.84:8443 {
+	bind 192.168.1.84
+	tls internal
+	@notnitro not remote_ip <NITRO_IP>
+	respond @notnitro 404
+	@authz path /svc/jackbox/authz
+	handle @authz {
+		uri strip_prefix /svc
+		reverse_proxy 127.0.0.1:4005
+	}
+	handle {
+		respond 404
 	}
 }
 

@@ -16,6 +16,15 @@ export {
   type RequestFacts,
   wsOriginAllowed,
 } from "./access/origin-gate"
+export {
+  cookieValues,
+  LEGACY_SESSION_COOKIES,
+  readSessionCookie,
+  type SessionCookie,
+  SHARED_SESSION_COOKIE,
+  sessionCookieDomain,
+  sessionCookieNames,
+} from "./access/session-cookie"
 export { verifyToken } from "./auth/jwt"
 export type { AuthenticatedUser, JWTPayload } from "./auth/types"
 export { decrypt, encrypt, getEncryptionPassword } from "./encryption"

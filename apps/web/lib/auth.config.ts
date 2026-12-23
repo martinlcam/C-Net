@@ -1,5 +1,6 @@
 import { DrizzleAdapter } from "@auth/drizzle-adapter"
 import { getAllowlistEntry, isEmailAuthorized, type VaultRole } from "@cnet/core/access/allowlist"
+import { SHARED_SESSION_COOKIE, sessionCookieDomain } from "@cnet/core/access/session-cookie"
 import { db } from "@cnet/db"
 import { accounts, sessions, users, verificationTokens } from "@cnet/db/schema"
 import jwt from "jsonwebtoken"
@@ -34,6 +35,22 @@ function validateEnv() {
   }
 }
 validateEnv()
+
+/**
+ * With AUTH_COOKIE_DOMAIN set (".martin.cam" in production), the session cookie is shared with
+ * the jackbox and stream hosts, and renamed so the old host-only cookie is never read again
+ * (docs/jackbox.md). Unset, next-auth keeps its default cookie and nothing changes.
+ */
+function sharedSessionCookie(): NextAuthConfig["cookies"] {
+  const domain = sessionCookieDomain()
+  if (!domain) return undefined
+  return {
+    sessionToken: {
+      name: SHARED_SESSION_COOKIE,
+      options: { httpOnly: true, sameSite: "lax", path: "/", secure: true, domain },
+    },
+  }
+}
 
 export const authConfig: NextAuthConfig = {
   adapter: DrizzleAdapter(db, {
@@ -106,6 +123,7 @@ export const authConfig: NextAuthConfig = {
       return jwt.verify(token!, key) as JWT
     },
   },
+  cookies: sharedSessionCookie(),
   session: {
     strategy: "jwt",
     maxAge: SESSION_MAX_AGE_SECONDS,

@@ -1,34 +1,21 @@
-import { getAllowlistEntry, isSuperuser, verifyToken } from "@cnet/core"
+import { getAllowlistEntry, isSuperuser, readSessionCookie, verifyToken } from "@cnet/core"
 import type { Request } from "express"
 
 /**
- * NextAuth session-cookie names, newest (Auth.js v5) first, including the
- * `__Secure-` prefixed production variants. The cookie value is a JWT signed
- * with NEXTAUTH_SECRET, which `verifyToken` validates with the same secret.
+ * Pull the JWT from the Authorization header, falling back to the session cookie. The cookie is
+ * read from the raw header, not cookie-parser's object, because cookie-parser keeps only one of
+ * two cookies with the same name: with AUTH_COOKIE_DOMAIN set, a name sent twice (a cookie
+ * planted from a sibling host beside the real one) is refused, and the request is unsigned.
+ * Which names are read is in @cnet/core's session-cookie.
  */
-const SESSION_COOKIE_NAMES = [
-  "__Secure-authjs.session-token",
-  "authjs.session-token",
-  "__Secure-next-auth.session-token",
-  "next-auth.session-token",
-]
-
-/** Pull the JWT from the Authorization header, falling back to the session cookie. */
 export function extractToken(request: Request): string | null {
   const authHeader = request.headers.authorization
   if (authHeader?.startsWith("Bearer ")) {
     return authHeader.slice(7)
   }
 
-  const cookies = (request as Request & { cookies?: Record<string, string> }).cookies
-  if (cookies) {
-    for (const name of SESSION_COOKIE_NAMES) {
-      const value = cookies[name]
-      if (value) return value
-    }
-  }
-
-  return null
+  const cookie = readSessionCookie(request.headers.cookie)
+  return cookie.kind === "one" ? cookie.value : null
 }
 
 function forbidden(message: string): Error {

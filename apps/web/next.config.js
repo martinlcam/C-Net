@@ -28,6 +28,8 @@ function delayLamaWorkletVersion() {
 /* @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // `bun run jackbox:dev` serves the site on cnet.localhost and its subdomains; dev only.
+  allowedDevOrigins: ["cnet.localhost", "*.cnet.localhost"],
   env: {
     DELAY_LAMA_WORKLET_VERSION: delayLamaWorkletVersion(),
   },

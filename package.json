@@ -17,6 +17,7 @@
     "test:coverage": "bun scripts/coverage.ts",
     "lint:check": "biome check .",
     "format": "biome check --write .",
+    "jackbox:dev": "bun apps/api/scripts/jackbox-dev.ts",
     "db:start": "bun scripts/db.ts start",
     "db:stop": "bun scripts/db.ts stop",
     "db:reset": "bun scripts/db.ts reset",

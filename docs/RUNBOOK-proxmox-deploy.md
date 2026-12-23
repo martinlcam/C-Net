@@ -96,6 +96,10 @@ chmod 600 .env && chown cnet:cnet .env
 #   PROWLARR_HOST, PROWLARR_API_KEY   <- optional; the Utilities torrent search answers 503 without them
 #   ALLOWED_PAGE_ORIGINS   <- optional, comma-separated; the pages a browser may call the API and /ws from.
 #                             Unset means martin.cam, www, invite and jackbox (CORS_ORIGIN is always added)
+#   AUTH_COOKIE_DOMAIN, JACKBOX_CMD_SECRET   <- optional; both set turns on the Jackbox shelf (docs/jackbox.md).
+#                             AUTH_COOKIE_DOMAIN=.martin.cam renames the session cookie: everyone signs in once.
+#   JACKBOX_URL, JACKBOX_STREAM_URL, JACKBOX_VIEWER_CAP, JACKBOX_PACKS, JACKBOX_AUTHZ_HOST, JACKBOX_AUTHZ_PORT
+#                          <- optional, defaults in docs/jackbox.md
 # Generate each secret with `openssl rand -base64 32` (BD_INGEST_KEY and BAY_VIEW_KEY: `openssl rand -hex 16`), and set
 # DATABASE_URL/REDIS_URL to use the passwords you just generated.
 nano .env
