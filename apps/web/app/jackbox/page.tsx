@@ -32,7 +32,6 @@ export default async function JackboxPage() {
     <Shelf
       catalogue={[...JACKBOX_PACKS]}
       streamUrl={jackboxStreamUrl()}
-      viewerName={session?.user?.name?.split(" ")[0] ?? null}
       superuser={isSuperuser(email)}
     />
   )

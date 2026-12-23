@@ -138,7 +138,7 @@ function PackBox({
     >
       <span className={css.tag} aria-hidden="true">
         {starting && <Spinner size={12} className="text-gc-paper" />}
-        {starting ? `Starting ${pack.title}` : pack.title}
+        {pack.title}
       </span>
       {pose === "lie" ? (
         <span className={css.turned} style={{ width: `${look.width * 0.92}cqi`, height: "52cqi" }}>

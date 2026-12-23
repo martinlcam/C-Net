@@ -2,26 +2,39 @@
 
 import type { JackboxPack } from "@cnet/core/jackbox/packs"
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion"
-import { Maximize2, Minimize2, RotateCcw, Square, Volume2 } from "lucide-react"
+import {
+  CircleAlert,
+  EyeOff,
+  LogIn,
+  Maximize2,
+  Minimize2,
+  RefreshCw,
+  RotateCcw,
+  Square,
+  TriangleAlert,
+  Users,
+  UserX,
+  Volume2,
+} from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { caption, ErrorNote, SNAP } from "@/app/cnet/dashboard/_components/dash-page"
+import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { Spinner } from "@/components/Spinner"
 import { JackboxApiError, type JackboxStatus, jackboxApi, type ShelfState } from "@/lib/jackbox-api"
 import { SITE_URL } from "@/lib/site"
-import { Button } from "@/stories/button/button"
+import { Button, type ButtonProps } from "@/stories/button/button"
 import { Bookcase, BoxArt, boxLayoutId } from "./bookcase"
 import { type BoxLook, boxLook } from "./bookcase-layout"
 
 type Props = {
   catalogue: JackboxPack[]
   streamUrl: string
-  viewerName: string | null
   superuser: boolean
 }
 
 const POLL_MS = 3_000
 const SOUND_HINT_MS = 5_000
 
+/* Said by the corner light's tooltip and to screen readers; never printed on the page. */
 const STATE_LABEL: Record<ShelfState, string> = {
   idle: "Ready",
   starting: "Loading",
@@ -48,7 +61,7 @@ function packTitle(catalogue: JackboxPack[], id: string | null): string {
   return catalogue.find((p) => p.id === id)?.title ?? "the pack"
 }
 
-export function Shelf({ catalogue, streamUrl, viewerName, superuser }: Readonly<Props>) {
+export function Shelf({ catalogue, streamUrl, superuser }: Readonly<Props>) {
   const [status, setStatus] = useState<JackboxStatus | null>(null)
   const [reconnecting, setReconnecting] = useState(false)
   const [signedOut, setSignedOut] = useState(false)
@@ -120,11 +133,16 @@ export function Shelf({ catalogue, streamUrl, viewerName, superuser }: Readonly<
 
   if (signedOut) {
     return (
-      <Frame viewerName={viewerName} status={null} reconnecting={false}>
-        <div className="rounded-lg bg-gc-surface px-6 py-10 text-center">
-          <p className="text-pretty text-gc-ink">Your sign-in has ended.</p>
-          <Button asChild className="mt-4">
-            <a href={SIGN_IN}>Sign in again</a>
+      <Frame indicator={null}>
+        <div className="flex justify-center py-10">
+          <Button asChild size="icon" className="size-14">
+            <a
+              href={SIGN_IN}
+              aria-label="Your sign-in has ended. Sign in again"
+              title="Sign in again"
+            >
+              <LogIn className="size-6" aria-hidden="true" />
+            </a>
           </Button>
         </div>
       </Frame>
@@ -137,13 +155,7 @@ export function Shelf({ catalogue, streamUrl, viewerName, superuser }: Readonly<
   const loadedPack = catalogue.find((p) => p.id === loaded) ?? null
 
   return (
-    <Frame viewerName={viewerName} status={status} reconnecting={reconnecting}>
-      {problem && (
-        <div className="pb-4">
-          <ErrorNote>{problem}</ErrorNote>
-        </div>
-      )}
-
+    <Frame indicator={<Indicator status={status} reconnecting={reconnecting} problem={problem} />}>
       {status && state !== "idle" && state !== "offline" && (
         <Stage
           status={status}
@@ -157,34 +169,15 @@ export function Shelf({ catalogue, streamUrl, viewerName, superuser }: Readonly<
           onLeave={leave}
           onStop={() => act("stop", jackboxApi.stop)}
           onRestart={() => act("restart", jackboxApi.restart)}
+          moderation={
+            superuser && status.canModerate ? (
+              <Moderation status={status} busy={busy} act={act} />
+            ) : null
+          }
         />
       )}
 
-      {state === "offline" && (
-        <div className="mb-8 rounded-lg bg-gc-surface px-6 py-8">
-          <p className="text-pretty font-medium">The game machine is offline.</p>
-          <p className="text-pretty mt-1 text-gc-faint text-sm">
-            It has not checked in for the last minute, so nothing can start. If it stays like this,
-            tell Martin.
-          </p>
-        </div>
-      )}
-
-      <section aria-labelledby="shelf-title">
-        <div className="flex flex-wrap items-baseline justify-between gap-3 pb-4">
-          <h2 id="shelf-title" className={caption}>
-            The shelf
-          </h2>
-          <p className="text-pretty text-gc-faint text-sm">
-            {status === null
-              ? "Checking the machine…"
-              : status.canStart
-                ? "Pick a pack to start it. Whoever starts it holds the controller."
-                : state === "offline"
-                  ? "Nothing can start while the machine is offline."
-                  : `${status.owner ?? "Someone"} has ${packTitle(catalogue, loaded)} in. One pack at a time.`}
-          </p>
-        </div>
+      <section aria-label="The shelf">
         <Bookcase
           packs={catalogue}
           installed={installed}
@@ -194,8 +187,6 @@ export function Shelf({ catalogue, streamUrl, viewerName, superuser }: Readonly<
           onStart={(pack) => act(`start:${pack.id}`, () => jackboxApi.start(pack.id))}
         />
       </section>
-
-      {superuser && status?.canModerate && <Moderation status={status} busy={busy} act={act} />}
     </Frame>
   )
 }
@@ -228,46 +219,20 @@ function useSeat(joined: boolean, setJoined: (v: boolean) => void, setFull: (v: 
   }, [joined, setJoined, setFull])
 }
 
+/** A square button that shows only its icon; its name is in aria-label and the tooltip. */
+function IconButton({ label, ...props }: Readonly<ButtonProps & { label: string }>) {
+  return <Button size="icon" aria-label={label} title={label} {...props} />
+}
+
 function Frame({
-  viewerName,
-  status,
-  reconnecting,
+  indicator,
   children,
-}: Readonly<{
-  viewerName: string | null
-  status: JackboxStatus | null
-  reconnecting: boolean
-  children: React.ReactNode
-}>) {
+}: Readonly<{ indicator: React.ReactNode; children: React.ReactNode }>) {
   const reduce = useReducedMotion()
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col px-5 pt-10 pb-16 sm:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-8">
-        <div>
-          <p className={`${caption} mb-2`}>
-            Game night{viewerName ? ` · signed in as ${viewerName}` : ""}
-          </p>
-          <h1 className="font-semibold text-3xl leading-none tracking-tight sm:text-4xl">
-            Jackbox
-          </h1>
-        </div>
-        {status && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="inline-flex h-9 items-center gap-2 rounded-lg bg-gc-surface px-3">
-              <span
-                className={`size-2 rounded-full ${STATE_DOT[status.state]}`}
-                aria-hidden="true"
-              />
-              {reconnecting ? "Reconnecting" : STATE_LABEL[status.state]}
-            </span>
-            {status.state !== "idle" && status.state !== "offline" && (
-              <span className="inline-flex h-9 items-center rounded-lg bg-gc-surface px-3 text-gc-faint">
-                {status.seatsUsed} of {status.cap} seats
-              </span>
-            )}
-          </div>
-        )}
-      </header>
+    <main className="relative mx-auto flex w-full max-w-6xl flex-col px-5 pt-10 pb-16 sm:px-8">
+      <h1 className="sr-only">Jackbox</h1>
+      {indicator}
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -276,6 +241,44 @@ function Frame({
         <MotionConfig reducedMotion="user">{children}</MotionConfig>
       </motion.div>
     </main>
+  )
+}
+
+/*
+ * What the header pill and the shelf's line used to say, as a light in the corner: a spinner
+ * while the machine has not answered, a grey light when it is offline or the page lost it, and
+ * an alert icon when an action failed. Its words are in the tooltip and for screen readers.
+ * It is empty while the shelf is ready or a game is in, where the machine's own light shows.
+ */
+function Indicator({
+  status,
+  reconnecting,
+  problem,
+}: Readonly<{ status: JackboxStatus | null; reconnecting: boolean; problem: string | null }>) {
+  let mark: React.ReactNode = null
+  let label = ""
+  if (problem) {
+    label = problem
+    mark = <CircleAlert className="size-4 text-accent-red-60" aria-hidden="true" />
+  } else if (status === null) {
+    label = "Checking the machine"
+    mark = <Spinner size={14} className="text-gc-faint" />
+  } else if (reconnecting) {
+    label = "Reconnecting"
+    mark = <span className="size-2 animate-pulse rounded-full bg-gc-faint" aria-hidden="true" />
+  } else if (status.state === "offline") {
+    label = "The game machine is offline"
+    mark = <span className={`size-2 rounded-full ${STATE_DOT.offline}`} aria-hidden="true" />
+  }
+  return (
+    <div
+      role={problem ? "alert" : "status"}
+      title={label || undefined}
+      className="absolute top-3 right-5 flex size-6 items-center justify-center sm:right-8"
+    >
+      {mark}
+      {label && <span className="sr-only">{label}</span>}
+    </div>
   )
 }
 
@@ -291,6 +294,7 @@ function Stage({
   onLeave,
   onStop,
   onRestart,
+  moderation,
 }: Readonly<{
   status: JackboxStatus
   title: string
@@ -303,6 +307,7 @@ function Stage({
   onLeave: () => void
   onStop: () => void
   onRestart: () => void
+  moderation: React.ReactNode
 }>) {
   const wrap = useRef<HTMLDivElement>(null)
   const [pseudoFull, setPseudoFull] = useState(false)
@@ -347,9 +352,7 @@ function Stage({
   }
 
   const look = pack ? boxLook(pack) : null
-  const who = status.youAreOwner
-    ? "You started it, so you hold the controller."
-    : `${status.owner ?? "Someone"} started it and holds the controller. Everyone else watches.`
+  const fullScreen = realFull || pseudoFull
 
   return (
     <section aria-label="Now playing" className="pb-10">
@@ -381,27 +384,23 @@ function Stage({
                     transition={{ duration: 0.3, ease: SNAP }}
                     className="pointer-events-none absolute inset-x-0 top-4 flex justify-center"
                   >
-                    <span className="inline-flex items-center gap-2 rounded-lg bg-black/70 px-3 py-2 text-sm text-white">
-                      <Volume2 className="size-4" aria-hidden="true" />
-                      No sound? Tap the picture.
-                    </span>
+                    <output className="inline-flex size-10 items-center justify-center rounded-lg bg-black/70 text-white">
+                      <Volume2 className="size-5" aria-hidden="true" />
+                      <span className="sr-only">No sound? Tap the picture.</span>
+                    </output>
                   </motion.div>
                 )}
               </AnimatePresence>
               {pseudoFull && (
-                <>
-                  <p className="text-pretty pointer-events-none absolute inset-x-0 bottom-4 text-center text-sm text-white/70 landscape:hidden">
-                    Turn your phone sideways for a bigger picture.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setPseudoFull(false)}
-                    className="absolute top-3 right-3 inline-flex size-10 items-center justify-center rounded-lg bg-black/60 text-white outline-none focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
-                    aria-label="Leave full screen"
-                  >
-                    <Minimize2 className="size-4" />
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => setPseudoFull(false)}
+                  className="absolute top-3 right-3 inline-flex size-10 items-center justify-center rounded-lg bg-black/60 text-white outline-none focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
+                  aria-label="Leave full screen"
+                  title="Leave full screen"
+                >
+                  <Minimize2 className="size-4" aria-hidden="true" />
+                </button>
               )}
             </>
           ) : (
@@ -427,50 +426,58 @@ function Stage({
                 cap={status.cap}
                 onJoin={onJoin}
               />
+              <output className="sr-only">
+                {title}: {STATE_LABEL[state]}
+              </output>
             </div>
           )}
         </div>
         <Deck state={state} look={look} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
-        <p className="text-pretty max-w-xl text-gc-faint text-sm">
-          {title}. {who} Play along on your phone at jackbox.tv with the room code on screen.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-4">
+        <div className="flex flex-wrap items-center gap-2">{moderation}</div>
         <div className="flex flex-wrap items-center gap-2">
           {joined && live && (
             <>
-              <Button variant="secondary" size="sm" onClick={toggleFullscreen}>
-                {realFull || pseudoFull ? (
+              <IconButton
+                label={fullScreen ? "Leave full screen" : "Full screen"}
+                variant="secondary"
+                onClick={toggleFullscreen}
+              >
+                {fullScreen ? (
                   <Minimize2 className="size-4" aria-hidden="true" />
                 ) : (
                   <Maximize2 className="size-4" aria-hidden="true" />
                 )}
-                Full screen
-              </Button>
-              <Button variant="ghost" size="sm" onClick={onLeave}>
-                Stop watching
-              </Button>
+              </IconButton>
+              <IconButton label="Stop watching" variant="ghost" onClick={onLeave}>
+                <EyeOff className="size-4" aria-hidden="true" />
+              </IconButton>
             </>
           )}
           {status.canStop && state === "error" && (
-            <Button variant="secondary" size="sm" onClick={onRestart} disabled={busy !== null}>
+            <IconButton
+              label="Restart"
+              variant="secondary"
+              onClick={onRestart}
+              disabled={busy !== null}
+            >
               <RotateCcw className="size-4" aria-hidden="true" />
-              Restart
-            </Button>
+            </IconButton>
           )}
           {status.canStop && (
-            <Button variant="destructive" size="sm" onClick={onStop} disabled={busy !== null}>
+            <IconButton
+              label="Eject"
+              variant="destructive"
+              onClick={onStop}
+              disabled={busy !== null}
+            >
               <Square className="size-3.5" aria-hidden="true" />
-              Eject
-            </Button>
+            </IconButton>
           )}
         </div>
       </div>
-      <p className="text-pretty pt-2 text-gc-faint text-xs sm:hidden">
-        One phone cannot be the screen and the controller at once: watch here on a laptop or TV, and
-        play on your phone.
-      </p>
     </section>
   )
 }
@@ -498,6 +505,7 @@ function Deck({ state, look }: Readonly<{ state: ShelfState; look: BoxLook | nul
   )
 }
 
+/* What the screen shows when the stream is not up: a spinner, the join button, or an icon. */
 function StageMessage({
   state,
   title,
@@ -515,53 +523,52 @@ function StageMessage({
 }>) {
   switch (state) {
     case "starting":
-      return (
-        <div className="flex items-center gap-3 text-sm">
-          <Spinner size={20} className="text-gc-paper" />
-          Loading {title}. This takes a minute or so.
-        </div>
-      )
+      return <Spinner size={28} className="text-gc-paper" label={`Loading ${title}`} />
     case "running":
       return full ? (
-        <p className="text-pretty max-w-sm text-sm">
-          All {cap} seats are taken. A seat frees up within a minute of someone leaving.
-          <button
-            type="button"
-            onClick={onJoin}
-            className="mt-3 block w-full underline underline-offset-4"
+        <div className="flex items-center gap-3">
+          <span
+            className="inline-flex size-14 items-center justify-center rounded-lg bg-white/10 text-gc-paper"
+            title={`All ${cap} seats are taken`}
           >
-            Try again
-          </button>
-        </p>
+            <Users className="size-6" aria-hidden="true" />
+            <span className="sr-only">All {cap} seats are taken.</span>
+          </span>
+          <IconButton
+            label="Try again"
+            onClick={onJoin}
+            className="size-14 bg-gc-paper text-gc-ink hover:bg-gc-paper-dim"
+          >
+            <RefreshCw className="size-6" aria-hidden="true" />
+          </IconButton>
+        </div>
       ) : (
-        <Button
-          size="lg"
+        <IconButton
+          label="Join (with sound)"
           onClick={onJoin}
-          className="bg-gc-paper text-gc-ink hover:bg-gc-paper-dim"
+          className="size-16 bg-gc-paper text-gc-ink hover:bg-gc-paper-dim"
         >
-          <Volume2 className="size-5" aria-hidden="true" />
-          Join (with sound)
-        </Button>
+          <Volume2 className="size-7" aria-hidden="true" />
+        </IconButton>
       )
     case "stopping":
     case "resetting":
+      return <Spinner size={28} className="text-gc-paper" label="Ejecting" />
+    case "error": {
+      const said = error ? `The machine hit a problem: ${error}` : "The machine hit a problem"
       return (
-        <div className="flex items-center gap-3 text-sm">
-          <Spinner size={20} className="text-gc-paper" />
-          Ejecting. The machine resets in about a minute, then the shelf is free.
-        </div>
+        <span title={said} className="inline-flex text-accent-red-60">
+          <TriangleAlert className="size-7" aria-hidden="true" />
+          <span className="sr-only">{said}</span>
+        </span>
       )
-    case "error":
-      return (
-        <p className="text-pretty max-w-md text-sm">
-          The machine hit a problem{error ? `: ${error}` : "."} Restart tries the same pack again.
-        </p>
-      )
+    }
     default:
       return null
   }
 }
 
+/* The superuser's seat controls, beside the machine: one drop button per seat, then recheck. */
 function Moderation({
   status,
   busy,
@@ -572,45 +579,30 @@ function Moderation({
   act: (label: string, run: () => Promise<unknown>) => Promise<void>
 }>) {
   const holders = status.seatHolders ?? []
-  const running = status.state !== "idle" && status.state !== "offline"
-  if (!running) return null
   return (
-    <section aria-labelledby="mod-title" className="mt-10 rounded-lg bg-gc-surface p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="mod-title" className={caption}>
-          Seats · superuser
-        </h2>
-        <Button
+    <ul aria-label="Seats" className="flex flex-wrap items-center gap-2">
+      {holders.map((email) => (
+        <li key={email}>
+          <IconButton
+            label={`Drop seat: ${email}`}
+            variant="outline"
+            disabled={busy !== null}
+            onClick={() => act(`kick:${email}`, () => jackboxApi.kick(email))}
+          >
+            <UserX className="size-4" aria-hidden="true" />
+          </IconButton>
+        </li>
+      ))}
+      <li>
+        <IconButton
+          label="Recheck everyone"
           variant="outline"
-          size="sm"
           disabled={busy !== null}
           onClick={() => act("recheck", jackboxApi.recheck)}
         >
-          Recheck everyone
-        </Button>
-      </div>
-      {holders.length === 0 ? (
-        <p className="text-pretty pt-3 text-gc-faint text-sm">Nobody is watching.</p>
-      ) : (
-        <ul className="pt-3">
-          {holders.map((email) => (
-            <li key={email} className="flex items-center justify-between gap-3 py-1.5 text-sm">
-              <span className="truncate font-mono text-xs">{email}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={busy !== null}
-                onClick={() => act(`kick:${email}`, () => jackboxApi.kick(email))}
-              >
-                Drop seat
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="text-pretty pt-3 text-gc-faint text-xs">
-        Dropping a seat stops new connections; Recheck then closes that person&apos;s open stream.
-      </p>
-    </section>
+          <RefreshCw className="size-4" aria-hidden="true" />
+        </IconButton>
+      </li>
+    </ul>
   )
 }
