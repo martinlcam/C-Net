@@ -1,5 +1,7 @@
+import { allowedPageOrigins } from "@cnet/core/access/origin-gate"
 import type { ServerWebSocket } from "bun"
 import { bayViewKey, ingestKey, tokensMatch } from "./auth"
+import { refuseForeignOrigin } from "./origin"
 import { startBus } from "./redis-bus"
 
 /**
@@ -24,6 +26,8 @@ const TOPIC_BD = "bd"
 const TOPIC_BAY = "bay"
 const TOPIC_HOST = "host"
 const SERVER_START_TS = Date.now()
+// Read once: the pages whose WebSocket handshakes are accepted (see ./origin).
+const ALLOWED_ORIGINS = allowedPageOrigins()
 
 type ClientRole = "viewer" | "ingest"
 type ClientData = { role: ClientRole; id: string; topic: string; openedAt: number }
@@ -48,6 +52,9 @@ const server = Bun.serve<ClientData>({
   port: PORT,
   fetch(req, srv) {
     const url = new URL(req.url)
+
+    const refused = refuseForeignOrigin(req, ALLOWED_ORIGINS)
+    if (refused) return refused
 
     if (url.pathname === "/health") {
       return new Response(
