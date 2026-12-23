@@ -1,4 +1,7 @@
+import { sessionCookieDomain } from "@cnet/core/access/session-cookie"
+import { isJackboxHost, jackboxEnabled } from "@cnet/core/jackbox/settings"
 import { type NextRequest, NextResponse } from "next/server"
+import { SITE_URL } from "@/lib/site"
 
 // Edge-safe storage-role guard.
 //
@@ -16,7 +19,10 @@ import { type NextRequest, NextResponse } from "next/server"
 // authorize every action) and keeps the proxy dependency-free. Anything
 // unexpected fails open, so site availability never depends on this guard.
 
-const SESSION_COOKIE_FRAGMENT = "authjs.session-token"
+// With AUTH_COOKIE_DOMAIN set the session cookie is __Secure-cnet.session-token; the old
+// authjs one is left unread (lib/auth.config.ts), so it must not steer anyone here either.
+const sessionCookieFragment = () =>
+  sessionCookieDomain() ? "cnet.session-token" : "authjs.session-token"
 const STORAGE_LANDING = "/cnet/dashboard/files"
 
 const SUPER_ONLY_PREFIXES = ["/cnet/dashboard/settings", "/cnet/dashboard/admin"]
@@ -32,7 +38,7 @@ function readRole(req: NextRequest): string | undefined {
   // Collect the session cookie, reassembling Auth.js chunks (name.0, name.1, ...).
   const chunks = req.cookies
     .getAll()
-    .filter((c) => c.name.includes(SESSION_COOKIE_FRAGMENT))
+    .filter((c) => c.name.includes(sessionCookieFragment()))
     .sort((a, b) => a.name.localeCompare(b.name))
   if (chunks.length === 0) return undefined
   const payload = chunks
@@ -79,8 +85,31 @@ function inviteRewrite(req: NextRequest): NextResponse | null {
   return NextResponse.rewrite(target)
 }
 
+const JACKBOX_PASSTHROUGH_PREFIXES = ["/api/", "/_next/", "/robots.txt", "/sitemap.xml"]
+
+/**
+ * `jackbox.martin.cam` (any path) is served by the `/jackbox` shelf, as invite's host is by
+ * `/invite`. A visitor with no session cookie at all goes straight to the one sign-in on
+ * martin.cam, with a 303; once signed in, `/jackbox/go` there sends them back. Off until the
+ * feature is configured (@cnet/core jackbox/settings).
+ */
+function jackboxRoute(req: NextRequest): NextResponse | null {
+  if (!jackboxEnabled() || !isJackboxHost(req.headers.get("host"))) return null
+  const { pathname } = req.nextUrl
+  if (JACKBOX_PASSTHROUGH_PREFIXES.some((p) => pathname.startsWith(p))) return null
+  if (STATIC_FILE_RE.test(pathname)) return null
+
+  const signedIn = req.cookies.getAll().some((c) => c.name.includes(sessionCookieFragment()))
+  if (!signedIn) {
+    return NextResponse.redirect(`${SITE_URL}/auth/signin?callbackUrl=/jackbox/go`, 303)
+  }
+  const target = req.nextUrl.clone()
+  target.pathname = "/jackbox"
+  return NextResponse.rewrite(target)
+}
+
 export default function proxy(req: NextRequest) {
-  const rewritten = inviteRewrite(req)
+  const rewritten = inviteRewrite(req) ?? jackboxRoute(req)
   if (rewritten) return rewritten
 
   const { pathname } = req.nextUrl

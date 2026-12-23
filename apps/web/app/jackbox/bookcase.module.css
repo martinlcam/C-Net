@@ -1,0 +1,491 @@
+/*
+ * The drawn shelf: a white cube unit, and big-box games standing in it spine out.
+ * Inside a cubby every length is in cqi (a hundredth of the cubby's width), so the whole
+ * picture scales together; inside a box face it is cqw/cqh of the face itself.
+ */
+
+.unit {
+  --wall: 14px;
+  --board: 12px;
+  --plinth: 18px;
+  --board-white: #fafaf8;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--board);
+  padding: var(--wall) var(--wall) calc(var(--wall) + var(--plinth));
+  border-radius: 4px;
+  background: linear-gradient(180deg, #ffffff 0%, var(--board-white) 60%, #f1f1ee 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 0 0 1px rgba(0, 0, 0, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 24px 40px -28px rgba(0, 0, 0, 0.45);
+}
+
+@media (min-width: 640px) {
+  .unit {
+    --wall: 20px;
+    --board: 18px;
+    --plinth: 26px;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* The kick plate, set back under the bottom board. */
+.unit::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--wall) * 0.6);
+  right: calc(var(--wall) * 0.6);
+  bottom: 0;
+  height: calc(var(--plinth) * 0.75);
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, #d9d8d3 0%, #ecebe7 30%, #f4f4f1 100%);
+  box-shadow: inset 0 3px 4px -2px rgba(0, 0, 0, 0.18);
+}
+
+/* Its shadow on the floor. */
+.unit::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 4%;
+  right: 4%;
+  bottom: -14px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.22), transparent);
+  filter: blur(4px);
+}
+
+/* The board front edges between cubbies: a hairline of shade under each one. */
+.cubby {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 100 / 92;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #cfcec9 0%, #e0dfda 22%, #e9e8e4 60%, #edece8 100%);
+  box-shadow:
+    inset 0 16px 20px -10px rgba(0, 0, 0, 0.32),
+    inset 14px 0 18px -12px rgba(0, 0, 0, 0.22),
+    inset -14px 0 18px -12px rgba(0, 0, 0, 0.16),
+    0 1px 0 rgba(255, 255, 255, 1),
+    0 -1px 0 rgba(0, 0, 0, 0.05);
+}
+
+/* The inside faces of the side walls, seen a little from the front. */
+.wallLeft,
+.wallRight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2.6cqi;
+  pointer-events: none;
+}
+.wallLeft {
+  left: 0;
+  background: linear-gradient(90deg, #f3f3f0, #dcdbd6);
+  clip-path: polygon(0 0, 100% 2.6cqi, 100% calc(100% - 5.2cqi), 0 100%);
+}
+.wallRight {
+  right: 0;
+  background: linear-gradient(270deg, #f6f6f3, #e2e1dc);
+  clip-path: polygon(0 2.6cqi, 100% 0, 100% 100%, 0 calc(100% - 5.2cqi));
+}
+
+/* The top of the board the boxes stand on. */
+.floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5.2cqi;
+  background: linear-gradient(180deg, #dddcd7 0%, #eeede9 45%, #f8f8f6 100%);
+  clip-path: polygon(2.6cqi 0, calc(100% - 2.6cqi) 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.row {
+  position: absolute;
+  left: 3cqi;
+  right: 3cqi;
+  bottom: 2.2cqi;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6cqi;
+}
+
+.slot {
+  position: relative;
+  flex: none;
+  transform: rotate(var(--lean, 0deg));
+  transform-origin: var(--pivot, left) bottom;
+  transition: transform 300ms var(--ease-snap);
+}
+
+/* Contact shadow where a box meets the board. */
+.slot::after {
+  content: "";
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: -0.8cqi;
+  height: 1.8cqi;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.32), transparent);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.stackSlot {
+  flex: none;
+  margin-left: auto;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.2cqi;
+  list-style: none;
+}
+
+.lyingSlot {
+  position: relative;
+  width: 52cqi;
+}
+
+.button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  outline: none;
+  cursor: pointer;
+  transform: translateY(0) rotate(0deg);
+  transition:
+    transform 150ms var(--ease-snap),
+    filter 150ms var(--ease-snap);
+}
+
+.button:disabled {
+  cursor: default;
+}
+
+/* Hover or focus tips the box up and out of the row. */
+.button:enabled:hover,
+.button:focus-visible,
+.button[data-starting="true"] {
+  z-index: 10;
+  transform: translateY(-3.6cqi) rotate(-1.6deg);
+  filter: brightness(1.04) drop-shadow(0 2.4cqi 2cqi rgba(0, 0, 0, 0.28));
+}
+
+.lying .button:enabled:hover,
+.lying .button:focus-visible,
+.lying .button[data-starting="true"] {
+  transform: translate(-1.6cqi, -1.2cqi) rotate(-1deg);
+}
+
+.button:focus-visible .box {
+  outline: 3px solid var(--color-gc-blue);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+/* The name, shown above the box while it is tipped out. */
+.tag {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(100% + 1.4cqi);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  translate: -50% 4px;
+  white-space: nowrap;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--color-gc-ink);
+  color: var(--color-gc-paper);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 150ms var(--ease-snap),
+    translate 150ms var(--ease-snap);
+}
+
+.button:enabled:hover .tag,
+.button:focus-visible .tag,
+.button[data-starting="true"] .tag {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+/* The box itself: its top showing above the front face. */
+.box {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--top) * 1%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, #ffffff), var(--bg));
+  clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
+  filter: brightness(1.08);
+}
+
+.face {
+  container-type: size;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: calc(var(--top) * 1%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1px 1px 2px 2px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow:
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.28),
+    inset -2px 0 0 rgba(0, 0, 0, 0.22),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.3),
+    2px 0 4px -1px rgba(0, 0, 0, 0.35);
+}
+
+.pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.22;
+}
+.pattern[data-pattern="grid"] {
+  background:
+    repeating-linear-gradient(0deg, var(--accent) 0 1.2cqw, transparent 1.2cqw 26cqw),
+    repeating-linear-gradient(90deg, var(--accent) 0 1.2cqw, transparent 1.2cqw 26cqw);
+  opacity: 0.4;
+}
+.pattern[data-pattern="stripes"] {
+  background: repeating-linear-gradient(135deg, var(--accent) 0 6cqw, transparent 6cqw 18cqw);
+}
+.pattern[data-pattern="dots"] {
+  background: radial-gradient(circle, var(--accent) 0 3.5cqw, transparent 4cqw) 0 0 / 16cqw 16cqw;
+  opacity: 0.3;
+}
+
+.strip {
+  position: relative;
+  flex: none;
+  height: 8.5cqh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8cqh;
+  background: #fbfbf7;
+  color: #1a1a1a;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.18);
+}
+.strip[data-strip="dark"] {
+  background: #141414;
+  color: #f4f4f0;
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+.strip svg {
+  width: 34cqw;
+  height: auto;
+}
+.publisher {
+  font-family: var(--font-mono);
+  font-size: min(11cqw, 1.6cqh);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.titleArea {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  padding: 3cqh 4cqw 1cqh;
+}
+
+.title,
+.sub {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  line-height: 0.92;
+}
+
+.title {
+  font-family: var(--font-spine), "Impact", "Arial Narrow", sans-serif;
+  font-size: var(--title-size);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0.05em -0.04em 0 var(--shade),
+    0.1em -0.08em 0 rgba(0, 0, 0, 0.18);
+}
+
+.sub {
+  font-weight: 700;
+  font-size: var(--sub-size);
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  opacity: 0.92;
+}
+
+.numeral {
+  position: relative;
+  flex: none;
+  align-self: center;
+  font-family: var(--font-spine), "Impact", sans-serif;
+  font-size: min(var(--numeral-width), 15cqh);
+  line-height: 1;
+  color: var(--accent);
+  letter-spacing: -0.02em;
+  -webkit-text-stroke: 0.6cqw rgba(0, 0, 0, 0.55);
+  paint-order: stroke fill;
+  text-shadow: 0.06em 0.06em 0 rgba(0, 0, 0, 0.35);
+  padding-bottom: 1cqh;
+}
+
+.motif {
+  position: relative;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 2cqh;
+  color: var(--accent);
+}
+.motif svg {
+  width: 52cqw;
+  height: auto;
+  max-height: 9cqh;
+}
+
+.foot {
+  position: relative;
+  flex: none;
+  height: 15cqh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2cqh;
+  background: var(--foot);
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(64cqw, 9cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--badge-bg);
+  color: var(--badge-ink);
+  font-family: var(--font-spine), "Impact", sans-serif;
+  font-size: min(34cqw, 4.6cqh);
+  line-height: 1;
+  box-shadow: inset 0 -0.4cqh 0 rgba(0, 0, 0, 0.2);
+}
+
+.barcode {
+  width: 50cqw;
+  height: 1.3cqh;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.7) 0 1.5cqw,
+    transparent 1.5cqw 3cqw,
+    rgba(255, 255, 255, 0.7) 3cqw 3.6cqw,
+    transparent 3.6cqw 6cqw
+  );
+  opacity: 0.6;
+}
+
+/* Shrink-wrap: a soft band of light, a crease, and a little wear at the corners. */
+.sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      100deg,
+      transparent calc(var(--sheen) * 1% - 14%),
+      rgba(255, 255, 255, 0.26) calc(var(--sheen) * 1%),
+      transparent calc(var(--sheen) * 1% + 10%)
+    ),
+    linear-gradient(172deg, transparent 62%, rgba(255, 255, 255, 0.12) 63%, transparent 66%),
+    radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.28), transparent 6cqw),
+    radial-gradient(circle at 100% 100%, rgba(255, 255, 255, 0.22), transparent 7cqw),
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.12),
+      transparent 14%,
+      transparent 86%,
+      rgba(0, 0, 0, 0.14)
+    );
+}
+
+/* Not on the machine: a faded ghost of the box. */
+.ghost {
+  opacity: 0.26;
+  filter: grayscale(1) contrast(0.8);
+}
+
+/* The loaded pack's place: a clean patch on the board where it stood. */
+.gap {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.gap::before {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: -0.4cqi;
+  height: 1.6cqi;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+/* The lying boxes: a standing spine turned on its side, title running left to right. */
+.turned {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  transform-origin: 0 0;
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot,
+  .button,
+  .tag {
+    transition: none;
+  }
+}
