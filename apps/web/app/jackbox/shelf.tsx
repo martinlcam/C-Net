@@ -1,7 +1,7 @@
 "use client"
 
 import type { JackboxPack } from "@cnet/core/jackbox/packs"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion"
 import { Maximize2, Minimize2, RotateCcw, Square, Volume2 } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { caption, ErrorNote, SNAP } from "@/app/cnet/dashboard/_components/dash-page"
@@ -9,6 +9,8 @@ import { Spinner } from "@/components/Spinner"
 import { JackboxApiError, type JackboxStatus, jackboxApi, type ShelfState } from "@/lib/jackbox-api"
 import { SITE_URL } from "@/lib/site"
 import { Button } from "@/stories/button/button"
+import { Bookcase, BoxArt, boxLayoutId } from "./bookcase"
+import { type BoxLook, boxLook } from "./bookcase-layout"
 
 type Props = {
   catalogue: JackboxPack[]
@@ -39,16 +41,6 @@ const STATE_DOT: Record<ShelfState, string> = {
   error: "bg-accent-red-60",
   offline: "bg-gc-faint",
 }
-
-/* each case's spine colour, from the site's palette */
-const SPINES = [
-  "bg-gc-violet",
-  "bg-gc-blue",
-  "bg-gc-green",
-  "bg-gc-heat-2",
-  "bg-gc-heat-1",
-  "bg-gc-heat-3",
-]
 
 const SIGN_IN = `${SITE_URL}/auth/signin?callbackUrl=/jackbox/go`
 
@@ -140,9 +132,9 @@ export function Shelf({ catalogue, streamUrl, viewerName, superuser }: Readonly<
   }
 
   const state = status?.state ?? null
-  const installed = new Set(status?.packs ?? [])
-  const shown = status ? catalogue.filter((p) => installed.has(p.id)) : catalogue
+  const installed = status ? new Set(status.packs) : null
   const loaded = status?.pack ?? null
+  const loadedPack = catalogue.find((p) => p.id === loaded) ?? null
 
   return (
     <Frame viewerName={viewerName} status={status} reconnecting={reconnecting}>
@@ -156,7 +148,7 @@ export function Shelf({ catalogue, streamUrl, viewerName, superuser }: Readonly<
         <Stage
           status={status}
           title={packTitle(catalogue, loaded)}
-          mark={catalogue.find((p) => p.id === loaded)?.mark ?? "?"}
+          pack={loadedPack}
           streamUrl={streamUrl}
           joined={joined && status.seated}
           full={full}
@@ -193,20 +185,14 @@ export function Shelf({ catalogue, streamUrl, viewerName, superuser }: Readonly<
                   : `${status.owner ?? "Someone"} has ${packTitle(catalogue, loaded)} in. One pack at a time.`}
           </p>
         </div>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {shown.map((pack, i) => (
-            <li key={pack.id}>
-              <Cartridge
-                pack={pack}
-                spine={SPINES[i % SPINES.length]}
-                loaded={pack.id === loaded}
-                disabled={!status?.canStart || busy !== null}
-                starting={busy === `start:${pack.id}`}
-                onStart={() => act(`start:${pack.id}`, () => jackboxApi.start(pack.id))}
-              />
-            </li>
-          ))}
-        </ul>
+        <Bookcase
+          packs={catalogue}
+          installed={installed}
+          loaded={state === "idle" || state === "offline" ? null : loaded}
+          disabled={!status?.canStart || busy !== null}
+          busy={busy}
+          onStart={(pack) => act(`start:${pack.id}`, () => jackboxApi.start(pack.id))}
+        />
       </section>
 
       {superuser && status?.canModerate && <Moderation status={status} busy={busy} act={act} />}
@@ -287,63 +273,16 @@ function Frame({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: SNAP }}
       >
-        {children}
+        <MotionConfig reducedMotion="user">{children}</MotionConfig>
       </motion.div>
     </main>
-  )
-}
-
-function Cartridge({
-  pack,
-  spine,
-  loaded,
-  disabled,
-  starting,
-  onStart,
-}: Readonly<{
-  pack: JackboxPack
-  spine: string
-  loaded: boolean
-  disabled: boolean
-  starting: boolean
-  onStart: () => void
-}>) {
-  return (
-    <button
-      type="button"
-      onClick={onStart}
-      disabled={disabled}
-      aria-label={`Start ${pack.title}`}
-      className={`group relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-lg bg-gc-surface text-left outline-none transition-[transform,background-color,box-shadow,opacity] duration-150 ease-snap focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)] enabled:hover:-translate-y-1 enabled:hover:bg-gc-surface-hover disabled:cursor-default ${
-        loaded ? "shadow-[0_0_0_2px_var(--color-gc-ink)]" : ""
-      } ${disabled && !loaded ? "opacity-60" : ""}`}
-    >
-      <span className={`h-2 w-full ${spine}`} aria-hidden="true" />
-      <span className="flex flex-1 items-center justify-center px-3">
-        <span className="font-semibold text-5xl tracking-tight sm:text-6xl">{pack.mark}</span>
-      </span>
-      <span className="flex items-end justify-between gap-2 px-3 pb-3">
-        <span className="min-w-0">
-          <span className={`${caption} block`}>
-            {pack.kind === "party-pack" ? "Party Pack" : "Standalone"}
-          </span>
-          <span className="block truncate font-medium text-sm">{pack.title}</span>
-        </span>
-        {starting && <Spinner size={18} className="shrink-0 text-gc-ink" />}
-        {loaded && !starting && (
-          <span className="shrink-0 rounded-full bg-gc-ink px-2 py-0.5 font-mono text-[10px] text-gc-paper uppercase">
-            In
-          </span>
-        )}
-      </span>
-    </button>
   )
 }
 
 function Stage({
   status,
   title,
-  mark,
+  pack,
   streamUrl,
   joined,
   full,
@@ -355,7 +294,7 @@ function Stage({
 }: Readonly<{
   status: JackboxStatus
   title: string
-  mark: string
+  pack: JackboxPack | null
   streamUrl: string
   joined: boolean
   full: boolean
@@ -365,7 +304,6 @@ function Stage({
   onStop: () => void
   onRestart: () => void
 }>) {
-  const reduce = useReducedMotion()
   const wrap = useRef<HTMLDivElement>(null)
   const [pseudoFull, setPseudoFull] = useState(false)
   const [realFull, setRealFull] = useState(false)
@@ -408,91 +346,91 @@ function Stage({
     }
   }
 
+  const look = pack ? boxLook(pack) : null
   const who = status.youAreOwner
     ? "You started it, so you hold the controller."
     : `${status.owner ?? "Someone"} started it and holds the controller. Everyone else watches.`
 
   return (
     <section aria-label="Now playing" className="pb-10">
-      <div
-        ref={wrap}
-        className={
-          pseudoFull
-            ? "fixed inset-0 z-50 h-dvh w-dvw bg-black"
-            : "relative aspect-video w-full overflow-hidden rounded-lg bg-gc-ink"
-        }
-      >
-        {joined && live ? (
-          <>
-            <iframe
-              title={`${title}, live`}
-              src={streamUrl}
-              sandbox="allow-scripts allow-same-origin allow-pointer-lock"
-              allow="autoplay; fullscreen"
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 h-full w-full border-0"
-            />
-            <AnimatePresence>
-              {hint && (
+      <div className="rounded-lg bg-[#1c1c1d] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_36px_-24px_rgba(0,0,0,0.7)] sm:p-3">
+        <div
+          ref={wrap}
+          className={
+            pseudoFull
+              ? "fixed inset-0 z-50 h-dvh w-dvw bg-black"
+              : "relative aspect-video w-full overflow-hidden rounded-md bg-[#0c0c0d] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05),inset_0_0_80px_rgba(0,0,0,0.9)]"
+          }
+        >
+          {joined && live ? (
+            <>
+              <iframe
+                title={`${title}, live`}
+                src={streamUrl}
+                sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+                allow="autoplay; fullscreen"
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 h-full w-full border-0"
+              />
+              <AnimatePresence>
+                {hint && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.3, ease: SNAP }}
+                    className="pointer-events-none absolute inset-x-0 top-4 flex justify-center"
+                  >
+                    <span className="inline-flex items-center gap-2 rounded-lg bg-black/70 px-3 py-2 text-sm text-white">
+                      <Volume2 className="size-4" aria-hidden="true" />
+                      No sound? Tap the picture.
+                    </span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              {pseudoFull && (
+                <>
+                  <p className="text-pretty pointer-events-none absolute inset-x-0 bottom-4 text-center text-sm text-white/70 landscape:hidden">
+                    Turn your phone sideways for a bigger picture.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setPseudoFull(false)}
+                    className="absolute top-3 right-3 inline-flex size-10 items-center justify-center rounded-lg bg-black/60 text-white outline-none focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
+                    aria-label="Leave full screen"
+                  >
+                    <Minimize2 className="size-4" />
+                  </button>
+                </>
+              )}
+            </>
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-6 text-center text-gc-paper">
+              {look && pack && (
                 <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
+                  layoutId={boxLayoutId(pack.id)}
+                  initial={false}
+                  animate={{ y: state === "stopping" || state === "resetting" ? -16 : 0 }}
                   transition={{ duration: 0.3, ease: SNAP }}
-                  className="pointer-events-none absolute inset-x-0 top-4 flex justify-center"
+                  className="h-20 shrink-0 sm:h-44 lg:h-60"
+                  style={{ aspectRatio: `${look.width} / ${look.height}` }}
+                  aria-hidden="true"
                 >
-                  <span className="inline-flex items-center gap-2 rounded-lg bg-black/70 px-3 py-2 text-sm text-white">
-                    <Volume2 className="size-4" aria-hidden="true" />
-                    No sound? Tap the picture.
-                  </span>
+                  <BoxArt look={look} />
                 </motion.div>
               )}
-            </AnimatePresence>
-            {pseudoFull && (
-              <>
-                <p className="text-pretty pointer-events-none absolute inset-x-0 bottom-4 text-center text-sm text-white/70 landscape:hidden">
-                  Turn your phone sideways for a bigger picture.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setPseudoFull(false)}
-                  className="absolute top-3 right-3 inline-flex size-10 items-center justify-center rounded-lg bg-black/60 text-white outline-none focus-visible:shadow-[0_0_0_3px_var(--color-gc-blue)]"
-                  aria-label="Leave full screen"
-                >
-                  <Minimize2 className="size-4" />
-                </button>
-              </>
-            )}
-          </>
-        ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-6 text-center text-gc-paper">
-            <motion.div
-              key={state}
-              initial={
-                reduce
-                  ? false
-                  : { y: state === "stopping" || state === "resetting" ? 0 : -24, opacity: 0 }
-              }
-              animate={{
-                y: state === "stopping" || state === "resetting" ? -24 : 0,
-                opacity: 1,
-              }}
-              transition={{ duration: 0.3, ease: SNAP }}
-              className="flex h-20 w-16 items-center justify-center rounded-lg bg-gc-paper font-semibold text-2xl text-gc-ink sm:h-28 sm:w-20 sm:text-3xl"
-              aria-hidden="true"
-            >
-              {mark}
-            </motion.div>
-            <StageMessage
-              state={state}
-              title={title}
-              error={status.error}
-              full={full}
-              cap={status.cap}
-              onJoin={onJoin}
-            />
-          </div>
-        )}
+              <StageMessage
+                state={state}
+                title={title}
+                error={status.error}
+                full={full}
+                cap={status.cap}
+                onJoin={onJoin}
+              />
+            </div>
+          )}
+        </div>
+        <Deck state={state} look={look} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
@@ -534,6 +472,29 @@ function Stage({
         play on your phone.
       </p>
     </section>
+  )
+}
+
+/** The front of the machine under the screen: a power light and the slot the box went into. */
+function Deck({ state, look }: Readonly<{ state: ShelfState; look: BoxLook | null }>) {
+  const inSlot = look && state !== "stopping" && state !== "resetting"
+  return (
+    <div className="flex items-center gap-3 px-1 pt-2 sm:pt-3" aria-hidden="true">
+      <span className={`size-1.5 shrink-0 rounded-full ${STATE_DOT[state]}`} />
+      <span className="relative mx-auto flex h-2.5 w-2/5 max-w-xs items-center justify-center rounded-full bg-black shadow-[inset_0_1px_2px_rgba(0,0,0,0.9),0_1px_0_rgba(255,255,255,0.07)]">
+        {inSlot && (
+          <span
+            className="h-1 w-[86%] rounded-full opacity-80"
+            style={{ background: look.palette.bg }}
+          />
+        )}
+      </span>
+      <span className="flex shrink-0 gap-0.5">
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} className="h-2.5 w-0.5 rounded-full bg-white/10" />
+        ))}
+      </span>
+    </div>
   )
 }
 
