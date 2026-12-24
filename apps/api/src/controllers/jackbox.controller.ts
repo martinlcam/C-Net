@@ -3,20 +3,40 @@ import type { Request as ExpressRequest } from "express"
 import { Body, Controller, Get, Post, Request, Route, Security, SuccessResponse } from "tsoa"
 import { requireJackbox } from "../jackbox/runtime"
 import type { JackboxStatus } from "../jackbox/service"
+import { type JackboxRequest, signInClaims } from "../middleware/auth.middleware"
 
 type StartBody = { pack: string }
 type KickBody = { email: string }
-type JoinResult = { seated: true; refreshMs: number }
+/** Spelt out rather than imported, as JackboxStatus's state is, for tsoa. */
+type JoinResult = { seated: true; refreshMs: number; ticket: string }
+
+type HandoffResult = { code: string }
 
 const userOf = (req: ExpressRequest) => req.user as AuthenticatedUser
 
 /**
- * The Jackbox shelf at jackbox.martin.cam (docs/jackbox.md). Every route answers 404 until
- * JACKBOX_CMD_SECRET and AUTH_COOKIE_DOMAIN are set. Any allowlisted account may start a pack
- * when the machine is idle; whoever started it, or the superuser, may stop it.
+ * The main site's half of the shelf host's sign-in (docs/jackbox.md): signed in on martin.cam,
+ * martin.cam/jackbox/go asks for a one-time code and posts it to the shelf host's
+ * /jackbox/claim (jackbox/claim.ts), which sets the shelf session.
  */
 @Route("jackbox")
 @Security("jwt")
+export class JackboxHandoffController extends Controller {
+  /** POST /jackbox/handoff: a 30 s, single-use code for the shelf host. */
+  @Post("handoff")
+  public async handoff(@Request() req: ExpressRequest): Promise<HandoffResult> {
+    return requireJackbox().handoff(userOf(req), signInClaims(req))
+  }
+}
+
+/**
+ * The Jackbox shelf at jackbox.martin.cam (docs/jackbox.md), signed in by its own shelf session
+ * cookie, not the main sign-in. Every route answers 404 until JACKBOX_CMD_SECRET and
+ * JACKBOX_SEAT_SECRET are set. Any allowlisted account may start a pack when the machine is
+ * idle; whoever started it, or the superuser, may stop it.
+ */
+@Route("jackbox")
+@Security("jackbox")
 export class JackboxController extends Controller {
   /** GET /jackbox/status: the shelf polls this every 3 s. */
   @Get("status")
@@ -45,10 +65,13 @@ export class JackboxController extends Controller {
     return requireJackbox().restart(userOf(req))
   }
 
-  /** POST /jackbox/join: take or refresh a seat; 409 "full" at the cap. */
+  /**
+   * POST /jackbox/join: take or refresh a seat; 409 "full" at the cap. The answer carries a
+   * one-time ticket the shelf exchanges at the stream host for its seat cookie.
+   */
   @Post("join")
   public async join(@Request() req: ExpressRequest): Promise<JoinResult> {
-    return requireJackbox().join(userOf(req))
+    return requireJackbox().join(userOf(req), (req as JackboxRequest).jackboxSignIn)
   }
 
   /** POST /jackbox/leave: give the seat back (the shelf sends it on pagehide). */

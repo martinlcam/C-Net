@@ -1,17 +1,27 @@
 import type { Server } from "node:http"
+import { getAllowlistEntry } from "@cnet/core/access/allowlist"
 import { JACKBOX_REPLY_CHANNEL } from "@cnet/core/jackbox/protocol"
 import { Redis } from "ioredis"
 import { getRedis } from "../lib/redis-client"
-import { verifySession } from "../middleware/auth.middleware"
+import { assertNotRevoked } from "../lib/revocations"
 import { HttpError } from "../middleware/error.middleware"
 import { createAuthzServer } from "./authz-server"
 import { jackboxConfig } from "./config"
-import { JackboxService } from "./service"
+import { JackboxService, type SeatGuard } from "./service"
 import { JackboxStore } from "./store"
 
 const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379"
 
 let service: JackboxService | null | undefined
+
+/**
+ * A seat holds only while the sign-in it came from does: the email is still allowlisted and the
+ * sign-in was not revoked (docs/sessions.md). Revocations reach this within 5 s.
+ */
+const seatGuard: SeatGuard = ({ email, asid, aiat }) => {
+  if (!getAllowlistEntry(email)) throw new Error("no longer invited")
+  assertNotRevoked({ email, sid: asid ?? undefined, iat: aiat ?? undefined })
+}
 
 /** The process's Jackbox service, or null when the feature is not configured. */
 export function getJackbox(): JackboxService | null {
@@ -26,7 +36,7 @@ export function getJackbox(): JackboxService | null {
     config,
     new JackboxStore(redis),
     (channel, message) => redis.publish(channel, message),
-    verifySession
+    seatGuard
   )
   return service
 }

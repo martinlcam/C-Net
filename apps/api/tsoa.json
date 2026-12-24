@@ -10,6 +10,11 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      },
+      "jackbox": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-jbx-shelf"
       }
     }
   },

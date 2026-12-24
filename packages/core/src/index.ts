@@ -18,11 +18,12 @@ export {
 } from "./access/origin-gate"
 export {
   cookieValues,
+  HOST_SESSION_COOKIE,
+  hostSessionCookie,
   LEGACY_SESSION_COOKIES,
   readSessionCookie,
   type SessionCookie,
   SHARED_SESSION_COOKIE,
-  sessionCookieDomain,
   sessionCookieNames,
 } from "./access/session-cookie"
 export { type VerifiedSession, verifySessionToken, verifyToken } from "./auth/jwt"

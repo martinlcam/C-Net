@@ -11,9 +11,11 @@
  *
  *   cnet.localhost:8080          the main site (martin.cam)     /svc -> API, rest -> web
  *   jackbox.cnet.localhost:8080  the shelf (jackbox.martin.cam) /svc -> API, rest -> web
- *   stream.cnet.localhost:8080   the stream host                 -> fake edge -> authz
+ *   stream.cnet.localhost:8080   the stream host -> fake edge -> authz (/_jbx/seat: exchange)
  *
- * The session cookie's Domain is cnet.localhost, so all three share it, as .martin.cam does.
+ * As on martin.cam, every cookie is host-only: the sign-in is the main site's, the shelf gets
+ * its own session through the hand-off at /jackbox/go, and the stream host its seat cookie.
+ * Chrome and Firefox take Secure cookies over http on *.localhost, so the __Host- ones work.
  * Google sign-in is replaced by /__dev/signin, which signs a session for an allowlisted email.
  * Dev only: it refuses to run with NODE_ENV=production.
  */
@@ -23,7 +25,6 @@ import { fileURLToPath } from "node:url"
 import { type Server, type ServerWebSocket, type Subprocess, spawn } from "bun"
 import "@cnet/core/env"
 import { parseAllowlist } from "@cnet/core/access/allowlist"
-import { SHARED_SESSION_COOKIE } from "@cnet/core/access/session-cookie"
 import jwt from "jsonwebtoken"
 import { FakeAgent } from "../test/jackbox/fake-agent"
 import { startFakeEdge } from "../test/jackbox/fake-edge"
@@ -45,6 +46,7 @@ const AUTHZ_PORT = 4005
 const EDGE_PORT = 8090
 const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379"
 const SECRET = "jackbox-dev-only-command-secret"
+const SEAT_SECRET = "jackbox-dev-only-seat-secret"
 const AUTH_SECRET = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? "jackbox-dev-secret"
 const ALLOWLIST =
   process.env.VAULT_ALLOWLIST ??
@@ -58,10 +60,10 @@ const env: Record<string, string> = {
   ...(process.env as Record<string, string>),
   NODE_ENV: "development",
   AUTH_SECRET,
-  AUTH_COOKIE_DOMAIN: DOMAIN,
   VAULT_ALLOWLIST: ALLOWLIST,
   REDIS_URL,
   JACKBOX_CMD_SECRET: SECRET,
+  JACKBOX_SEAT_SECRET: SEAT_SECRET,
   JACKBOX_URL: `${SHELF}/`,
   JACKBOX_STREAM_URL: `${STREAM}/`,
   JACKBOX_AUTHZ_PORT: String(AUTHZ_PORT),
@@ -105,8 +107,11 @@ function devSignInPage(): Response {
   )
 }
 
+/* The name next-auth uses over plain http in development, host-only as on martin.cam. */
+const SESSION_COOKIE = "authjs.session-token"
+
 function sessionCookie(value: string, maxAge: number): string {
-  return `${SHARED_SESSION_COOKIE}=${value}; Domain=${DOMAIN}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`
+  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`
 }
 
 async function forward(req: Request, target: string, path: string): Promise<Response> {

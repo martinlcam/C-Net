@@ -99,34 +99,42 @@ describe("jackbox stop", () => {
 })
 
 describe("jackbox config", () => {
-  test("is off unless both the secret and the cookie domain are set", () => {
+  const ON = { JACKBOX_CMD_SECRET: "cmd", JACKBOX_SEAT_SECRET: "seat" }
+
+  test("is off unless both the command secret and the seat secret are set", () => {
     expect(jackboxConfig({})).toBeNull()
     expect(jackboxConfig({ JACKBOX_CMD_SECRET: "x" })).toBeNull()
-    expect(jackboxConfig({ AUTH_COOKIE_DOMAIN: ".martin.cam" })).toBeNull()
-    const on = jackboxConfig({ JACKBOX_CMD_SECRET: "x", AUTH_COOKIE_DOMAIN: ".martin.cam" })
+    expect(jackboxConfig({ JACKBOX_SEAT_SECRET: "x" })).toBeNull()
+    const on = jackboxConfig(ON)
     expect(on?.defaultCap).toBe(6)
     expect(on?.authzHost).toBe("127.0.0.1")
     expect(on?.authzPort).toBe(4005)
+    expect(on?.shelfOrigin).toBe("https://jackbox.martin.cam")
+    expect(on?.siteOrigin).toBe("https://martin.cam")
+    expect(on?.shelfUrl).toBe("https://jackbox.martin.cam/")
   })
 
-  test("reads the cap, packs and port", () => {
+  test("refuses a seat secret that is another secret", () => {
+    expect(jackboxConfig({ ...ON, JACKBOX_SEAT_SECRET: "cmd" })).toBeNull()
+    expect(jackboxConfig({ ...ON, AUTH_SECRET: "seat" })).toBeNull()
+    expect(jackboxConfig({ ...ON, NEXTAUTH_SECRET: "seat" })).toBeNull()
+  })
+
+  test("reads the cap, packs, port and origins", () => {
     const on = jackboxConfig({
-      JACKBOX_CMD_SECRET: "x",
-      AUTH_COOKIE_DOMAIN: ".martin.cam",
+      ...ON,
       JACKBOX_VIEWER_CAP: "8",
       JACKBOX_PACKS: "pp1,pp2",
       JACKBOX_AUTHZ_PORT: "4100",
+      JACKBOX_URL: "http://jackbox.cnet.localhost:8080/",
+      NEXT_PUBLIC_SITE_URL: "http://cnet.localhost:8080",
     })
     expect(on?.defaultCap).toBe(8)
     expect([...(on?.packs ?? [])]).toEqual(["pp1", "pp2"])
     expect(on?.authzPort).toBe(4100)
-    expect(
-      jackboxConfig({
-        JACKBOX_CMD_SECRET: "x",
-        AUTH_COOKIE_DOMAIN: ".m",
-        JACKBOX_VIEWER_CAP: "zero",
-      })?.defaultCap
-    ).toBe(6)
+    expect(on?.shelfOrigin).toBe("http://jackbox.cnet.localhost:8080")
+    expect(on?.siteOrigin).toBe("http://cnet.localhost:8080")
+    expect(jackboxConfig({ ...ON, JACKBOX_VIEWER_CAP: "zero" })?.defaultCap).toBe(6)
   })
 })
 

@@ -1,6 +1,13 @@
-import { sessionCookieDomain } from "@cnet/core/access/session-cookie"
+import { sessionCookieNames } from "@cnet/core/access/session-cookie"
+import { SHELF_COOKIE } from "@cnet/core/jackbox/seat"
 import { isJackboxHost, jackboxEnabled } from "@cnet/core/jackbox/settings"
 import { type NextRequest, NextResponse } from "next/server"
+import {
+  expireOldCookies,
+  oldSessionCookies,
+  SESSION_MOVE_PATH,
+  wantsMove,
+} from "@/lib/session-move"
 import { SITE_URL } from "@/lib/site"
 
 // Edge-safe storage-role guard.
@@ -19,10 +26,10 @@ import { SITE_URL } from "@/lib/site"
 // authorize every action) and keeps the proxy dependency-free. Anything
 // unexpected fails open, so site availability never depends on this guard.
 
-// With AUTH_COOKIE_DOMAIN set the session cookie is __Secure-cnet.session-token; the old
-// authjs one is left unread (lib/auth.config.ts), so it must not steer anyone here either.
-const sessionCookieFragment = () =>
-  sessionCookieDomain() ? "cnet.session-token" : "authjs.session-token"
+// The names the session is read from (lib/auth.config.ts); an older cookie that is no longer
+// read must not steer anyone here either. Auth.js may split one into name.0, name.1, ...
+const isSessionCookie = (name: string) =>
+  sessionCookieNames().some((n) => name === n || name.startsWith(`${n}.`))
 const STORAGE_LANDING = "/cnet/dashboard/files"
 
 const SUPER_ONLY_PREFIXES = ["/cnet/dashboard/settings", "/cnet/dashboard/admin"]
@@ -38,13 +45,11 @@ function readRole(req: NextRequest): string | undefined {
   // Collect the session cookie, reassembling Auth.js chunks (name.0, name.1, ...).
   const chunks = req.cookies
     .getAll()
-    .filter((c) => c.name.includes(sessionCookieFragment()))
+    .filter((c) => isSessionCookie(c.name))
     .sort((a, b) => a.name.localeCompare(b.name))
-  if (chunks.length === 0) return undefined
-  const payload = chunks
-    .map((c) => c.value)
-    .join("")
-    .split(".")[1]
+  const token = chunks.map((c) => c.value).join("")
+  if (!token) return undefined
+  const payload = token.split(".")[1]
   if (!payload) return undefined
   try {
     const claims = JSON.parse(b64urlDecode(payload)) as { role?: unknown }
@@ -99,9 +104,11 @@ const JACKBOX_PASSTHROUGH_PREFIXES = ["/api/", "/_next/", "/robots.txt", "/sitem
 
 /**
  * `jackbox.martin.cam` (any path) is served by the `/jackbox` shelf (next.config.js), as invite's
- * host is by `/invite`. A visitor with no session cookie at all goes straight to the one sign-in on
- * martin.cam, with a 303; once signed in, `/jackbox/go` there sends them back. Off until the
- * feature is configured (@cnet/core jackbox/settings).
+ * host is by `/invite`. The main sign-in cookie is host-only on martin.cam and never comes here;
+ * the shelf host has its own shelf session cookie. A visitor without one goes to
+ * martin.cam/jackbox/go with a 303, which signs them in there if need be and hands a one-time
+ * code back to this host (docs/jackbox.md). Off until the feature is configured (@cnet/core
+ * jackbox/settings).
  */
 function jackboxRoute(req: NextRequest): HostRoute | NextResponse | null {
   if (!jackboxEnabled() || !isJackboxHost(req.headers.get("host"))) return null
@@ -109,9 +116,8 @@ function jackboxRoute(req: NextRequest): HostRoute | NextResponse | null {
   if (JACKBOX_PASSTHROUGH_PREFIXES.some((p) => pathname.startsWith(p))) return null
   if (STATIC_FILE_RE.test(pathname)) return null
 
-  const signedIn = req.cookies.getAll().some((c) => c.name.includes(sessionCookieFragment()))
-  if (!signedIn) {
-    return NextResponse.redirect(`${SITE_URL}/auth/signin?callbackUrl=/jackbox/go`, 303)
+  if (!req.cookies.get(SHELF_COOKIE)?.value) {
+    return NextResponse.redirect(`${SITE_URL}/jackbox/go`, 303)
   }
   return "jackbox"
 }
@@ -125,16 +131,39 @@ function routeTo(req: NextRequest, route: HostRoute | null): NextResponse {
   return NextResponse.next({ request: { headers } })
 }
 
+/**
+ * A page load with an old sign-in cookie and no __Host- one, before the move's end date: off to
+ * the route that checks the token and moves it (lib/session-move.ts), then back here. Only for
+ * GET and HEAD outside /api/, so no body is lost and the route never sends itself there.
+ */
+function sessionMoveRedirect(req: NextRequest, cookie: string | null): NextResponse | null {
+  if (req.method !== "GET" && req.method !== "HEAD") return null
+  const { pathname, search } = req.nextUrl
+  if (pathname.startsWith("/api/")) return null
+  if (!wantsMove(cookie, req.headers.get("host"), SITE_URL, Date.now())) return null
+  const target = new URL(SESSION_MOVE_PATH, SITE_URL)
+  target.searchParams.set("next", `${pathname}${search}`)
+  return NextResponse.redirect(target, 307)
+}
+
 export default function proxy(req: NextRequest) {
   const route = inviteRoute(req) ?? jackboxRoute(req)
   if (route instanceof NextResponse) return route
   if (route) return routeTo(req, route)
 
+  const cookie = req.headers.get("cookie")
+  const move = sessionMoveRedirect(req, cookie)
+  if (move) return move
+  // Old cookies that are not to be moved (a __Host- one is there, or the end date has passed)
+  // are expired here. While a move is still wanted (a POST, an /api/ call), they are left for it.
+  const old = wantsMove(cookie, req.headers.get("host"), SITE_URL, Date.now())
+    ? []
+    : oldSessionCookies(cookie, req.headers.get("host"), SITE_URL)
   const { pathname } = req.nextUrl
   if (readRole(req) === "storage" && isSuperOnlyRoute(pathname)) {
-    return NextResponse.redirect(new URL(STORAGE_LANDING, req.url))
+    return expireOldCookies(NextResponse.redirect(new URL(STORAGE_LANDING, req.url)), old)
   }
-  return routeTo(req, null)
+  return expireOldCookies(routeTo(req, null), old)
 }
 
 export const config = {

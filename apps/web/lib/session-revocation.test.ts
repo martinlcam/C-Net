@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import type { Revocations } from "@cnet/core/auth/revocation"
-import { type SessionJwtDeps, sessionJwt } from "./session-revocation"
+import { revokeOnSignOut, type SessionJwtDeps, sessionJwt } from "./session-revocation"
 
 const list = (sids: string[], cutoffs: Record<string, number> = {}): Revocations => ({
   sids: new Set(sids),
@@ -60,5 +60,41 @@ describe("sessionJwt", () => {
     const token = { email: "a@x.test", sid: "s1", iat: 10 }
     expect(await sessionJwt(token, undefined, d)).toEqual(token)
     expect(logged).toHaveLength(1)
+  })
+})
+
+describe("revokeOnSignOut", () => {
+  it("revokes the session id the token carries", async () => {
+    const revoked: string[] = []
+    await revokeOnSignOut(
+      { sid: "sid-1" },
+      async (sid) => revoked.push(sid),
+      () => {}
+    )
+    expect(revoked).toEqual(["sid-1"])
+  })
+
+  it("does nothing for a token without a sid", async () => {
+    const revoked: string[] = []
+    for (const token of [{}, { sid: 5 }, { sid: "" }, null, undefined]) {
+      await revokeOnSignOut(
+        token,
+        async (sid) => revoked.push(sid),
+        () => {}
+      )
+    }
+    expect(revoked).toEqual([])
+  })
+
+  it("logs a failed write rather than failing the sign-out", async () => {
+    const logged: string[] = []
+    await revokeOnSignOut(
+      { sid: "sid-1" },
+      async () => {
+        throw new Error("db down")
+      },
+      (m) => logged.push(m)
+    )
+    expect(logged[0]).toContain("db down")
   })
 })

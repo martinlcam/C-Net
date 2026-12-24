@@ -1,17 +1,26 @@
 /*
- * A stand-in for the edge VM's Caddy (plan 6.2), for tests and `bun run jackbox:dev`: every
- * request asks authz with the browser's Cookie header, as forward_auth does; a 204 with a role
- * gets the "stream", anything else gets authz's own answer, body and status unchanged. The
- * stream is a plain page that says which role it was let in as.
+ * A stand-in for the edge VM's Caddy (plan 6.2), for tests and `bun run jackbox:dev`.
+ *
+ * POST /_jbx/seat is the seat exchange: the edge passes it to authz's /jackbox/seat with its
+ * body and Origin, and lets its answer through whole, Set-Cookie and CORS headers too. That is
+ * the one path on which the edge lets a Set-Cookie reach the browser.
+ *
+ * Every other request asks authz with the browser's Cookie header, as forward_auth does; a 204
+ * with a role gets the "stream", anything else gets authz's own answer, body and status
+ * unchanged. The stream is a plain page that says which role it was let in as.
  */
 
 export type FakeEdge = { port: number; stop: () => void }
 
+const SEAT_PATH = "/_jbx/seat"
+
 export function startFakeEdge(authzUrl: string, port = 0): FakeEdge {
+  const seatUrl = new URL("seat", authzUrl).toString()
   const server = Bun.serve({
     port,
     hostname: "127.0.0.1",
     async fetch(req) {
+      if (new URL(req.url).pathname === SEAT_PATH) return exchange(req, seatUrl)
       const auth = await fetch(authzUrl, {
         headers: { cookie: req.headers.get("cookie") ?? "" },
       }).catch(() => null)
@@ -33,6 +42,24 @@ export function startFakeEdge(authzUrl: string, port = 0): FakeEdge {
     },
   })
   return { port: server.port ?? port, stop: () => server.stop(true) }
+}
+
+/* As the edge's `handle /_jbx/seat`: POST only, no cookies sent on, the answer let through. */
+async function exchange(req: Request, seatUrl: string): Promise<Response> {
+  if (req.method !== "POST") return new Response("Not found", { status: 404 })
+  const headers: Record<string, string> = { "content-type": "text/plain" }
+  const origin = req.headers.get("origin")
+  if (origin) headers.origin = origin
+  const res = await fetch(seatUrl, {
+    method: "POST",
+    headers,
+    body: await req.arrayBuffer(),
+  }).catch(() => null)
+  if (!res) return new Response("Bad gateway", { status: 502 })
+  const out = new Headers(res.headers)
+  out.delete("content-encoding")
+  out.delete("content-length")
+  return new Response(res.status === 204 ? null : res.body, { status: res.status, headers: out })
 }
 
 function fakeStream(role: string): string {

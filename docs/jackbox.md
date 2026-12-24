@@ -1,14 +1,18 @@
 # Jackbox shelf (jackbox.martin.cam)
 
-The C-Net side of the Jackbox cabinet: the shelf page, the session lock and seats, the command
-channel to the launch agent on the Nitro, and the authz endpoint the stream host's edge asks
-before it passes a viewer through. The game VM, the edge VM, the launch agent and the Nitro
+The C-Net side of the Jackbox cabinet: the shelf page and its own sign-in, the session lock and
+seats, the command channel to the launch agent on the Nitro, and the authz and seat-exchange
+endpoints the stream host's edge uses. The game VM, the edge VM, the launch agent and the Nitro
 firewall are not in this repo.
 
-Nothing here does anything until `AUTH_COOKIE_DOMAIN` and `JACKBOX_CMD_SECRET` are both set.
+Nothing here does anything until `JACKBOX_CMD_SECRET` and `JACKBOX_SEAT_SECRET` are both set.
 Until then the shelf and `/jackbox/go` are 404, the jackbox host is not routed, the
-`/svc/jackbox/*` routes answer 404, the authz listener does not open, and the session cookie
-keeps its old name and host-only scope.
+`/svc/jackbox/*` routes answer 404, and the authz listener does not open.
+
+The login cookie never leaves martin.cam. It is host-only there, so neither jackbox.martin.cam
+nor the stream host (stream.martin.cam, on the less trusted edge VM) is ever sent it. The shelf
+host has its own session, handed over from martin.cam with a one-time code, and the stream host
+has its own seat cookie, which lives 3 minutes and is good only for one seat in one game.
 
 ## Who can do what
 
@@ -27,65 +31,177 @@ There is no Jackbox role or flag. Being on the allowlist is enough, as for the r
 
 | Variable | Value | What it does |
 |---|---|---|
-| `AUTH_COOKIE_DOMAIN` | `.martin.cam` | The session cookie becomes `__Secure-cnet.session-token` on `.martin.cam`, so jackbox.martin.cam and the stream host see it. Unset: host-only, old name. |
 | `JACKBOX_CMD_SECRET` | `openssl rand -hex 32` | Signs commands and replies on the Redis channel. The same value goes in the Nitro's `/etc/jbx/agent.env`. Do not reuse the bayd secret. |
-| `JACKBOX_URL` | `https://jackbox.martin.cam/` (default) | Where `/jackbox/go` sends people after sign-in. |
-| `JACKBOX_STREAM_URL` | `https://stream.martin.cam/` (default) | The iframe's `src`. http(s) only. |
+| `JACKBOX_SEAT_SECRET` | `openssl rand -hex 32` | Signs the hand-off codes, shelf sessions, seat tickets and seat cookies (below). Read by the API and the web app; nothing else has it. Must differ from `JACKBOX_CMD_SECRET` and `AUTH_SECRET`/`NEXTAUTH_SECRET`, or the feature stays off and the API logs why. Changing it signs everyone out of the shelf (they are handed over again at once) and ends every seat cookie. |
+| `JACKBOX_URL` | `https://jackbox.martin.cam/` (default) | The shelf. Its origin is the only one the hand-off lands on and the only one the seat exchange answers. |
+| `JACKBOX_STREAM_URL` | `https://stream.martin.cam/` (default) | The iframe's `src`. http(s) only. The seat exchange is `/_jbx/seat` on its origin. |
 | `JACKBOX_VIEWER_CAP` | `6` (default) | Seats, the owner's included. `SET jackbox:cap N` in Redis overrides it live. |
 | `JACKBOX_PACKS` | e.g. `pp3,pp7,quiplash3` | The packs installed on the game VM. Unset: every pack in `packages/core/src/jackbox/packs.ts` is offered. |
 | `JACKBOX_AUTHZ_HOST` / `JACKBOX_AUTHZ_PORT` | `127.0.0.1` / `4005` (defaults) | The authz listener. Keep it on loopback; Caddy's `:8443` site is its only caller. |
 | `REDIS_JACKBOX_PASSWORD` | `openssl rand -base64 32` | Required by `deploy/compose.data.yml` for the agent's Redis user, and in the agent's own env. C-Net's apps do not read it. |
 | `ALLOWED_PAGE_ORIGINS` | unset | The origin gate already allows `https://jackbox.martin.cam` by default. |
+| `NEXT_PUBLIC_SITE_URL` | `https://martin.cam` | The only origin a hand-off code is accepted from, and where the shelf sends anyone without a shelf session. |
 
-After deploying with `AUTH_COOKIE_DOMAIN` set, **everyone signs in once**: the old host-only
-`__Secure-authjs.session-token` is no longer read, and it expires on its own.
+`AUTH_COOKIE_DOMAIN` is gone: remove it from `.env`. Nothing reads it.
 
-## Sign-in flow
+## Cookies
 
-1. A signed-out visitor opens `https://jackbox.martin.cam/`. `apps/web/proxy.ts` sees no session
-   cookie and answers `303` to `https://martin.cam/auth/signin?callbackUrl=/jackbox/go`.
-2. The normal sign-in runs. `safeCallbackUrl` stays path-only, so `/jackbox/go` passes.
-3. `/jackbox/go` on martin.cam answers `303 Location: JACKBOX_URL`. It takes no parameters.
-4. On the jackbox host, every path except `/api/`, `/_next/`, robots, sitemap and static files is
-   rewritten to `/jackbox`. The page re-checks the session and the allowlist on the server. A
-   cookie that is present but no longer valid redirects to the sign-in page with
-   `error=Unauthorized` (a 307, because it comes from `redirect()` in a server component).
+| Cookie | Host | Holds | Life | SameSite |
+|---|---|---|---|---|
+| `__Host-cnet.session-token` | martin.cam | the login (docs/sessions.md) | 30 days | Lax |
+| `__Host-jbx-shelf` | jackbox.martin.cam | the shelf session | 12 h | Lax |
+| `__Host-jbx-seat` | stream.martin.cam | one seat in one game | 3 min | Strict |
 
-## The session cookie and the anti-swap rule
+All three are `Secure`, `HttpOnly`, `Path=/` and have no `Domain`: the `__Host-` prefix makes the
+browser refuse them otherwise, and refuse any cookie of that name set by another host. So no
+`*.martin.cam` page can plant one for another host, and no host is sent another's.
 
-A page on any `*.martin.cam` host can plant a second `__Secure-cnet.session-token` with a more
-specific `Path`, which the browser sends first. So when `AUTH_COOKIE_DOMAIN` is set:
+Upgrading signs nobody out, until 2027-01-31. Before this, the login was
+`__Secure-cnet.session-token` on `Domain=.martin.cam`, so every subdomain got it, and before
+that next-auth's host-only `__Secure-authjs.session-token`. On martin.cam, a page load that
+carries one of those and no `__Host-cnet.session-token` at all goes through
+`/api/session-move` (`apps/web/lib/session-move.ts`), which copies the token into the new
+cookie only if it verifies with `AUTH_SECRET`, has not expired, is for an allowlisted email and
+is not revoked (and copies nothing while the revocation list cannot be read). Either way it
+expires the old cookies (`Domain=martin.cam` for the shared one) and sends the browser back. A
+request that already has a `__Host-` session cookie has the old ones expired and nothing
+copied. A hand-off claim on jackbox.martin.cam also expires the shared cookie.
 
-- the API's `extractToken` and the authz listener parse the raw `Cookie` header, and a request
-  that carries `__Secure-cnet.session-token` twice gets `401` and is not authenticated;
-- the shelf page does the same on the server: with the cookie twice it renders "Two sign-ins at
-  once" and no account, rather than one account while the API answers `401`;
-- the old cookie names are not read at all, so an old cookie can never collide with the new one.
+The move ends in code: from 2027-01-31 00:00 UTC (`SESSION_MOVE_ENDS_MS`) nothing is copied and
+the old names are only expired. A token lives 30 days from its last refresh, so none from before
+the cutover is valid by then.
 
-`Authorization: Bearer` still comes first in the API, as before.
+Until that date one hole is left open, and it is accepted: a page on any `*.martin.cam` host
+can still set the old wide cookie on `Domain=martin.cam`, and can push a browser's
+`__Host-` cookie out by filling its cookie jar. If that page holds a valid token of someone on
+the allowlist (a friend's), martin.cam will move it, and the browser is signed in to martin.cam
+as that person. Only a token that is still good and not revoked can be planted this way, and
+only until the end date.
 
-What this cannot catch: a page on a sibling host that overflows the browser's cookie jar for
-`martin.cam` can evict the real cookie, so that only its planted one is sent. That request has
-one cookie, and nothing on the server can tell it from a normal sign-in. A planted cookie still
-has to be a session token signed with `AUTH_SECRET`, so it is the planter's own session: the
-victim acts as the planter's account, not the other way round. The defences are outside this
-code: no `*.martin.cam` host serves pages anyone else controls (the stream host is sandboxed by
-the edge's CSP), and a planter's session can be ended from Vault Admin ("Sign out everywhere",
-docs/sessions.md).
+Until a browser has been to martin.cam or claimed a shelf session, it still sends its old shared
+cookie to the stream host, but nothing reads it there: authz takes only the seat cookie. Tokens
+that were sent to the stream host before the cutover stay valid as `Bearer` tokens on the API
+until they expire; see "Cutover" for ending them.
 
-## API (`/svc/jackbox/*`, session required)
+The seat cookie is `SameSite=Strict`, yet the iframe sends it: jackbox.martin.cam and
+stream.martin.cam are the same site (the same registrable domain, martin.cam), so the frame's
+requests are same-site, and the fetch that sets it is a same-site request too. Safari's
+tracking prevention (ITP) and its third-party cookie blocking only touch cookies of a different
+site from the top page. Here it is the same site, so the cookie counts as first-party on iOS
+too. This is reasoning, not tested on an iPhone.
+
+## Sign-in on the Jackbox hosts
+
+1. A visitor opens `https://jackbox.martin.cam/` with no shelf session. `apps/web/proxy.ts`
+   answers `303` to `https://martin.cam/jackbox/go`.
+2. `/jackbox/go` on martin.cam needs the login. Without one it sends the visitor to sign in,
+   with `callbackUrl=/jackbox/go`, and they come back here.
+3. Signed in and allowlisted, the page calls `POST /svc/jackbox/handoff` (login cookie, origin
+   gate as any API write) for a hand-off code. The code carries the account's display name, cut
+   to 64 characters with control characters removed (`shelfDisplayName`), so a long Google name
+   still makes a code that verifies. It submits that code in a form `POST` to
+   `https://jackbox.martin.cam/svc/jackbox/claim`. The code is in the body, never in a URL, so it
+   is not in history, logs or a `Referer`.
+4. The claim (`apps/api/src/jackbox/claim.ts`, a plain Express route, before the tsoa ones) needs
+   `Origin: https://martin.cam` and a code that verifies, is a hand-off code, and is under 30 s
+   old. The code's id is burnt in Redis (`SET NX`) before anything else, so it works once. The
+   sign-in it came from must still be allowlisted and not revoked. It answers `303` to the shelf
+   with `Set-Cookie: __Host-jbx-shelf`, `Referrer-Policy: no-referrer` and
+   `Cache-Control: no-store`. A refusal is a small `403` page with a link back to
+   `/jackbox/go`; a body over 4 kB is `413`.
+5. On the jackbox host (`/svc` goes to the API in Caddy, as on martin.cam), every path except
+   `/api/`, `/_next/`, robots, sitemap and static files is rewritten to `/jackbox`. The page checks the shelf session on the server. With an
+   invalid or expired one it starts the hand-off again; with one off the allowlist it shows the
+   sign-in error.
+
+Every `/svc/jackbox/*` route except `handoff` is authenticated by the shelf session alone
+(tsoa's `jackbox` scheme, `jackboxAuthentication` in `auth.middleware.ts`). The login cookie and
+`Authorization: Bearer` do not count there. The session carries the `sid` and issue time of the
+martin.cam sign-in it came from. Every call checks the allowlist and the revocations, so
+revoking that sign-in, "Sign out everywhere", or taking the email off the allowlist ends the
+shelf session within the 5 s the revocation list takes to reload. So does a normal sign-out on
+martin.cam: next-auth's `signOut` event revokes the `sid` of the sign-in it ends
+(`revokeOnSignOut`, `apps/web/lib/session-revocation.ts`), and the shelf session and seat
+cookie carry that `sid`. If Postgres cannot be written at that moment, the sign-out still clears
+the login cookie, logs, and the shelf session lasts its 12 h. A sign-in from before session ids
+has no `sid` to revoke; "Sign out everywhere" ends it.
+
+All four tokens (hand-off code, shelf session, seat ticket, seat cookie) are
+`base64url(JSON).base64url(HMAC-SHA256)` with `JACKBOX_SEAT_SECRET`
+(`packages/core/src/jackbox/seat.ts`). The kind is in the signed bytes, so one kind is never
+taken for another, and a token claiming a longer life than its kind allows is refused.
+
+| Token | Life | Made by | Spent by |
+|---|---|---|---|
+| hand-off code | 30 s, once | `POST /svc/jackbox/handoff` on martin.cam | the claim |
+| shelf session | 12 h | the claim | every shelf call |
+| seat ticket | 30 s, once | `POST /svc/jackbox/join` | the seat exchange |
+| seat cookie | 3 min | the seat exchange | authz |
+
+## The seat cookie
+
+Each join (on load, then every 20 s while the page is visible) answers with a seat ticket bound
+to the game's `sid`, the email, the role (controller for the game's owner) and the shelf
+session's sign-in. The shelf posts the ticket to `https://stream.martin.cam/_jbx/seat`, as
+`text/plain` with credentials and `referrerPolicy: "no-referrer"`. That is a simple CORS request,
+so there is no preflight. The edge passes it, and nothing else, to CT 110's `:8443` site, which
+hands it to the authz listener's `POST /jackbox/seat`. That listener checks:
+
+- `Origin` is the shelf's;
+- the ticket verifies, is a ticket, and is under 30 s old;
+- its id is unspent (burnt in Redis, `jackbox:ticket-used:<id>`);
+- the sign-in still holds;
+- the game is the one running and not stopping;
+- the email holds a live seat and is not kicked.
+
+It then answers `204` with CORS for the shelf's origin and
+`Set-Cookie: __Host-jbx-seat` (3 min). Anything else is `403`, with CORS headers only for the
+shelf's own origin, so another page cannot even see the answer.
+
+Before the body is read, the exchange is rate limited: 30 a minute per address
+(`CF-Connecting-IP`, which the edge passes on) and 300 a minute in all, so varying that header
+does not get round it (`EXCHANGE_LIMITS` in `authz-server.ts`). Past that it is `429` with
+`Retry-After`. A body over 2 kB is `413`: a `Content-Length` over it is refused without reading
+the body, and a body sent without one is cut off once it passes 2 kB. A seated tab spends one
+ticket on load and one every 20 s. The shelf shows "Could not
+reach the stream." when the exchange fails.
+
+So a kicked or revoked watcher, or one whose seat lapsed or whose game ended, gets no new seat
+cookie, and authz refuses the one they have at once. The cookie itself runs out within 3
+minutes. A stream that is already open is cut by the recheck, as before.
+
+## The cookie and the anti-swap rule
+
+A page on a sibling host could once plant a second `__Secure-cnet.session-token` with a more
+specific `Path`, which the browser sends first. `__Host-` cookies cannot be set by another host,
+and no longer have a `Domain` to plant on, but the old rule stays:
+
+- the API's `extractToken` takes only `__Host-cnet.session-token` outside development, and a
+  request that carries it twice gets `401`;
+- the shelf session and the seat cookie are refused when sent twice (`401`), on the API and on
+  authz, and the shelf page renders "Two sign-ins at once" with no account;
+- the old cookie names are never read as a session. On martin.cam, until 2027-01-31, one whose
+  token fully verifies may be moved into the `__Host-` cookie when there is none (above); after
+  that they are only expired.
+
+`Authorization: Bearer` still comes first in the API, as before, except on the shelf routes.
+
+## API (`/svc/jackbox/*`, shelf session required)
 
 | Route | |
 |---|---|
 | `GET status` | `{state, pack, owner, youAreOwner, seated, seatsUsed, cap, canStart, canStop, canModerate, error, packs, seatHolders?, kicked?}`. `owner` is a display name; `seatHolders` and `kicked` (emails) only for the superuser. |
 | `POST start {pack}` | `422` for a pack not installed; `409` when offline, busy, or someone else just started one. |
 | `POST stop`, `POST restart` | The owner or the superuser. The superuser may also clear an `error` with no session. |
-| `POST join` | Takes or renews a seat for 60 s. `409 full` when the cap is reached; `403` for someone kicked from this session. The shelf renews every 20 s while the page is visible. |
+| `POST join` | Takes or renews a seat for 60 s and answers with a seat ticket. `409 full` when the cap is reached; `403` for someone kicked from this session. The shelf renews every 20 s while the page is visible. |
 | `POST leave` | Frees the seat; sent on `pagehide` with `fetch(..., {keepalive: true})`. |
+| `POST handoff` | On martin.cam, with the login (the one route here that takes it). A hand-off code for the claim. |
+| `POST claim` (form, `code`) | On jackbox.martin.cam, from martin.cam's page. See the sign-in steps. |
 | `POST kick {email}`, `POST unkick {email}`, `POST recheck` | Superuser. `kick` drops the seat and keeps that email out of this session (join and authz refuse it) until the session ends or `unkick`; `recheck` sends `recheck` so the agent drops pages whose seat is gone. |
 
-Each user may call `start`, `stop` and `restart` 4 times a minute each, `join` 20 times, and the
-superuser's `kick`, `unkick` and `recheck` 20 times together; past that the answer is `429`, which
+Each user may call `start`, `stop` and `restart` 4 times a minute each, `join` 20 times, `handoff`
+10 times, and the superuser's `kick`, `unkick` and `recheck` 20 times together; the claim
+takes 30 attempts per address in 10 minutes; past that the answer is `429`, which
 the shelf does not show (its next poll or renewal tries again). Every attempt counts.
 
 The shelf polls `status` every 3 s. A `401`/`403` shows "Sign in again"; anything else shows
@@ -107,6 +223,7 @@ The shelf polls `status` every 3 s. A `401`/`403` shows "Sign in again"; anythin
 | `jackbox:rechecked` | marker after an automatic recheck | `EX 60` |
 | `jackbox:reply-seen:<sig>` | a reply already handled | `EX 120` |
 | `jackbox:rate:<action>:<email>` | attempts this minute | `PX 60000` from the first |
+| `jackbox:ticket-used:<id>` | a hand-off code or seat ticket already spent | `PX` twice its life |
 
 Joining is one Lua script: someone kicked gets nothing; a live member or the owner always gets a
 seat, and anyone else only while the live seats are under the cap, counting the owner's seat as
@@ -155,24 +272,62 @@ What the API does with heartbeats:
   sent just before the Stop cannot free the shelf early. Seats are cleared at once, so the stream
   host stops letting people in at once.
 
-## Authz (for the stream host's edge)
+## Authz and the seat exchange (for the stream host's edge)
 
 The API opens a second listener on `JACKBOX_AUTHZ_HOST:JACKBOX_AUTHZ_PORT` (`127.0.0.1:4005`)
-that serves only `GET /jackbox/authz`. It is not reachable through `/svc` on the `:80` site.
-CT 110's Caddy exposes it to the edge on `https://192.168.1.84:8443/svc/jackbox/authz`
-(`deploy/Caddyfile`), and the edge's `forward_auth` sends the browser's `Cookie` to it.
+that serves only `GET /jackbox/authz` and `POST /jackbox/seat`. It is not reachable through
+`/svc` on the `:80` site. CT 110's Caddy exposes both to the edge on
+`https://192.168.1.84:8443/svc/jackbox/authz` and `/svc/jackbox/seat` (`deploy/Caddyfile`). The
+edge's `forward_auth` sends the browser's `Cookie` to authz. It proxies `POST /_jbx/seat` to the
+exchange, with no `Cookie`, and lets the exchange's `Set-Cookie` through on that path only.
+
+Authz reads `__Host-jbx-seat` and nothing else:
 
 | Answer | When |
 |---|---|
-| `204`, `X-Jbx-Role: controller` | a live seat, and the lock owner |
-| `204`, `X-Jbx-Role: viewer` | a live seat |
-| `401` | the session cookie twice |
-| `403` | no cookie, an invalid session, not allowlisted, no session running, a Stop under way, or no live seat |
-| `503` | Redis unreachable |
+| `204`, `X-Jbx-Role: controller` | a seat cookie for the controller, whose email is the lock's owner, with a live seat |
+| `204`, `X-Jbx-Role: viewer` | any other good seat cookie with a live seat |
+| `401` | the seat cookie twice |
+| `403` | no seat cookie, an invalid or expired one, a revoked or no longer allowlisted sign-in, another game's, no game running, a Stop under way, a kicked email, or no live seat |
+| `503` | Redis unreachable, or revocations never loaded |
 
-Refusals carry the static HTML "Not seated. Use the shelf." and `Cache-Control: no-store`. There
-is never a `Location` or a `Set-Cookie`, so the frame never navigates to the shelf or to Google.
-It holds no secret and returns only a role.
+Refusals carry the static HTML "Not seated. Use the shelf." and `Cache-Control: no-store`.
+Authz never answers with a `Location` or a `Set-Cookie`, so the frame never navigates to the
+shelf or to Google. It holds no secret and returns only a role.
+
+The edge VM's Caddyfile (plan 6.2, not in this repo) needs this in its `http://:8080` site: the
+exchange in its own `handle`, the existing `route` wrapped in another, and `-Set-Cookie` kept
+everywhere but the exchange.
+
+```caddy
+	handle /_jbx/seat {
+		@notpost not method POST
+		respond @notpost 405
+		request_header -Cookie
+		request_header -Authorization
+		request_header -X-Jbx-Role
+		rewrite * /svc/jackbox/seat
+		reverse_proxy https://192.168.1.84:8443 {
+			header_up Host {upstream_hostport}
+			transport http {
+				tls_trust_pool file /etc/caddy/ct110-root.crt
+			}
+		}
+	}
+	handle {
+		route {
+			# ... the existing route, unchanged ...
+		}
+	}
+	@notseat not path /_jbx/seat
+	header @notseat -Set-Cookie
+	header {
+		-Service-Worker-Allowed
+		-Clear-Site-Data
+		>Content-Security-Policy "frame-ancestors https://jackbox.martin.cam; sandbox allow-scripts allow-same-origin allow-pointer-lock"
+		>Cache-Control "private, no-store"
+	}
+```
 
 ## Frame policy
 
@@ -183,8 +338,17 @@ preview frames `/svc/vault` downloads from the same origin. The shelf frames the
 `sandbox="allow-scripts allow-same-origin allow-pointer-lock"`, `allow="autoplay"`
 and `referrerpolicy="no-referrer"`. The frame is not granted `fullscreen`: the shelf's own button
 fullscreens the element around the frame from the parent page, and the stream cannot take the
-screen by itself (its `requestFullscreen` is refused by the permissions policy). The stream host sends
-`frame-ancestors https://jackbox.martin.cam` (edge Caddy, plan 6.2).
+screen by itself (its `requestFullscreen` is refused by the permissions policy). The stream host sends,
+on every answer (edge Caddy, plan 6.2):
+
+```
+Content-Security-Policy: frame-ancestors https://jackbox.martin.cam; sandbox allow-scripts allow-same-origin allow-pointer-lock
+```
+
+`frame-ancestors` keeps any other page from framing the stream. `sandbox` applies the same
+sandbox as the iframe's attribute to the stream's own documents, so they stay sandboxed even when
+opened outside the frame (no popups, forms, top navigation or downloads). Keep both: pasting
+only `frame-ancestors` drops the sandbox.
 
 ## Redis ACL for the agent
 
@@ -222,10 +386,31 @@ refused.
 ## Turning it on
 
 1. `/opt/cnet/.env`: set the variables above; restart the API and the web app.
+   The edge VM: the Caddyfile change above, then reload its Caddy.
 2. `deploy/Caddyfile`: replace `<NITRO_IP>`, copy it to `/etc/caddy/Caddyfile` in CT 110, reload.
 3. Cloudflare tunnel: add `jackbox.martin.cam → http://localhost:80` above the 404 rule, and the
    DNS CNAME to the tunnel; restart cloudflared. The stream host has its own tunnel on the edge VM.
 4. Redis: with `REDIS_JACKBOX_PASSWORD` in `.env`, `docker compose -f deploy/compose.data.yml up -d`.
+
+## Cutover
+
+In this order:
+
+1. Deploy this code. Nothing changes yet for the Jackbox hosts while the `JACKBOX_*` secrets are
+   unset.
+2. At once: the server env (`/opt/cnet/.env`: set `JACKBOX_SEAT_SECRET`, remove
+   `AUTH_COOKIE_DOMAIN`; restart the API and the web app), CT 110's `deploy/Caddyfile`, and the
+   edge VM's Caddyfile (above). The edge must not keep forwarding the old cookie to authz, and
+   authz no longer reads it.
+3. `AUTH_SECRET` is not rotated. Instead, sessions that were sent to the stream host before the
+   cutover (every account that opened the shelf while the login was on `Domain=.martin.cam`)
+   are ended one email at a time with "Sign out everywhere" (docs/sessions.md). Those people
+   sign in again; nobody else is signed out.
+4. If the edge VM is ever suspected of having kept tokens, rotate `AUTH_SECRET`: it ends every
+   session at once and signs everyone out.
+
+Rolling the code back signs everyone out who has the new cookie: the old code reads only the old
+names, and those have been expired. The old code also needs `AUTH_COOKIE_DOMAIN` back.
 
 ## Listeners
 
@@ -248,9 +433,12 @@ open http://cnet.localhost:8080/__dev/signin
 fake launch agent on the Redis channel (`apps/api/test/jackbox/fake-agent.ts`), a fake edge that
 asks the real authz listener and serves a test-card "stream" (`fake-edge.ts`), and a front door
 on `:8080` that does what Caddy and the tunnels do: `cnet.localhost` is martin.cam,
-`jackbox.cnet.localhost` the shelf, `stream.cnet.localhost` the stream host. The cookie's
-Domain is `cnet.localhost`. `/__dev/signin` replaces Google and signs a session for an
+`jackbox.cnet.localhost` the shelf, `stream.cnet.localhost` the stream host, whose
+`/_jbx/seat` it passes to the exchange as the edge does. Cookies are host-only, as in
+production. The dev login cookie is next-auth's plain `authjs.session-token`; the shelf and
+seat cookies keep their `__Host-` names, because Chrome and Firefox accept Secure cookies over
+http on `*.localhost`. `/__dev/signin` replaces Google and signs a session for an
 allowlisted email (`VAULT_ALLOWLIST`, or three dev accounts by default, Martin's superuser one
-included). It refuses to run with `NODE_ENV=production`.
+included), then goes through the hand-off to the shelf. It refuses to run with `NODE_ENV=production`.
 
 The tests in `apps/api/test/jackbox/` use the same fakes against a real Redis.

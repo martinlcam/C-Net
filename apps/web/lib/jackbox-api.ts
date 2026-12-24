@@ -61,7 +61,10 @@ export const jackboxApi = {
   start: (pack: string) => call<JackboxStatus>("POST", "/start", { pack }),
   stop: () => call<JackboxStatus>("POST", "/stop", {}),
   restart: () => call<JackboxStatus>("POST", "/restart", {}),
-  join: () => call<{ seated: true; refreshMs: number }>("POST", "/join", {}),
+  /** Takes or keeps a seat; the ticket is spent at the stream host (exchangeSeat) for its cookie. */
+  join: () => call<{ seated: true; refreshMs: number; ticket: string }>("POST", "/join", {}),
+  /** On martin.cam, signed in there: a one-time code for the shelf host (jackbox/go). */
+  handoff: () => call<{ code: string }>("POST", "/handoff", {}),
   kick: (email: string) => call<void>("POST", "/kick", { email }),
   unkick: (email: string) => call<void>("POST", "/unkick", { email }),
   recheck: () => call<void>("POST", "/recheck", {}),
@@ -75,4 +78,27 @@ export const jackboxApi = {
       body: "{}",
     }).catch(() => {})
   },
+}
+
+/*
+ * Spend a seat ticket at the stream host, which answers with its own short seat cookie: the
+ * stream host never sees a sign-in cookie. The ticket goes in a text/plain body, a CORS
+ * request that needs no preflight, so it is never in a URL, a log line or a Referer. The ticket
+ * is single-use and lives 30 s. Resolves true when the cookie was set (204).
+ */
+export async function exchangeSeat(seatUrl: string, ticket: string): Promise<boolean> {
+  try {
+    const res = await fetch(seatUrl, {
+      method: "POST",
+      mode: "cors",
+      credentials: "include",
+      cache: "no-store",
+      referrerPolicy: "no-referrer",
+      headers: { "Content-Type": "text/plain" },
+      body: ticket,
+    })
+    return res.status === 204
+  } catch {
+    return false
+  }
 }

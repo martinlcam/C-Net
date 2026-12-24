@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { Spinner } from "@/components/Spinner"
 import {
+  exchangeSeat,
   isRateLimited,
   JackboxApiError,
   type JackboxStatus,
@@ -35,6 +36,8 @@ import { type BoxLook, boxLook } from "./bookcase-layout"
 type Props = {
   catalogue: JackboxPack[]
   streamUrl: string
+  /** Where a seat ticket is spent for the stream host's seat cookie (the edge's /_jbx/seat). */
+  seatUrl: string
   superuser: boolean
 }
 
@@ -62,13 +65,20 @@ const STATE_DOT: Record<ShelfState, string> = {
   offline: "bg-gc-faint",
 }
 
-const SIGN_IN = `${SITE_URL}/auth/signin?callbackUrl=/jackbox/go`
+/* The shelf session ended: get a new one from the main site, signing in there if need be. */
+const SIGN_IN = `${SITE_URL}/jackbox/go`
+
+/** Take or keep the seat, then spend its ticket at the stream host. False: no seat cookie. */
+async function takeSeat(seatUrl: string): Promise<boolean> {
+  const { ticket } = await jackboxApi.join()
+  return exchangeSeat(seatUrl, ticket)
+}
 
 function packTitle(catalogue: JackboxPack[], id: string | null): string {
   return catalogue.find((p) => p.id === id)?.title ?? "the pack"
 }
 
-export function Shelf({ catalogue, streamUrl, superuser }: Readonly<Props>) {
+export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Props>) {
   const [status, setStatus] = useState<JackboxStatus | null>(null)
   const [reconnecting, setReconnecting] = useState(false)
   const [signedOut, setSignedOut] = useState(false)
@@ -124,7 +134,12 @@ export function Shelf({ catalogue, streamUrl, superuser }: Readonly<Props>) {
     setProblem(null)
     setFull(false)
     try {
-      await jackboxApi.join()
+      // The frame is shown only once the stream host has the seat cookie, so it never loads
+      // without one and shows a sign-in error instead of the game.
+      if (!(await takeSeat(seatUrl))) {
+        setProblem("Could not reach the stream.")
+        return
+      }
       joinedAt.current = Date.now()
       setJoined(true)
     } catch (error) {
@@ -132,14 +147,14 @@ export function Shelf({ catalogue, streamUrl, superuser }: Readonly<Props>) {
       else if (!isRateLimited(error))
         setProblem(error instanceof Error ? error.message : "Could not take a seat.")
     }
-  }, [])
+  }, [seatUrl])
 
   const leave = useCallback(() => {
     setJoined(false)
     jackboxApi.leave()
   }, [])
 
-  useSeat(joined, setJoined, setFull, setProblem)
+  useSeat(seatUrl, joined, setJoined, setFull, setProblem)
 
   if (signedOut) {
     return (
@@ -201,8 +216,13 @@ export function Shelf({ catalogue, streamUrl, superuser }: Readonly<Props>) {
   )
 }
 
-/** Keep the seat: refresh it every 20 s while the page is visible; give it back on pagehide. */
+/*
+ * Keep the seat: refresh it every 20 s while the page is visible, and renew the stream host's
+ * seat cookie (it lives 3 min) with each refresh's ticket; give the seat back on pagehide. A
+ * failed renewal is tried again on the next tick, well inside the cookie's life.
+ */
 function useSeat(
+  seatUrl: string,
   joined: boolean,
   setJoined: (v: boolean) => void,
   setFull: (v: boolean) => void,
@@ -213,7 +233,7 @@ function useSeat(
     let stopped = false
     const keep = () => {
       if (stopped || document.visibilityState !== "visible") return
-      jackboxApi.join().catch((error: unknown) => {
+      takeSeat(seatUrl).catch((error: unknown) => {
         // 409: the seat is gone or full; 403: kicked from this game. A 429 just waits.
         if (error instanceof JackboxApiError && error.status === 409) {
           setJoined(false)
@@ -235,7 +255,7 @@ function useSeat(
       document.removeEventListener("visibilitychange", onVisible)
       window.removeEventListener("pagehide", onHide)
     }
-  }, [joined, setJoined, setFull, setProblem])
+  }, [seatUrl, joined, setJoined, setFull, setProblem])
 }
 
 /** A square button that shows only its icon; its name is in aria-label and the tooltip. */

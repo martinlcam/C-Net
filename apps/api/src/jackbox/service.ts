@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import type { AuthenticatedUser } from "@cnet/core"
 import { isSuperuser } from "@cnet/core/access/allowlist"
-import { readSessionCookie } from "@cnet/core/access/session-cookie"
+import { cookieValues } from "@cnet/core/access/session-cookie"
 import { findPack } from "@cnet/core/jackbox/packs"
 import {
   type AgentState,
@@ -11,6 +11,18 @@ import {
   type JackboxVerb,
   parseReply,
 } from "@cnet/core/jackbox/protocol"
+import {
+  SEAT_COOKIE,
+  SEAT_TIMING,
+  type SeatClaims,
+  type SeatRole,
+  SHELF_COOKIE,
+  type ShelfClaims,
+  shelfDisplayName,
+  signSeatToken,
+  verifySeatToken,
+  verifyShelfToken,
+} from "@cnet/core/jackbox/seat"
 import { HttpError } from "../middleware/error.middleware"
 import type { JackboxConfig } from "./config"
 import type { JackboxLock, JackboxStore, SessionRecord, StoredState } from "./store"
@@ -50,10 +62,30 @@ export type JackboxStatus = {
   packs: string[]
 }
 
-export type AuthzResult = { status: 204; role: "controller" | "viewer" } | { status: 401 | 403 }
+export type AuthzResult = { status: 204; role: SeatRole } | { status: 401 | 403 }
+
+/** A seat cookie to set on the stream host, or a refusal. */
+export type SeatExchangeResult = { status: 204; cookie: string } | { status: 403 }
+
+/** A shelf session cookie to set on the shelf host, or a refusal. */
+export type ClaimResult = { status: 303; cookie: string } | { status: 403 }
+
+/** Who a shelf session cookie signs in, and the main sign-in it came from. */
+export type ShelfSession = { user: AuthenticatedUser; signIn: SignIn }
+
+/** What /jackbox/join answers: the seat, and a one-time ticket for the stream host. */
+export type JoinResult = { seated: true; refreshMs: number; ticket: string }
+
+/** The sign-in a request came with, as far as revoking it goes. */
+export type SignIn = { sid?: string; iat?: number }
 
 type Publisher = (channel: string, message: string) => Promise<unknown>
-type Verify = (token: string | null) => AuthenticatedUser
+
+/**
+ * Throws if the sign-in a seat came from no longer holds: the email is off the allowlist, or
+ * the sign-in was revoked. An HttpError 503 means it cannot be told (revocations not loaded).
+ */
+export type SeatGuard = (seat: Pick<SeatClaims, "email" | "asid" | "aiat">) => void
 
 const emailOf = (user: AuthenticatedUser) => user.email.trim().toLowerCase()
 
@@ -97,6 +129,7 @@ export const RATE_LIMITS = {
   restart: 4,
   join: 20,
   moderate: 20,
+  handoff: 10,
 } as const
 const RATE_WINDOW_MS = 60_000
 
@@ -126,7 +159,7 @@ export class JackboxService {
     private readonly config: JackboxConfig,
     private readonly store: JackboxStore,
     private readonly publish: Publisher,
-    private readonly verify: Verify,
+    private readonly guard: SeatGuard,
     private readonly clock: () => number = Date.now
   ) {}
 
@@ -227,15 +260,132 @@ export class JackboxService {
     return this.status(user)
   }
 
-  async join(user: AuthenticatedUser): Promise<{ seated: true; refreshMs: number }> {
+  /**
+   * Take or renew a seat, and get a ticket the shelf hands to the stream host for its seat
+   * cookie. Each renewal brings a new ticket, so the seat cookie is renewed with the seat.
+   */
+  async join(user: AuthenticatedUser, signIn: SignIn = {}): Promise<JoinResult> {
     await this.limit("join", user)
     const lock = await this.store.getLock()
     if (!lock || lock.stopping) throw new HttpError(409, "Nothing is running.")
     const cap = await this.store.getCap(this.config.defaultCap)
-    const joined = await this.store.join(emailOf(user), lock.owner, cap, this.clock())
+    const email = emailOf(user)
+    const now = this.clock()
+    const joined = await this.store.join(email, lock.owner, cap, now)
     if (joined === -1) throw new HttpError(403, "You were removed from this game.")
     if (joined === 0) throw new HttpError(409, "full")
-    return { seated: true, refreshMs: JACKBOX_TIMING.joinRefreshMs }
+    const ticket = signSeatToken(this.config.seatSecret, {
+      typ: "ticket",
+      gsid: lock.sid,
+      email,
+      role: lock.owner === email ? "controller" : "viewer",
+      asid: signIn.sid ?? null,
+      aiat: signIn.iat ?? null,
+      exp: now + SEAT_TIMING.ticketMs,
+      jti: randomUUID(),
+    })
+    return { seated: true, refreshMs: JACKBOX_TIMING.joinRefreshMs, ticket }
+  }
+
+  /** The origins and the shelf URL the hand-off answers with. */
+  urls(): { siteOrigin: string; shelfUrl: string } {
+    return { siteOrigin: this.config.siteOrigin, shelfUrl: this.config.shelfUrl }
+  }
+
+  /** Whether `origin` is the shelf's, the only page that may exchange a seat ticket. */
+  isShelfOrigin(origin: string | undefined): boolean {
+    return !!origin && origin === this.config.shelfOrigin
+  }
+
+  /**
+   * A one-time hand-off code for the shelf host, for someone signed in on the main site
+   * (martin.cam/jackbox/go asks for it, and posts it straight to `claim` on the shelf host).
+   */
+  async handoff(user: AuthenticatedUser, signIn: SignIn = {}): Promise<{ code: string }> {
+    await this.limit("handoff", user)
+    const code = signSeatToken(this.config.seatSecret, {
+      typ: "handoff",
+      email: emailOf(user),
+      name: shelfDisplayName(user.name, emailOf(user)),
+      asid: signIn.sid ?? null,
+      aiat: signIn.iat ?? null,
+      exp: this.clock() + SEAT_TIMING.handoffMs,
+      jti: randomUUID(),
+    })
+    return { code }
+  }
+
+  /**
+   * The shelf host's side of the hand-off: a code from `handoff`, posted from the main site
+   * (`origin`), for a shelf session cookie. A code works once, within its 30 s, while the
+   * sign-in it came from still holds.
+   */
+  async claim(code: string, origin: string | undefined): Promise<ClaimResult> {
+    if (!origin || origin !== this.config.siteOrigin) return { status: 403 }
+    const now = this.clock()
+    const claims = verifyShelfToken(this.config.seatSecret, code, "handoff", now)
+    if (!claims) return { status: 403 }
+    if (!(await this.store.spendTicket(claims.jti, 2 * SEAT_TIMING.handoffMs)))
+      return { status: 403 }
+    if (!this.signInHolds(claims)) return { status: 403 }
+    const shelf = signSeatToken(this.config.seatSecret, {
+      ...claims,
+      typ: "shelf",
+      exp: now + SEAT_TIMING.shelfMs,
+      jti: randomUUID(),
+    })
+    return { status: 303, cookie: shelf }
+  }
+
+  /**
+   * Who the shelf session in a Cookie header signs in: the /jackbox routes' only sign-in. 401
+   * with none, two, or one that does not verify; 403 once the email is off the allowlist or
+   * the main sign-in it came from was revoked; 503 when revocations cannot be read.
+   */
+  shelfSession(cookieHeader: string | undefined): ShelfSession {
+    const values = cookieValues(cookieHeader, SHELF_COOKIE).filter(Boolean)
+    if (values.length !== 1) throw new HttpError(401, "Not signed in on this host")
+    const claims = verifyShelfToken(this.config.seatSecret, values[0], "shelf", this.clock())
+    if (!claims) throw new HttpError(401, "Not signed in on this host")
+    if (!this.signInHolds(claims)) throw new HttpError(403, "Forbidden: sign-in ended")
+    return {
+      user: { id: claims.email, email: claims.email, name: claims.name },
+      signIn: { sid: claims.asid ?? undefined, iat: claims.aiat ?? undefined },
+    }
+  }
+
+  /** The guard, as a yes or no; its 503 (revocations not loaded) is passed on. */
+  private signInHolds(claims: SeatClaims | ShelfClaims): boolean {
+    try {
+      this.guard(claims)
+      return true
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 503) throw error
+      return false
+    }
+  }
+
+  /**
+   * The stream host's exchange: a ticket from `join`, posted by the shelf (from `origin`) to
+   * the stream host and passed on by the edge, for a seat cookie. A ticket works once, within
+   * its 30 s, while its seat is still live in the session it was issued for.
+   */
+  async exchangeSeat(ticket: string, origin: string | undefined): Promise<SeatExchangeResult> {
+    if (!this.isShelfOrigin(origin)) return { status: 403 }
+    const now = this.clock()
+    const claims = verifySeatToken(this.config.seatSecret, ticket, "ticket", now)
+    if (!claims) return { status: 403 }
+    // Burnt before anything else is looked at, so two racing exchanges cannot both pass.
+    if (!(await this.store.spendTicket(claims.jti, 2 * SEAT_TIMING.ticketMs)))
+      return { status: 403 }
+    if (!(await this.seatHolds(claims, now))) return { status: 403 }
+    const seat = signSeatToken(this.config.seatSecret, {
+      ...claims,
+      typ: "seat",
+      exp: now + SEAT_TIMING.seatMs,
+      jti: randomUUID(),
+    })
+    return { status: 204, cookie: seat }
   }
 
   /** Give the seat back. Its page may still be open, so the next heartbeat may recheck. */
@@ -268,27 +418,41 @@ export class JackboxService {
 
   /**
    * The edge's question for every stream request (plan 5.3): may the browser this Cookie header
-   * came from watch, and as what? Nothing here sets a cookie or says where to go.
+   * came from watch, and as what? Only the seat cookie counts; the sign-in cookie is never
+   * read here, and never reaches the stream host. Nothing here sets a cookie or says where to go.
    */
   async authorize(cookieHeader: string | undefined): Promise<AuthzResult> {
-    const cookie = readSessionCookie(cookieHeader)
-    if (cookie.kind === "duplicate") return { status: 401 }
-    if (cookie.kind === "none") return { status: 403 }
-    let user: AuthenticatedUser
-    try {
-      user = this.verify(cookie.value)
-    } catch {
-      return { status: 403 }
-    }
+    const values = cookieValues(cookieHeader, SEAT_COOKIE).filter(Boolean)
+    // A __Host- cookie cannot be planted from a sibling host; refuse two anyway (plan 4.3).
+    if (values.length > 1) return { status: 401 }
+    const now = this.clock()
+    const claims = verifySeatToken(this.config.seatSecret, values[0], "seat", now)
+    if (!claims) return { status: 403 }
     const lock = await this.store.getLock()
-    if (!lock || lock.stopping) return { status: 403 }
-    const email = emailOf(user)
+    if (!(await this.seatHolds(claims, now, lock)) || !lock) return { status: 403 }
+    // The role is the lock's, now; a viewer's token never makes a controller.
+    const controller = claims.role === "controller" && lock.owner === claims.email
+    return { status: 204, role: controller ? "controller" : "viewer" }
+  }
+
+  /**
+   * Whether the seat a ticket or seat cookie names still holds: the sign-in it came from is
+   * allowlisted and not revoked, the Jackbox session it was issued in is still running, and the
+   * email has a live seat and was not kicked. Throws (503) only when revocations cannot be read.
+   */
+  private async seatHolds(
+    claims: SeatClaims,
+    now: number,
+    known?: JackboxLock | null
+  ): Promise<boolean> {
+    if (!this.signInHolds(claims)) return false
+    const lock = known === undefined ? await this.store.getLock() : known
+    if (!lock || lock.stopping || lock.sid !== claims.gsid) return false
     const [until, kicked] = await Promise.all([
-      this.store.seatedUntil(email),
-      this.store.isKicked(email),
+      this.store.seatedUntil(claims.email),
+      this.store.isKicked(claims.email),
     ])
-    if (kicked || until === null || until <= this.clock()) return { status: 403 }
-    return { status: 204, role: lock.owner === email ? "controller" : "viewer" }
+    return !kicked && until !== null && until > now
   }
 
   /** One message from jackbox:reply. Anything that does not check out is dropped. */

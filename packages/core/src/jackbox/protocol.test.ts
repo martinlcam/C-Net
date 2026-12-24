@@ -9,7 +9,13 @@ import {
   SeenIds,
   signMessage,
 } from "./protocol"
-import { isJackboxHost, jackboxEnabled, jackboxStreamUrl, jackboxUrl } from "./settings"
+import {
+  isJackboxHost,
+  jackboxEnabled,
+  jackboxSeatExchangeUrl,
+  jackboxStreamUrl,
+  jackboxUrl,
+} from "./settings"
 
 const SECRET = "s".repeat(64)
 const NOW = 1_800_000_000_000
@@ -93,11 +99,13 @@ describe("protocol", () => {
 })
 
 describe("settings", () => {
-  const on = { JACKBOX_CMD_SECRET: "x", AUTH_COOKIE_DOMAIN: ".martin.cam" }
+  const on = { JACKBOX_CMD_SECRET: "x", JACKBOX_SEAT_SECRET: "y" }
 
-  test("on only with the secret and the cookie domain", () => {
+  test("on only with both the command secret and the seat secret", () => {
     expect(jackboxEnabled({})).toBe(false)
     expect(jackboxEnabled({ JACKBOX_CMD_SECRET: "x" })).toBe(false)
+    expect(jackboxEnabled({ JACKBOX_SEAT_SECRET: "y" })).toBe(false)
+    expect(jackboxEnabled({ JACKBOX_CMD_SECRET: "x", JACKBOX_SEAT_SECRET: "  " })).toBe(false)
     expect(jackboxEnabled(on)).toBe(true)
   })
 
@@ -109,6 +117,13 @@ describe("settings", () => {
     )
     expect(jackboxUrl({ JACKBOX_URL: "http://jackbox.localhost:8080" })).toBe(
       "http://jackbox.localhost:8080/"
+    )
+  })
+
+  test("the seat exchange is /_jbx/seat on the stream host", () => {
+    expect(jackboxSeatExchangeUrl({})).toBe("https://stream.martin.cam/_jbx/seat")
+    expect(jackboxSeatExchangeUrl({ JACKBOX_STREAM_URL: "http://stream.localhost:8080/x/" })).toBe(
+      "http://stream.localhost:8080/_jbx/seat"
     )
   })
 

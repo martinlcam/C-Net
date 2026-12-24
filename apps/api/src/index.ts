@@ -20,7 +20,7 @@ async function main() {
   if (HOST) app.listen(PORT, HOST, ready)
   else app.listen(PORT, ready)
 
-  // Off unless JACKBOX_CMD_SECRET and AUTH_COOKIE_DOMAIN are set (docs/jackbox.md).
+  // Off unless JACKBOX_CMD_SECRET and JACKBOX_SEAT_SECRET are set (docs/jackbox.md).
   startJackbox()
 }
 

@@ -7,13 +7,15 @@ import {
   type verifyToken,
 } from "@cnet/core"
 import type { Request } from "express"
+import { requireJackbox } from "../jackbox/runtime"
+import type { SignIn } from "../jackbox/service"
 import { assertNotRevoked } from "../lib/revocations"
 
 /**
  * Pull the JWT from the Authorization header, falling back to the session cookie. The cookie is
  * read from the raw header, not cookie-parser's object, because cookie-parser keeps only one of
- * two cookies with the same name: with AUTH_COOKIE_DOMAIN set, a name sent twice (a cookie
- * planted from a sibling host beside the real one) is refused, and the request is unsigned.
+ * two cookies with the same name: outside development a name sent twice is refused, and the
+ * request is unsigned.
  * Which names are read is in @cnet/core's session-cookie.
  */
 export function extractToken(request: Request): string | null {
@@ -24,6 +26,21 @@ export function extractToken(request: Request): string | null {
 
   const cookie = readSessionCookie(request.headers.cookie)
   return cookie.kind === "one" ? cookie.value : null
+}
+
+/**
+ * The sign-in's session id and issue time, for a request that has already passed
+ * expressAuthentication. Empty if the token cannot be read again, which a passed request's can.
+ */
+export function signInClaims(request: Request): { sid?: string; iat?: number } {
+  const token = extractToken(request)
+  if (!token) return {}
+  try {
+    const { sid, iat } = verifySessionToken(token).claims
+    return { sid, iat }
+  } catch {
+    return {}
+  }
 }
 
 function forbidden(message: string): Error {
@@ -53,11 +70,31 @@ export function verifySession(token: string | null): ReturnType<typeof verifyTok
   return user
 }
 
+/** The main sign-in a shelf session came from, set by the "jackbox" scheme. */
+export type JackboxRequest = Request & { jackboxSignIn?: SignIn }
+
+/**
+ * The "jackbox" scheme: the /jackbox routes on the shelf host are signed in by the shelf
+ * session cookie alone, which the hand-off set (docs/jackbox.md). The main sign-in cookie is
+ * host-only on martin.cam and never reaches the shelf host; a bearer token is not read either.
+ * Allowlist and revocation are checked on every call, as for the main sign-in.
+ */
+function jackboxAuthentication(request: Request): Promise<unknown> {
+  try {
+    const { user, signIn } = requireJackbox().shelfSession(request.headers.cookie)
+    ;(request as JackboxRequest).jackboxSignIn = signIn
+    return Promise.resolve(user)
+  } catch (error) {
+    return Promise.reject(error)
+  }
+}
+
 export function expressAuthentication(
   request: Request,
   securityName: string,
   scopes?: string[]
 ): Promise<unknown> {
+  if (securityName === "jackbox") return jackboxAuthentication(request)
   if (securityName !== "jwt") {
     return Promise.reject(new Error(`Unknown security scheme: ${securityName}`))
   }

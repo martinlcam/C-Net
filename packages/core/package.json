@@ -11,6 +11,7 @@
     "./access/session-cookie": "./src/access/session-cookie.ts",
     "./jackbox/packs": "./src/jackbox/packs.ts",
     "./jackbox/protocol": "./src/jackbox/protocol.ts",
+    "./jackbox/seat": "./src/jackbox/seat.ts",
     "./jackbox/settings": "./src/jackbox/settings.ts",
     "./env": "./src/env.ts",
     "./net/listen-host": "./src/net/listen-host.ts",

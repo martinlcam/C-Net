@@ -1,6 +1,5 @@
 import { DrizzleAdapter } from "@auth/drizzle-adapter"
 import { getAllowlistEntry, isEmailAuthorized, type VaultRole } from "@cnet/core/access/allowlist"
-import { SHARED_SESSION_COOKIE, sessionCookieDomain } from "@cnet/core/access/session-cookie"
 import { db } from "@cnet/db"
 import { accounts, sessions, users, verificationTokens } from "@cnet/db/schema"
 import jwt from "jsonwebtoken"
@@ -9,8 +8,9 @@ import type { NextAuthConfig, NextAuthResult, Session } from "next-auth"
 import NextAuth from "next-auth"
 import type { JWT } from "next-auth/jwt"
 import Google from "next-auth/providers/google"
+import { authCookies } from "./auth-cookies"
 import { RAW_MODE, rawSession } from "./raw-mode"
-import { dbSessionDeps, sessionJwt } from "./session-revocation"
+import { dbSessionDeps, revokeOnSignOutInDb, sessionJwt } from "./session-revocation"
 
 const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60 // 30 days
 
@@ -36,22 +36,6 @@ function validateEnv() {
   }
 }
 validateEnv()
-
-/**
- * With AUTH_COOKIE_DOMAIN set (".martin.cam" in production), the session cookie is shared with
- * the jackbox and stream hosts, and renamed so the old host-only cookie is never read again
- * (docs/jackbox.md). Unset, next-auth keeps its default cookie and nothing changes.
- */
-function sharedSessionCookie(): NextAuthConfig["cookies"] {
-  const domain = sessionCookieDomain()
-  if (!domain) return undefined
-  return {
-    sessionToken: {
-      name: SHARED_SESSION_COOKIE,
-      options: { httpOnly: true, sameSite: "lax", path: "/", secure: true, domain },
-    },
-  }
-}
 
 export const authConfig: NextAuthConfig = {
   adapter: DrizzleAdapter(db, {
@@ -110,6 +94,12 @@ export const authConfig: NextAuthConfig = {
       return session
     },
   },
+  events: {
+    // Signing out revokes this sign-in's sid, so its Jackbox shelf session ends with it.
+    async signOut(message) {
+      if ("token" in message) await revokeOnSignOutInDb(message.token)
+    },
+  },
   jwt: {
     encode({ token, secret, maxAge }) {
       const key = Array.isArray(secret) ? secret[0] : secret
@@ -127,7 +117,8 @@ export const authConfig: NextAuthConfig = {
       return jwt.verify(token!, key) as JWT
     },
   },
-  cookies: sharedSessionCookie(),
+  // __Host- names outside development, so no sibling host can plant any of them (auth-cookies.ts).
+  cookies: authCookies(),
   session: {
     strategy: "jwt",
     maxAge: SESSION_MAX_AGE_SECONDS,

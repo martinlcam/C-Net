@@ -3,16 +3,26 @@ import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match"
 import { matchHas } from "next/dist/shared/lib/router/utils/prepare-destination"
 import { getRelativeURL } from "next/dist/shared/lib/router/utils/relativize-url"
 import { NextRequest } from "next/server"
+import { movingAllowed } from "./lib/session-move"
 import proxy, { config, HOST_ROUTE_HEADER } from "./proxy"
 
-const KEYS = ["JACKBOX_CMD_SECRET", "AUTH_COOKIE_DOMAIN", "JACKBOX_URL"] as const
+const KEYS = ["JACKBOX_CMD_SECRET", "JACKBOX_SEAT_SECRET", "JACKBOX_URL"] as const
 const saved: Record<string, string | undefined> = {}
 
 // Where `next start -H 127.0.0.1 -p 3001` sees itself. Next hands the proxy a request whose URL
 // names that origin but whose `nextUrl` says localhost instead (next/dist/server/web/next-url.js).
 const ORIGIN = "http://127.0.0.1:3001"
 
-const SESSION = "__Secure-cnet.session-token=x.e30.y"
+// A main-site sign-in cookie, which the shelf host does not take, and the shelf's own session.
+const SESSION = "__Host-cnet.session-token=x.e30.y"
+const SHELF = "__Host-jbx-shelf=x.y"
+
+function request(url: string, cookie?: string) {
+  const u = new URL(url)
+  return new NextRequest(url, {
+    headers: { host: u.host, ...(cookie ? { cookie } : {}) },
+  })
+}
 
 type Rewrite = { source: string; has: Parameters<typeof matchHas>[2]; destination: string }
 
@@ -74,11 +84,15 @@ function serve(path: string, host: string, cookie?: string, extra: Record<string
   return { path: pathname, host: headers.get("host"), routedTo: headers.get(HOST_ROUTE_HEADER) }
 }
 
+/* A JWT-shaped value whose payload says it expires at `exp` (epoch seconds); unsigned. */
+const jwtLike = (exp: number) =>
+  `h.${Buffer.from(JSON.stringify({ exp, role: "super" })).toString("base64url")}.s`
+
 describe("proxy: the jackbox host", () => {
   beforeEach(() => {
     for (const k of KEYS) saved[k] = process.env[k]
     process.env.JACKBOX_CMD_SECRET = "secret"
-    process.env.AUTH_COOKIE_DOMAIN = ".martin.cam"
+    process.env.JACKBOX_SEAT_SECRET = "seat-secret"
     Reflect.deleteProperty(process.env, "JACKBOX_URL")
   })
 
@@ -89,22 +103,26 @@ describe("proxy: the jackbox host", () => {
     }
   })
 
-  test("a visitor with no session cookie goes to sign-in with a 303", () => {
+  test("a visitor with no shelf session goes to the main site's hand-off with a 303", () => {
     const res = serve("/", "jackbox.martin.cam")
     expect(res).toMatchObject({ status: 303 })
-    expect((res as { redirect: string }).redirect).toEndWith("/auth/signin?callbackUrl=/jackbox/go")
+    expect((res as { redirect: string }).redirect).toEndWith("/jackbox/go")
   })
 
-  test("the old authjs cookie does not count as signed in", () => {
-    expect(serve("/", "jackbox.martin.cam", "__Secure-authjs.session-token=x")).toMatchObject({
-      status: 303,
-    })
+  test("a main-site sign-in cookie, old or new, does not count on the shelf host", () => {
+    for (const cookie of [
+      "__Host-cnet.session-token=x",
+      "__Secure-cnet.session-token=x",
+      "__Secure-authjs.session-token=x",
+    ]) {
+      expect(serve("/", "jackbox.martin.cam", cookie)).toMatchObject({ status: 303 })
+    }
   })
 
   // The loop of PR #51: the shelf was proxied out to localhost:3001 and saw that as its host.
-  test("a signed-in visitor gets the shelf on the jackbox host, under next start -H 127.0.0.1", () => {
+  test("a visitor with a shelf session gets the shelf, under next start -H 127.0.0.1", () => {
     for (const path of ["/", "/anything", "/jackbox/go", "/jackbox"]) {
-      expect(serve(path, "jackbox.martin.cam", SESSION)).toEqual({
+      expect(serve(path, "jackbox.martin.cam", SHELF)).toEqual({
         path: "/jackbox",
         host: "jackbox.martin.cam",
         routedTo: "jackbox",
@@ -114,8 +132,9 @@ describe("proxy: the jackbox host", () => {
 
   test("the proxy never rewrites to a URL Next would proxy out", () => {
     for (const host of ["jackbox.martin.cam", "invite.martin.cam", "martin.cam"]) {
+      const cookie = `${SESSION}; ${SHELF}`
       expect(
-        proxy(new NextRequest(`${ORIGIN}/abc`, { headers: { host, cookie: SESSION } })).headers.get(
+        proxy(new NextRequest(`${ORIGIN}/abc`, { headers: { host, cookie } })).headers.get(
           "x-middleware-rewrite"
         )
       ).toBeNull()
@@ -137,9 +156,9 @@ describe("proxy: the jackbox host", () => {
     }
   })
 
-  test("off until configured: the jackbox host is not routed", () => {
-    Reflect.deleteProperty(process.env, "JACKBOX_CMD_SECRET")
-    expect(serve("/", "jackbox.martin.cam", SESSION)).toEqual({
+  test("off until both secrets are set: the jackbox host is not routed", () => {
+    Reflect.deleteProperty(process.env, "JACKBOX_SEAT_SECRET")
+    expect(serve("/", "jackbox.martin.cam", SHELF)).toEqual({
       path: "/",
       host: "jackbox.martin.cam",
       routedTo: null,
@@ -194,5 +213,80 @@ describe("proxy: the jackbox host", () => {
       path: "/fonts/a.woff2",
       routedTo: null,
     })
+  })
+})
+
+describe("proxy: the old sign-in cookies", () => {
+  // SITE_URL under bun test is the dev server's, so the site's host is localhost.
+  const SITE = "http://localhost:3001"
+  const exp = () => Math.floor(Date.now() / 1000) + 3600
+  // The move ends on a fixed date (lib/session-move.ts tests both sides of it); here, the clock's.
+  const moving = movingAllowed(Date.now())
+
+  test("a page load with only an old cookie goes to the move route, or has it expired", () => {
+    const res = proxy(request(`${SITE}/cnet?x=1`, `__Secure-cnet.session-token=${jwtLike(exp())}`))
+    const set = res.headers.getSetCookie()
+    // The proxy itself never sets the new cookie.
+    expect(set.find((c) => c.startsWith("__Host-cnet.session-token="))).toBeUndefined()
+    if (moving) {
+      expect(res.status).toBe(307)
+      const to = new URL(res.headers.get("location") ?? "")
+      expect(to.pathname).toBe("/api/session-move")
+      expect(to.searchParams.get("next")).toBe("/cnet?x=1")
+      expect(set).toEqual([])
+    } else {
+      const gone = set.find((c) => c.startsWith("__Secure-cnet.session-token="))
+      expect(gone?.toLowerCase()).toContain("domain=localhost")
+    }
+  })
+
+  test("beside a __Host- cookie the old ones are only expired, the shared one on the domain", () => {
+    const res = proxy(
+      request(
+        `${SITE}/cnet`,
+        `__Host-cnet.session-token=new; __Secure-cnet.session-token=x; __Secure-authjs.session-token=y`
+      )
+    )
+    expect(res.status).toBe(200)
+    const set = res.headers.getSetCookie()
+    const shared = set.find((c) => c.startsWith("__Secure-cnet.session-token=")) ?? ""
+    expect(shared.toLowerCase()).toContain("domain=localhost")
+    expect(shared).toMatch(/Max-Age=0|Expires=Thu, 01 Jan 1970/)
+    const nextauth = set.find((c) => c.startsWith("__Secure-authjs.session-token=")) ?? ""
+    expect(nextauth.toLowerCase()).not.toContain("domain=")
+    expect(nextauth).toMatch(/Max-Age=0|Expires=Thu, 01 Jan 1970/)
+  })
+
+  test("a POST or an /api/ call is never redirected, and the route itself is not looped", () => {
+    const cookie = `__Secure-cnet.session-token=${jwtLike(exp())}`
+    for (const res of [
+      proxy(
+        new NextRequest(`${SITE}/cnet`, {
+          method: "POST",
+          headers: { host: "localhost:3001", cookie },
+        })
+      ),
+      proxy(request(`${SITE}/api/session-move?next=/`, cookie)),
+      proxy(request(`${SITE}/api/auth/session`, cookie)),
+    ]) {
+      expect(res.status).toBe(200)
+    }
+  })
+
+  test("an old cookie does not steer the role guard; the new one does", () => {
+    const storage = `h.${Buffer.from(JSON.stringify({ role: "storage" })).toString("base64url")}.s`
+    const admin = `${SITE}/cnet/dashboard/admin`
+    const old = proxy(
+      request(admin, `__Host-cnet.session-token=; __Secure-cnet.session-token=${storage}`)
+    )
+    expect(old.status).toBe(200)
+    expect(proxy(request(admin, `__Host-cnet.session-token=${storage}`)).status).toBe(307)
+  })
+
+  test("nothing is set on another host", () => {
+    const res = proxy(
+      request("https://invite.martin.cam/x", `__Secure-cnet.session-token=${jwtLike(exp())}`)
+    )
+    expect(res.headers.getSetCookie()).toEqual([])
   })
 })
