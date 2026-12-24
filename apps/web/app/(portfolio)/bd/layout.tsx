@@ -1,12 +1,12 @@
-import type { Metadata } from "next"
+import { pageMetadata } from "@/lib/page-metadata"
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Braindance: a live EEG readout",
+  cardTitle: "Braindance: a live EEG readout",
   description:
     "A real-time neural telemetry readout from a Muse 2 headband: live EEG traces, band power, heart rate and contact quality, streamed over WebSocket.",
-  alternates: { canonical: "/bd" },
-  openGraph: { title: "Braindance: a live EEG readout", url: "/bd" },
-}
+  path: "/bd",
+})
 
 /** BD route shell — dark ground so portfolio layout's cream/white never bleeds through. */
 export default function BdLayout({ children }: Readonly<{ children: React.ReactNode }>) {

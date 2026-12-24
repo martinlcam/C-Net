@@ -1,12 +1,12 @@
-import type { Metadata } from "next"
+import { pageMetadata } from "@/lib/page-metadata"
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "BFIDA*: a peg-solitaire solver you can play and watch",
+  cardTitle: "BFIDA*: a peg-solitaire solver you can play and watch",
   description:
     "An interactive peg solitaire board and a step-by-step animation of Bidirectional BFIDA* (Barker and Korf, AAAI 2012) finding a single-peg solution.",
-  alternates: { canonical: "/bfida" },
-  openGraph: { title: "BFIDA*: a peg-solitaire solver you can play and watch", url: "/bfida" },
-}
+  path: "/bfida",
+})
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children
