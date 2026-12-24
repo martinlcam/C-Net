@@ -18,6 +18,7 @@ import {
   Volume2,
 } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { Spinner } from "@/components/Spinner"
 import {
@@ -32,6 +33,7 @@ import { SITE_URL } from "@/lib/site"
 import { Button, type ButtonProps } from "@/stories/button/button"
 import { Bookcase, BoxArt, boxLayoutId } from "./bookcase"
 import { type BoxLook, boxLook } from "./bookcase-layout"
+import { autoFullscreenWanted, enterFullscreen, isFullscreenKey, withPick } from "./fullscreen"
 
 type Props = {
   catalogue: JackboxPack[]
@@ -86,7 +88,9 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
   const [busy, setBusy] = useState<string | null>(null)
   const [joined, setJoined] = useState(false)
   const [full, setFull] = useState(false)
+  const [pick, setPick] = useState<string | null>(null)
   const joinedAt = useRef(0)
+  const screen = useRef<HTMLDivElement>(null)
 
   const refresh = useCallback(async () => {
     const askedAt = Date.now()
@@ -124,7 +128,7 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
           setProblem(error instanceof Error ? error.message : "That did not work.")
       } finally {
         setBusy(null)
-        void refresh()
+        await refresh()
       }
     },
     [refresh]
@@ -154,6 +158,19 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
     jackboxApi.leave()
   }, [])
 
+  /*
+   * A pick shows the screen, starting, in the click itself, and takes it full screen there once:
+   * a later status, a reload or someone else's game never does. The start call is not held up.
+   */
+  const start = useCallback(
+    (pack: JackboxPack) => {
+      flushSync(() => setPick(pack.id))
+      if (autoFullscreenWanted()) enterFullscreen(screen.current)
+      void act(`start:${pack.id}`, () => jackboxApi.start(pack.id)).finally(() => setPick(null))
+    },
+    [act]
+  )
+
   useSeat(seatUrl, joined, setJoined, setFull, setProblem)
 
   if (signedOut) {
@@ -174,20 +191,22 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
     )
   }
 
-  const state = status?.state ?? null
+  const shown = withPick(status, pick)
+  const state = shown?.state ?? null
   const installed = status ? new Set(status.packs) : null
-  const loaded = status?.pack ?? null
+  const loaded = shown?.pack ?? null
   const loadedPack = catalogue.find((p) => p.id === loaded) ?? null
 
   return (
     <Frame indicator={<Indicator status={status} reconnecting={reconnecting} problem={problem} />}>
-      {status && state !== "idle" && state !== "offline" && (
+      {shown && state !== "idle" && state !== "offline" && (
         <Stage
-          status={status}
+          screen={screen}
+          status={shown}
           title={packTitle(catalogue, loaded)}
           pack={loadedPack}
           streamUrl={streamUrl}
-          joined={joined && status.seated}
+          joined={joined && shown.seated}
           full={full}
           busy={busy}
           onJoin={join}
@@ -195,8 +214,8 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
           onStop={() => act("stop", jackboxApi.stop)}
           onRestart={() => act("restart", jackboxApi.restart)}
           moderation={
-            superuser && status.canModerate ? (
-              <Moderation status={status} busy={busy} act={act} />
+            superuser && shown.canModerate ? (
+              <Moderation status={shown} busy={busy} act={act} />
             ) : null
           }
         />
@@ -209,7 +228,7 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
           loaded={state === "idle" || state === "offline" ? null : loaded}
           disabled={!status?.canStart || busy !== null}
           busy={busy}
-          onStart={(pack) => act(`start:${pack.id}`, () => jackboxApi.start(pack.id))}
+          onStart={start}
         />
       </section>
     </Frame>
@@ -322,6 +341,7 @@ function Indicator({
 }
 
 function Stage({
+  screen,
   status,
   title,
   pack,
@@ -335,6 +355,7 @@ function Stage({
   onRestart,
   moderation,
 }: Readonly<{
+  screen: React.RefObject<HTMLDivElement | null>
   status: JackboxStatus
   title: string
   pack: JackboxPack | null
@@ -348,7 +369,7 @@ function Stage({
   onRestart: () => void
   moderation: React.ReactNode
 }>) {
-  const wrap = useRef<HTMLDivElement>(null)
+  const wrap = screen
   const [pseudoFull, setPseudoFull] = useState(false)
   const [realFull, setRealFull] = useState(false)
   const [hint, setHint] = useState(false)
@@ -366,7 +387,7 @@ function Stage({
     const onChange = () => setRealFull(document.fullscreenElement === wrap.current)
     document.addEventListener("fullscreenchange", onChange)
     return () => document.removeEventListener("fullscreenchange", onChange)
-  }, [])
+  }, [wrap])
 
   useEffect(() => {
     if (!joined) setPseudoFull(false)
@@ -392,6 +413,23 @@ function Stage({
 
   const look = pack ? boxLook(pack) : null
   const fullScreen = realFull || pseudoFull
+
+  // F does what the button does; before the picture is up it can only take real full screen,
+  // since the viewport-filling stand-in has its leave button only over the picture.
+  const onF = useRef(() => {})
+  onF.current = () => {
+    if (fullScreen || (joined && live)) toggleFullscreen()
+    else enterFullscreen(wrap.current)
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isFullscreenKey(e)) return
+      e.preventDefault()
+      onF.current()
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [])
 
   return (
     <section aria-label="Now playing" className="pb-10">
