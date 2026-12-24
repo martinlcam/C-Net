@@ -73,33 +73,44 @@ const INVITE_PASSTHROUGH_PREFIXES = ["/invite", "/api/", "/_next/", "/robots.txt
 const STATIC_FILE_RE = /\.[a-z0-9]+$/i
 
 /**
+ * The request header that hands a host's routing to next.config.js, whose `beforeFiles`
+ * rewrites do the rewriting. This proxy does not rewrite itself: Next turns a loopback hostname
+ * in `req.nextUrl` into `localhost`, so under `next start -H 127.0.0.1` a rewrite to
+ * `req.nextUrl` no longer matches the server's own origin and Next proxies it as an external
+ * URL, to localhost:3001 with `Host: localhost:3001`. The jackbox page then saw the wrong host
+ * and redirected back to itself forever. A config rewrite is always internal and keeps the Host.
+ *
+ * The proxy sets or deletes it on every request it runs on, so a value a visitor sends is never
+ * read; the rewrites skip the paths the proxy does not run on (`config.matcher`).
+ */
+export const HOST_ROUTE_HEADER = "x-cnet-host-route"
+export type HostRoute = "invite" | "jackbox"
+
+/**
  * `invite.martin.cam/<id>` is served by the `/invite/<id>` route; the URL bar stays clean.
  * Only the root and single-segment paths map onto the feature; anything deeper gets the
- * same deliberately blank `/invite` page rather than Next's default 404.
+ * same deliberately blank `/invite` page rather than Next's default 404 (next.config.js).
  */
-function inviteRewrite(req: NextRequest): NextResponse | null {
+function inviteRoute(req: NextRequest): HostRoute | null {
   const host = req.headers.get("host") ?? ""
   if (!host.startsWith(INVITE_HOST_PREFIX)) return null
   const { pathname } = req.nextUrl
   if (INVITE_PASSTHROUGH_PREFIXES.some((p) => pathname.startsWith(p))) return null
   if (STATIC_FILE_RE.test(pathname)) return null
-
-  const segments = pathname.split("/").filter(Boolean)
-  const target = req.nextUrl.clone()
-  target.pathname = segments.length === 1 ? `/invite/${segments[0]}` : "/invite"
-  return NextResponse.rewrite(target)
+  return "invite"
 }
 
 const JACKBOX_PASSTHROUGH_PREFIXES = ["/api/", "/_next/", "/robots.txt", "/sitemap.xml"]
 
 /**
- * `jackbox.martin.cam` (any path) is served by the `/jackbox` shelf, as invite's host is by
- * `/invite`. The main sign-in cookie is host-only on martin.cam and never comes here; the shelf
- * host has its own shelf session cookie. A visitor without one goes to martin.cam/jackbox/go
- * with a 303, which signs them in there if need be and hands a one-time code back to this host
- * (docs/jackbox.md). Off until the feature is configured (@cnet/core jackbox/settings).
+ * `jackbox.martin.cam` (any path) is served by the `/jackbox` shelf (next.config.js), as invite's
+ * host is by `/invite`. The main sign-in cookie is host-only on martin.cam and never comes here;
+ * the shelf host has its own shelf session cookie. A visitor without one goes to
+ * martin.cam/jackbox/go with a 303, which signs them in there if need be and hands a one-time
+ * code back to this host (docs/jackbox.md). Off until the feature is configured (@cnet/core
+ * jackbox/settings).
  */
-function jackboxRoute(req: NextRequest): NextResponse | null {
+function jackboxRoute(req: NextRequest): HostRoute | NextResponse | null {
   if (!jackboxEnabled() || !isJackboxHost(req.headers.get("host"))) return null
   const { pathname } = req.nextUrl
   if (JACKBOX_PASSTHROUGH_PREFIXES.some((p) => pathname.startsWith(p))) return null
@@ -108,9 +119,16 @@ function jackboxRoute(req: NextRequest): NextResponse | null {
   if (!req.cookies.get(SHELF_COOKIE)?.value) {
     return NextResponse.redirect(`${SITE_URL}/jackbox/go`, 303)
   }
-  const target = req.nextUrl.clone()
-  target.pathname = "/jackbox"
-  return NextResponse.rewrite(target)
+  return "jackbox"
+}
+
+/* Passes the request on with HOST_ROUTE_HEADER set to `route`, or removed when it is null. */
+function routeTo(req: NextRequest, route: HostRoute | null): NextResponse {
+  if (route === null && !req.headers.has(HOST_ROUTE_HEADER)) return NextResponse.next()
+  const headers = new Headers(req.headers)
+  if (route === null) headers.delete(HOST_ROUTE_HEADER)
+  else headers.set(HOST_ROUTE_HEADER, route)
+  return NextResponse.next({ request: { headers } })
 }
 
 /**
@@ -129,8 +147,9 @@ function sessionMoveRedirect(req: NextRequest, cookie: string | null): NextRespo
 }
 
 export default function proxy(req: NextRequest) {
-  const rewritten = inviteRewrite(req) ?? jackboxRoute(req)
-  if (rewritten) return rewritten
+  const route = inviteRoute(req) ?? jackboxRoute(req)
+  if (route instanceof NextResponse) return route
+  if (route) return routeTo(req, route)
 
   const cookie = req.headers.get("cookie")
   const move = sessionMoveRedirect(req, cookie)
@@ -144,7 +163,7 @@ export default function proxy(req: NextRequest) {
   if (readRole(req) === "storage" && isSuperOnlyRoute(pathname)) {
     return expireOldCookies(NextResponse.redirect(new URL(STORAGE_LANDING, req.url)), old)
   }
-  return expireOldCookies(NextResponse.next(), old)
+  return expireOldCookies(routeTo(req, null), old)
 }
 
 export const config = {
