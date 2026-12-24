@@ -91,6 +91,8 @@ chmod 600 .env && chown cnet:cnet .env
 #   POSTGRES_PASSWORD, REDIS_PASSWORD, DATABASE_URL, REDIS_URL
 #   REDIS_BIND_IP   <- the LXC's internal-network address; compose.data.yml refuses to start without it
 #   API_PORT, REALTIME_PORT
+#   WEB_HOST, API_HOST, REALTIME_HOST   <- optional; unset, the three listen on 127.0.0.1 (Caddy's upstreams)
+#   REDIS_JACKBOX_PASSWORD   <- the Jackbox agent's Redis user; compose.data.yml refuses to start without it
 #   BD_INGEST_KEY, BAY_VIEW_KEY, BD_REDIS_CHANNEL_SAMPLES, BD_REDIS_CHANNEL_STATUS
 #   RESEND_API_KEY, PROXMOX_USER, PROXMOX_TOKEN
 #   PROWLARR_HOST, PROWLARR_API_KEY   <- optional; the Utilities torrent search answers 503 without them

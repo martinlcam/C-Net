@@ -1,6 +1,6 @@
 # deploy/compose.data.yml — data services for the C-Net LXC.
 # The app runs natively under systemd; only Postgres + Redis are containers.
-# Reads POSTGRES_PASSWORD and REDIS_PASSWORD from the LXC's /opt/cnet/.env.
+# Reads POSTGRES_PASSWORD, REDIS_PASSWORD and REDIS_JACKBOX_PASSWORD from the LXC's /opt/cnet/.env.
 services:
   postgres:
     image: postgres:16
@@ -17,7 +17,28 @@ services:
     restart: unless-stopped
     # An empty --requirepass disables auth outright rather than failing, so REDIS_PASSWORD
     # must be present: an unset var would otherwise leave Redis wide open.
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"]
+    #
+    # The `jackbox` user is the Jackbox launch agent's (docs/jackbox.md): it may only subscribe
+    # to jackbox:cmd and publish to jackbox:reply, and reads no keys. Each token is its own argv
+    # element, and there is no aclfile (plan 5.5). REDIS_JACKBOX_PASSWORD must be in .env too.
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+      - --user
+      - jackbox
+      - "on"
+      - ">${REDIS_JACKBOX_PASSWORD:?set REDIS_JACKBOX_PASSWORD}"
+      - resetchannels
+      - resetkeys
+      - -@all
+      - +ping
+      - +auth
+      - +hello
+      - +quit
+      - +unsubscribe
+      - "(+subscribe &jackbox:cmd)"
+      - "(+publish &jackbox:reply)"
     # Two explicit binds instead of 0.0.0.0: localhost for the LXC's own api/workers
     # (REDIS_URL points at 127.0.0.1), and the internal-network address so the
     # host-resident neural-bridge can publish. Nothing else is exposed.

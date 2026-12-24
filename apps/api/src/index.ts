@@ -1,18 +1,21 @@
 import "@cnet/core/env"
+import { listenHost } from "@cnet/core/net/listen-host"
 import { startJackbox } from "./jackbox/runtime"
 import { runPreflightChecks } from "./preflight"
 import { createApp } from "./server"
 
-const PORT = process.env.API_PORT || 4000
+const PORT = Number(process.env.API_PORT || 4000)
+// Loopback outside development: Caddy is the only caller (docs/jackbox.md, "Listeners").
+const HOST = listenHost("API_HOST")
 
 async function main() {
   await runPreflightChecks()
 
   const app = createApp()
 
-  app.listen(PORT, () => {
-    console.log(`C-Net API running on http://localhost:${PORT}`)
-  })
+  const ready = () => console.log(`C-Net API running on http://${HOST ?? "localhost"}:${PORT}`)
+  if (HOST) app.listen(PORT, HOST, ready)
+  else app.listen(PORT, ready)
 
   // Off unless JACKBOX_CMD_SECRET and AUTH_COOKIE_DOMAIN are set (docs/jackbox.md).
   startJackbox()
