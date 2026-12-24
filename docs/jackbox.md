@@ -350,6 +350,24 @@ sandbox as the iframe's attribute to the stream's own documents, so they stay sa
 opened outside the frame (no popups, forms, top navigation or downloads). Keep both: pasting
 only `frame-ancestors` drops the sandbox.
 
+### Full screen on the shelf
+
+Full screen is always the shelf's own, on the screen element around the frame
+(`apps/web/app/jackbox/fullscreen.ts`):
+
+- **F** toggles it, as the button does, while the shelf's document has focus. It is left alone
+  with Ctrl, Cmd or Alt held, on a held-down repeat, and in a text field, select or editable
+  region. Once the stream frame has been clicked, key presses go to the stream's document on
+  its own origin and the shelf never sees them: F then reaches the game, not the shelf. Esc
+  still leaves full screen (the browser does that itself), and a click anywhere on the shelf
+  outside the picture gives F back. Nothing takes focus back from the game by itself, as the
+  controller types there.
+- **Picking a box** shows the screen, starting, in the click itself, and takes it full screen
+  there once. It is not done again when the game comes up, after leaving full screen, on a
+  reload into a running game, or for anyone joining a game someone else started. It is
+  skipped with `prefers-reduced-motion: reduce`, and fails silently where element full screen
+  is missing or refused (iPhone Safari): the start goes ahead either way.
+
 ## Redis ACL for the agent
 
 `deploy/compose.data.yml` gives Redis its `command` as separate argv elements, so the agent gets
