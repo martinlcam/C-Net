@@ -114,6 +114,23 @@ too. This is reasoning, not tested on an iPhone.
    invalid or expired one it starts the hand-off again; with one off the allowlist it shows the
    sign-in error.
 
+### Link previews
+
+A link to jackbox.martin.cam unfurls as the shelf's own card (`apps/web/lib/jackbox-card.ts`), not
+the site's. Two pages carry it, both static metadata only, with no shelf, session or API data:
+
+- For a `GET` or `HEAD` with no shelf session from a link-preview bot (`LINK_PREVIEW_BOT_RE` in
+  `proxy.ts`: Facebook and iMessage, X, Slack, Discord, LinkedIn, WhatsApp, Telegram and more),
+  the proxy serves `/jackbox/card` in place of the `303`. Some of those bots heed robots.txt,
+  which disallows `/auth/`, so they would never reach step 2's sign-in page.
+- Any other client follows the redirects to `martin.cam/auth/signin?callbackUrl=/jackbox/go`,
+  and the sign-in page wears the same card for that `callbackUrl`.
+
+The image is `apps/web/app/jackbox/opengraph-image.tsx`, always linked on martin.cam
+(`/jackbox/opengraph-image`), where it needs no cookie; on the jackbox host that path is the
+shelf's like any other. Chat apps cache a preview, so a link shared before a change can keep its
+old card for a while.
+
 Every `/svc/jackbox/*` route except `handoff` is authenticated by the shelf session alone
 (tsoa's `jackbox` scheme, `jackboxAuthentication` in `auth.middleware.ts`). The login cookie and
 `Authorization: Bearer` do not count there. The session carries the `sid` and issue time of the

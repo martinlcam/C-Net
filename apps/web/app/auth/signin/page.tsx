@@ -1,19 +1,28 @@
 import type { Metadata } from "next"
 import { safeCallbackUrl, signInErrorMessage } from "@/lib/auth-messages"
+import { JACKBOX_HANDOFF_PATH, jackboxCardMetadata } from "@/lib/jackbox-card"
 import { RAW_MODE } from "@/lib/raw-mode"
 import { turnstileKeys } from "@/lib/turnstile"
 import { SignInForm } from "./SignInForm"
-
-export const metadata: Metadata = {
-  title: "Sign in to C-Net",
-  robots: { index: false, follow: false },
-}
 
 type Props = {
   searchParams: Promise<{ callbackUrl?: string | string[]; error?: string | string[] }>
 }
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
+
+/*
+ * A link to jackbox.martin.cam ends here for anyone signed out, crawlers included (the shelf
+ * host sends them to its hand-off, which sends them here), so for that hand-off this page wears
+ * the shelf's card rather than the site's. Only static metadata: the page itself is unchanged.
+ */
+export async function generateMetadata({ searchParams }: Readonly<Props>): Promise<Metadata> {
+  const { callbackUrl } = await searchParams
+  if (safeCallbackUrl(first(callbackUrl)) === JACKBOX_HANDOFF_PATH) {
+    return { ...jackboxCardMetadata(), title: "Sign in to the Jackbox shelf" }
+  }
+  return { title: "Sign in to C-Net", robots: { index: false, follow: false } }
+}
 
 /*
  * The one place to sign in. next-auth sends people here, and so does the

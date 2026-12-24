@@ -1,16 +1,17 @@
-import type { Metadata } from "next"
 import raw from "@/generated/attributions.json"
+import { pageMetadata } from "@/lib/page-metadata"
 import { Sheet, SheetRails, SheetTitle } from "../components/Sheet"
 import { cell } from "../components/sheet-styles"
 import { FooterSection } from "../sections/FooterSection"
 import { HeaderSection } from "../sections/HeaderSection"
 import { type Attribution, AttributionsList } from "./AttributionsList"
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Open source attributions",
+  cardTitle: "Open source attributions",
   description: "Third-party packages C-Net's frontend depends on, and their licenses.",
-  alternates: { canonical: "/attributions" },
-}
+  path: "/attributions",
+})
 
 const attributions = raw as Attribution[]
 
