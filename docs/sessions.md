@@ -1,0 +1,57 @@
+# Sessions and revoking them
+
+A session is a 30-day JWT in the session cookie, signed with `AUTH_SECRET` and re-signed by
+next-auth whenever the browser refreshes it. The API verifies it on every request, and the
+Jackbox stream authz listener (docs/jackbox.md) verifies the same cookie. Besides expiry,
+there are three ways a session ends:
+
+| How | Ends | Where |
+|---|---|---|
+| Revoke one session | that browser's session only | `POST /svc/auth/sessions/revoke {sid}` |
+| Sign out everywhere | every session of an email, old ones included | Vault Admin button, or `POST /svc/auth/sessions/revoke-all {email}` |
+| Take the email off `VAULT_ALLOWLIST` | every session of the email, until it is put back | `/opt/cnet/.env`, then restart |
+| Rotate `AUTH_SECRET` | everyone's session | `/opt/cnet/.env`, then restart |
+
+## How it works
+
+- Every sign-in gets a session id: the web's jwt callback (apps/web/lib/session-revocation.ts)
+  stamps a random `sid` claim into the token and records it in `auth_sessions`.
+- Revoking a session sets `revoked_at` on its row. "Sign out everywhere" writes a cutoff for the
+  email in `auth_session_cutoffs` and marks its rows revoked. Any token for that email issued at
+  or before the cutoff is refused, with or without a `sid`.
+- The rule is `isRevoked` in packages/core/src/auth/revocation.ts. The API
+  (apps/api/src/lib/revocations.ts) and the web each keep the revoked sids and cutoffs from the
+  last 31 days in memory, reloaded every 5 s. A revocation applies at once on the API that made
+  it, and within 5 s on the web and on the stream authz.
+- On the API, a revoked token gets `401`. If the list has never loaded since the API started
+  (Postgres down), every session gets `503`, because the API cannot tell a revoked one from a
+  good one. On the web, a revoked token makes `auth()` see no session, and `/api/auth/session`
+  clears the cookie. If the web has never loaded the list it lets the session through and logs:
+  it only renders pages, and the API guards every action.
+- Tokens issued before session ids existed carry no `sid`. They keep working until they expire,
+  and they can only be ended with "Sign out everywhere". The next sign-in gets a `sid`.
+- A stream that is already open is not cut off by revoking. The authz listener is only asked
+  when a page connects. To end a watcher's stream at once, also kick them from the shelf
+  (docs/jackbox.md), which makes the agent recheck the open pages.
+
+## From the command line
+
+The routes are for the superuser only. Use your own session token, the value of the
+`__Secure-cnet.session-token` cookie on martin.cam (devtools → Application → Cookies), as a
+Bearer token:
+
+```sh
+TOKEN='<your session cookie value>'
+# Every recorded session of an email, newest first; "current": true is the one you are using.
+curl -s -H "Authorization: Bearer $TOKEN" \
+  'https://martin.cam/svc/auth/sessions?email=friend@example.com'
+# End one session.
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"sid":"<sid from the list>"}' https://martin.cam/svc/auth/sessions/revoke
+# End every session of an email.
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"email":"friend@example.com"}' https://martin.cam/svc/auth/sessions/revoke-all
+```
+
+A request with no `Origin` or `Sec-Fetch-*` headers, like curl's, passes the origin gate. So a
+copied session cookie works from any client until it is revoked or expires.

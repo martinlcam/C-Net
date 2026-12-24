@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./access/allowlist": "./src/access/allowlist.ts",
+    "./auth/revocation": "./src/auth/revocation.ts",
     "./access/origin-gate": "./src/access/origin-gate.ts",
     "./access/session-cookie": "./src/access/session-cookie.ts",
     "./jackbox/packs": "./src/jackbox/packs.ts",

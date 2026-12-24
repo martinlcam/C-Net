@@ -129,6 +129,10 @@ export function getColored(): Promise<{ files: VaultFile[] }> {
 export function adminUsers(): Promise<{ users: AdminUser[] }> {
   return req("/admin/vault/users")
 }
+/** End every session of an email (apps/api sessions.controller.ts). */
+export function adminSignOutEverywhere(email: string): Promise<{ revoked: number }> {
+  return req("/auth/sessions/revoke-all", { method: "POST", body: JSON.stringify({ email }) })
+}
 export function adminListDir(
   userId: string,
   directoryId?: string | null

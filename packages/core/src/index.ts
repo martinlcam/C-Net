@@ -25,7 +25,7 @@ export {
   sessionCookieDomain,
   sessionCookieNames,
 } from "./access/session-cookie"
-export { verifyToken } from "./auth/jwt"
+export { type VerifiedSession, verifySessionToken, verifyToken } from "./auth/jwt"
 export type { AuthenticatedUser, JWTPayload } from "./auth/types"
 export { decrypt, encrypt, getEncryptionPassword } from "./encryption"
 export { requireEnv } from "./env"
