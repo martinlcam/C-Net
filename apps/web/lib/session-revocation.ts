@@ -5,7 +5,7 @@ import {
   RevocationCache,
   type Revocations,
 } from "@cnet/core/auth/revocation"
-import { db, loadRevocations, recordAuthSession } from "@cnet/db"
+import { db, loadRevocations, recordAuthSession, revokeAuthSession } from "@cnet/db"
 
 /*
  * Session revocation on the web side (packages/core/src/auth/revocation.ts). next-auth runs the
@@ -54,6 +54,34 @@ export async function sessionJwt<T extends Token>(
   }
   return isRevoked(token, revocations) ? null : token
 }
+
+/**
+ * A normal sign-out revokes the session id it ends. The cookie is cleared anyway; recording the
+ * sign-out as a revocation also ends what was handed on from this sign-in, which carries its
+ * sid: the Jackbox shelf session (12 h) and seat cookie, at their next check, within the 5 s the
+ * API takes to reload the list. It ends a copied cookie value too. A token without a sid (from
+ * before sids) has nothing to revoke here. A failed write is logged and the sign-out goes on:
+ * the cookie is still cleared, but the shelf session then lasts its 12 h.
+ */
+export async function revokeOnSignOut(
+  token: Record<string, unknown> | null | undefined,
+  revoke: (sid: string) => Promise<unknown>,
+  log: (message: string) => void
+): Promise<void> {
+  const sid = token?.sid
+  if (typeof sid !== "string" || !sid) return
+  await revoke(sid).catch((error: unknown) => {
+    log(`Could not revoke session ${sid} at sign-out: ${String(error)}`)
+  })
+}
+
+/** revokeOnSignOut on Postgres. */
+export const revokeOnSignOutInDb = (token: Record<string, unknown> | null | undefined) =>
+  revokeOnSignOut(
+    token,
+    (sid) => revokeAuthSession(db, sid, new Date()),
+    (message) => console.error(message)
+  )
 
 let cache: RevocationCache | null = null
 
