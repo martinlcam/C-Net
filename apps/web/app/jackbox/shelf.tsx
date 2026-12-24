@@ -371,7 +371,7 @@ function Stage({
                 title={`${title}, live`}
                 src={streamUrl}
                 sandbox="allow-scripts allow-same-origin allow-pointer-lock"
-                allow="autoplay; fullscreen"
+                allow="autoplay"
                 referrerPolicy="no-referrer"
                 className="absolute inset-0 h-full w-full border-0"
               />

@@ -151,8 +151,10 @@ The `:80` site sends `Content-Security-Policy: frame-ancestors 'self'` and
 `X-Frame-Options: SAMEORIGIN` on every response, so no other origin (the stream host included)
 can frame any page of the app. It is `'self'` rather than `'none'` because the vault's file
 preview frames `/svc/vault` downloads from the same origin. The shelf frames the stream with
-`sandbox="allow-scripts allow-same-origin allow-pointer-lock"`, `allow="autoplay; fullscreen"`
-and `referrerpolicy="no-referrer"`. The stream host sends
+`sandbox="allow-scripts allow-same-origin allow-pointer-lock"`, `allow="autoplay"`
+and `referrerpolicy="no-referrer"`. The frame is not granted `fullscreen`: the shelf's own button
+fullscreens the element around the frame from the parent page, and the stream cannot take the
+screen by itself (its `requestFullscreen` is refused by the permissions policy). The stream host sends
 `frame-ancestors https://jackbox.martin.cam` (edge Caddy, plan 6.2).
 
 ## Redis ACL for the agent (documented, not applied)
