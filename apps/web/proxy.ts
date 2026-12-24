@@ -84,7 +84,7 @@ const STATIC_FILE_RE = /\.[a-z0-9]+$/i
  * read; the rewrites skip the paths the proxy does not run on (`config.matcher`).
  */
 export const HOST_ROUTE_HEADER = "x-cnet-host-route"
-export type HostRoute = "invite" | "jackbox"
+export type HostRoute = "invite" | "jackbox" | "jackbox-card"
 
 /**
  * `invite.martin.cam/<id>` is served by the `/invite/<id>` route; the URL bar stays clean.
@@ -103,11 +103,21 @@ function inviteRoute(req: NextRequest): HostRoute | null {
 const JACKBOX_PASSTHROUGH_PREFIXES = ["/api/", "/_next/", "/robots.txt", "/sitemap.xml"]
 
 /**
+ * The bots that fetch a link to draw its preview: Facebook (and iMessage, which sends its
+ * user agent), X, Slack, Discord, LinkedIn, WhatsApp, Telegram, Apple, Reddit, Bluesky, Mastodon,
+ * Skype/Teams, Pinterest, Embedly and Iframely. Some heed robots.txt, which disallows /auth/,
+ * where the hand-off redirect would land them, so they never saw the shelf's card.
+ */
+export const LINK_PREVIEW_BOT_RE =
+  /facebookexternalhit|facebot|twitterbot|slackbot|discordbot|linkedinbot|whatsapp|telegrambot|applebot|redditbot|bluesky|mastodon|skypeuripreview|pinterest|embedly|iframely/i
+
+/**
  * `jackbox.martin.cam` (any path) is served by the `/jackbox` shelf (next.config.js), as invite's
  * host is by `/invite`. The main sign-in cookie is host-only on martin.cam and never comes here;
  * the shelf host has its own shelf session cookie. A visitor without one goes to
  * martin.cam/jackbox/go with a 303, which signs them in there if need be and hands a one-time
- * code back to this host (docs/jackbox.md). Off until the feature is configured (@cnet/core
+ * code back to this host (docs/jackbox.md); a link-preview bot without one is shown the shelf's
+ * card instead (app/jackbox/card). Off until the feature is configured (@cnet/core
  * jackbox/settings).
  */
 function jackboxRoute(req: NextRequest): HostRoute | NextResponse | null {
@@ -117,6 +127,12 @@ function jackboxRoute(req: NextRequest): HostRoute | NextResponse | null {
   if (STATIC_FILE_RE.test(pathname)) return null
 
   if (!req.cookies.get(SHELF_COOKIE)?.value) {
+    // A preview bot gets the static card page (app/jackbox/card) in place of the redirect. A
+    // browser that claims to be one gets that and nothing more: no shelf, no session.
+    const reading = req.method === "GET" || req.method === "HEAD"
+    if (reading && LINK_PREVIEW_BOT_RE.test(req.headers.get("user-agent") ?? "")) {
+      return "jackbox-card"
+    }
     return NextResponse.redirect(`${SITE_URL}/jackbox/go`, 303)
   }
   return "jackbox"
