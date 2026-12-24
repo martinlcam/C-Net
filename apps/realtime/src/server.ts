@@ -1,4 +1,5 @@
 import { allowedPageOrigins } from "@cnet/core/access/origin-gate"
+import { listenHost } from "@cnet/core/net/listen-host"
 import type { ServerWebSocket } from "bun"
 import { bayViewKey, ingestKey, tokensMatch } from "./auth"
 import { refuseForeignOrigin } from "./origin"
@@ -18,6 +19,8 @@ import { startBus } from "./redis-bus"
  */
 
 const PORT = Number(process.env.REALTIME_PORT || 4002)
+// Loopback outside development: Caddy's /ws route is the only caller; the bridge uses Redis.
+const HOSTNAME = listenHost("REALTIME_HOST")
 const CH_SAMPLES = process.env.BD_REDIS_CHANNEL_SAMPLES || "bd:samples"
 const CH_STATUS = process.env.BD_REDIS_CHANNEL_STATUS || "bd:status"
 const CH_BAY = process.env.BAY_REDIS_CHANNEL || "bay:status"
@@ -50,6 +53,7 @@ function helloFor(topic: string): string {
 
 const server = Bun.serve<ClientData>({
   port: PORT,
+  ...(HOSTNAME ? { hostname: HOSTNAME } : {}),
   fetch(req, srv) {
     const url = new URL(req.url)
 
@@ -171,7 +175,7 @@ const server = Bun.serve<ClientData>({
 })
 
 console.log(
-  `[rt] realtime up on :${PORT}  channels=[${CH_SAMPLES}, ${CH_STATUS}, ${CH_BAY}, ${CH_HOST}]  topics=[${TOPIC_BD}, ${TOPIC_BAY}, ${TOPIC_HOST}]`
+  `[rt] realtime up on ${HOSTNAME ?? ""}:${PORT}  channels=[${CH_SAMPLES}, ${CH_STATUS}, ${CH_BAY}, ${CH_HOST}]  topics=[${TOPIC_BD}, ${TOPIC_BAY}, ${TOPIC_HOST}]`
 )
 
 const shutdown = async (sig: string) => {

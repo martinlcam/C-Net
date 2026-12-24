@@ -9,7 +9,7 @@
     "attributions": "bun run scripts/scan-attributions.ts",
     "prebuild": "bun run scripts/build-delay-lama-worklet.ts && bun run scripts/scan-attributions.ts",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H ${WEB_HOST:-127.0.0.1}",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },

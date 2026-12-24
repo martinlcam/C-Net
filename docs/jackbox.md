@@ -34,7 +34,7 @@ There is no Jackbox role or flag. Being on the allowlist is enough, as for the r
 | `JACKBOX_VIEWER_CAP` | `6` (default) | Seats, the owner's included. `SET jackbox:cap N` in Redis overrides it live. |
 | `JACKBOX_PACKS` | e.g. `pp3,pp7,quiplash3` | The packs installed on the game VM. Unset: every pack in `packages/core/src/jackbox/packs.ts` is offered. |
 | `JACKBOX_AUTHZ_HOST` / `JACKBOX_AUTHZ_PORT` | `127.0.0.1` / `4005` (defaults) | The authz listener. Keep it on loopback; Caddy's `:8443` site is its only caller. |
-| `REDIS_JACKBOX_PASSWORD` | `openssl rand -base64 32` | Only for the compose ACL below and the agent's own env. C-Net does not read it. |
+| `REDIS_JACKBOX_PASSWORD` | `openssl rand -base64 32` | Required by `deploy/compose.data.yml` for the agent's Redis user, and in the agent's own env. C-Net's apps do not read it. |
 | `ALLOWED_PAGE_ORIGINS` | unset | The origin gate already allows `https://jackbox.martin.cam` by default. |
 
 After deploying with `AUTH_COOKIE_DOMAIN` set, **everyone signs in once**: the old host-only
@@ -155,11 +155,11 @@ preview frames `/svc/vault` downloads from the same origin. The shelf frames the
 and `referrerpolicy="no-referrer"`. The stream host sends
 `frame-ancestors https://jackbox.martin.cam` (edge Caddy, plan 6.2).
 
-## Redis ACL for the agent (documented, not applied)
+## Redis ACL for the agent
 
-In `deploy/compose.data.yml`, the Redis `command` becomes separate argv elements, so the agent
-gets a user that may only subscribe to commands and publish replies (plan 5.5, tested on Redis
-7.4.2; the compose interpolation itself was not tested):
+`deploy/compose.data.yml` gives Redis its `command` as separate argv elements, so the agent gets
+a user that may only subscribe to commands and publish replies (plan 5.5, tested on Redis 7.4.2,
+and the compose interpolation with `docker compose config`):
 
 ```yaml
 command:
@@ -182,6 +182,8 @@ command:
   - "(+publish &jackbox:reply)"
 ```
 
+So `REDIS_JACKBOX_PASSWORD` must be in `/opt/cnet/.env` for compose to start Redis at all.
+
 Each token must be its own element. Do not use an aclfile (plan 5.5 explains why). The agent
 connects with `enableReadyCheck: false`, because the ready check calls `INFO`, which the user is
 refused.
@@ -192,7 +194,16 @@ refused.
 2. `deploy/Caddyfile`: replace `<NITRO_IP>`, copy it to `/etc/caddy/Caddyfile` in CT 110, reload.
 3. Cloudflare tunnel: add `jackbox.martin.cam → http://localhost:80` above the 404 rule, and the
    DNS CNAME to the tunnel; restart cloudflared. The stream host has its own tunnel on the edge VM.
-4. Redis: the ACL above, then `docker compose -f deploy/compose.data.yml up -d`.
+4. Redis: with `REDIS_JACKBOX_PASSWORD` in `.env`, `docker compose -f deploy/compose.data.yml up -d`.
+
+## Listeners
+
+Outside development the web app (`3001`), the API (`4000`) and realtime (`4002`) listen on
+`127.0.0.1` only (plan 5.6): Caddy is their one caller, so the LAN cannot reach them around
+Caddy's headers and routing. `WEB_HOST`, `API_HOST` and `REALTIME_HOST` name another address if
+one is ever needed; `NODE_ENV=development` keeps every interface. The host-resident agents
+(neural-bridge, cnet-bayd, host-publish) only talk to Redis on the LXC's LAN address, which stays
+as it was. The authz listener has always been loopback (`JACKBOX_AUTHZ_HOST`).
 
 ## Local development
 

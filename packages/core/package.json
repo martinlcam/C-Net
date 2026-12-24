@@ -12,6 +12,7 @@
     "./jackbox/protocol": "./src/jackbox/protocol.ts",
     "./jackbox/settings": "./src/jackbox/settings.ts",
     "./env": "./src/env.ts",
+    "./net/listen-host": "./src/net/listen-host.ts",
     "./paths": "./src/paths.ts",
     "./vault/file-types": "./src/vault/file-types.ts"
   },
