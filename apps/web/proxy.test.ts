@@ -214,6 +214,67 @@ describe("proxy: the jackbox host", () => {
       routedTo: null,
     })
   })
+
+  // What each sends, as of writing; iMessage sends Facebook's and X's together.
+  const BOTS = [
+    "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0",
+    "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+    "Twitterbot/1.0",
+    "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)",
+    "LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)",
+    "WhatsApp/2.23.20.0",
+    "TelegramBot (like TwitterBot)",
+  ]
+  const BROWSER =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+
+  test("a link-preview bot with no shelf session gets the static card, not the redirect", () => {
+    for (const ua of BOTS) {
+      for (const path of ["/", "/anything"]) {
+        expect(serve(path, "jackbox.martin.cam", undefined, { "user-agent": ua })).toEqual({
+          path: "/jackbox/card",
+          host: "jackbox.martin.cam",
+          routedTo: "jackbox-card",
+        })
+      }
+    }
+  })
+
+  test("a browser still goes to the hand-off, and a bot never gets more than the card", () => {
+    expect(serve("/", "jackbox.martin.cam", undefined, { "user-agent": BROWSER })).toMatchObject({
+      status: 303,
+    })
+    // A planted main-site cookie changes nothing; a real shelf session is the shelf, as before.
+    expect(serve("/", "jackbox.martin.cam", SESSION, { "user-agent": BOTS[2] })).toMatchObject({
+      path: "/jackbox/card",
+    })
+    expect(serve("/", "jackbox.martin.cam", SHELF, { "user-agent": BOTS[2] })).toMatchObject({
+      path: "/jackbox",
+    })
+    const post = new NextRequest(`${ORIGIN}/`, {
+      method: "POST",
+      headers: { host: "jackbox.martin.cam", "user-agent": BOTS[2] },
+    })
+    expect(proxy(post).status).toBe(303)
+  })
+
+  test("the card is only for the jackbox host, and only while the feature is on", () => {
+    expect(serve("/", "martin.cam", undefined, { "user-agent": BOTS[2] })).toEqual({
+      path: "/",
+      host: "martin.cam",
+      routedTo: null,
+    })
+    expect(
+      serve("/", "martin.cam", undefined, { [HOST_ROUTE_HEADER]: "jackbox-card" })
+    ).toMatchObject({ path: "/", routedTo: null })
+    Reflect.deleteProperty(process.env, "JACKBOX_SEAT_SECRET")
+    expect(serve("/", "jackbox.martin.cam", undefined, { "user-agent": BOTS[2] })).toEqual({
+      path: "/",
+      host: "jackbox.martin.cam",
+      routedTo: null,
+    })
+  })
 })
 
 describe("proxy: the old sign-in cookies", () => {

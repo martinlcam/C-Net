@@ -1,4 +1,5 @@
-import type { ShelfState } from "@/lib/jackbox-api"
+import type { JackboxStatus, ShelfState } from "@/lib/jackbox-api"
+import { withPick } from "./fullscreen"
 
 /*
  * What the drawn console is doing, as the page shows it. The machine's own state (ShelfState)
@@ -131,37 +132,51 @@ function seated(phase: ConsolePhase): ConsolePhase {
   return phase === "ejecting" || phase === "rejecting" ? "unlatching" : phase
 }
 
+/* The first answer is shown as it stands: a game already in is not put in again. */
+function settleUnknown(model: ConsoleModel, w: Want): ConsoleModel {
+  if (model.state === null) return model
+  if (w.kind === "none") return { ...model, phase: "shelf", pack: null, confirmed: false }
+  const phase = w.kind === "out" ? "ejected" : IN_PHASE[w.kind]
+  return { ...model, phase, pack: w.pack, confirmed: true }
+}
+
+function settleShelf(model: ConsoleModel, w: Want): ConsoleModel {
+  if (w.kind === "none") return model
+  if (w.kind === "out") return { ...model, phase: "ejected", pack: w.pack, confirmed: true }
+  // A box sent off by a click alone has yet to be taken by the machine.
+  return { ...model, phase: "flying", pack: w.pack, confirmed: model.picked === null }
+}
+
+function settleFault(model: ConsoleModel, w: Want): ConsoleModel {
+  const next = fromSlot(model, w)
+  if (next === "fault") return model
+  // Out of a fault and loading again: pushed back down first.
+  return { ...model, phase: next === "booting" || next === "ready" ? "seating" : "ejecting" }
+}
+
+function settleEjected(model: ConsoleModel, w: Want): ConsoleModel {
+  if (w.kind === "out") return model
+  if (w.kind !== "none" && w.pack === model.pack) return { ...model, phase: "seating" }
+  return { ...model, phase: "leaving" }
+}
+
 /* Move on from a phase that holds, if the machine now wants something else. */
 function settle(model: ConsoleModel): ConsoleModel {
   const w = want(model)
   switch (model.phase) {
-    case "unknown": {
-      if (model.state === null) return model
-      // The first answer is shown as it stands: a game already in is not put in again.
-      if (w.kind === "none") return { ...model, phase: "shelf", pack: null, confirmed: false }
-      const phase = w.kind === "out" ? "ejected" : IN_PHASE[w.kind]
-      return { ...model, phase, pack: w.pack, confirmed: true }
-    }
+    case "unknown":
+      return settleUnknown(model, w)
     case "shelf":
-      if (w.kind === "none") return model
-      if (w.kind === "out") return { ...model, phase: "ejected", pack: w.pack, confirmed: true }
-      // A box sent off by a click alone has yet to be taken by the machine.
-      return { ...model, phase: "flying", pack: w.pack, confirmed: model.picked === null }
+      return settleShelf(model, w)
     case "booting":
     case "ready": {
       const phase = seated(fromSlot(model, w))
       return phase === model.phase ? model : { ...model, phase }
     }
-    case "fault": {
-      const next = fromSlot(model, w)
-      if (next === "fault") return model
-      // Out of a fault and loading again: pushed back down first.
-      return { ...model, phase: next === "booting" || next === "ready" ? "seating" : "ejecting" }
-    }
+    case "fault":
+      return settleFault(model, w)
     case "ejected":
-      if (w.kind === "out") return model
-      if (w.kind !== "none" && w.pack === model.pack) return { ...model, phase: "seating" }
-      return { ...model, phase: "leaving" }
+      return settleEjected(model, w)
     default:
       return model
   }
@@ -242,4 +257,34 @@ export function stageState(phase: ConsolePhase, state: ShelfState | null): Shelf
   return phase === "flying" || phase === "seating" || phase === "latching" || phase === "booting"
     ? "starting"
     : "stopping"
+}
+
+/*
+ * The status the stage is drawn for, or null while the stage is not on the page: the machine's
+ * own wherever it has a game, otherwise made to say what the box is doing. `pack` is the box in
+ * the console or on its way.
+ */
+export function stageStatus(
+  status: JackboxStatus | null,
+  phase: ConsolePhase,
+  pack: string | null
+): JackboxStatus | null {
+  if (!status || !stageShown(phase)) return null
+  const state = stageState(phase, status.state)
+  if (state === status.state) return status
+  // A box on its way in is drawn as any pick is (withPick); one on its way out, as stopping.
+  const drawn = state === "starting" ? withPick(status, pack) : status
+  return drawn?.state === state ? drawn : { ...status, state, pack }
+}
+
+/*
+ * Two phases wait on the browser before their clock starts, so the box is never in the air
+ * while the screen changes size under it:
+ *
+ *   flying   a pick that asked for full screen waits until the browser has answered (`asked`);
+ *   leaving  a box going home from a full screen (`full`) waits until the screen is back on
+ *            the page.
+ */
+export function waitsOnScreen(phase: ConsolePhase, asked: boolean, full: boolean): boolean {
+  return (phase === "flying" && asked) || (phase === "leaving" && full)
 }

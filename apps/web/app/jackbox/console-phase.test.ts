@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { ShelfState } from "@/lib/jackbox-api"
+import type { JackboxStatus, ShelfState } from "@/lib/jackbox-api"
 import {
   BEAT_MS,
   type ConsoleEvent,
@@ -9,6 +9,8 @@ import {
   INITIAL_CONSOLE,
   stageShown,
   stageState,
+  stageStatus,
+  waitsOnScreen,
 } from "./console-phase"
 
 type Sync = Partial<Omit<Extract<ConsoleEvent, { type: "sync" }>, "type">>
@@ -192,5 +194,67 @@ describe("the console's phases", () => {
 
   test("no timed phase runs longer than the house limit", () => {
     for (const ms of Object.values(BEAT_MS)) expect(ms).toBeLessThanOrEqual(300)
+  })
+})
+
+describe("the status the stage is drawn for", () => {
+  const machine: JackboxStatus = {
+    state: "idle",
+    pack: null,
+    owner: null,
+    youAreOwner: false,
+    seated: false,
+    seatsUsed: 0,
+    cap: 8,
+    canStart: true,
+    canStop: false,
+    canModerate: false,
+    error: null,
+    packs: ["pp4"],
+  }
+
+  test("there is none while the stage is off the page", () => {
+    expect(stageStatus(null, "flying", "pp4")).toBeNull()
+    expect(stageStatus(machine, "shelf", null)).toBeNull()
+    expect(stageStatus(machine, "returning", "pp4")).toBeNull()
+  })
+
+  test("the machine's own is used as it is while it has a game", () => {
+    const running: JackboxStatus = { ...machine, state: "running", pack: "pp4", canStop: true }
+    expect(stageStatus(running, "ready", "pp4")).toBe(running)
+    expect(stageStatus(running, "seating", "pp4")).toBe(running)
+  })
+
+  test("a box on its way in is starting, and cannot be started or stopped", () => {
+    const drawn = stageStatus(machine, "flying", "pp4")
+    expect(drawn?.state).toBe("starting")
+    expect(drawn?.pack).toBe("pp4")
+    expect(drawn?.canStart).toBe(false)
+    expect(drawn?.canStop).toBe(false)
+  })
+
+  test("a box on its way out of an idle machine is stopping, and keeps its pack", () => {
+    const drawn = stageStatus(machine, "ejected", "pp4")
+    expect(drawn?.state).toBe("stopping")
+    expect(drawn?.pack).toBe("pp4")
+    expect(stageStatus(machine, "leaving", "pp4")?.state).toBe("stopping")
+  })
+})
+
+describe("waiting on the browser's full screen", () => {
+  test("a picked box waits only while a request is unanswered", () => {
+    expect(waitsOnScreen("flying", true, false)).toBe(true)
+    expect(waitsOnScreen("flying", false, false)).toBe(false)
+    expect(waitsOnScreen("flying", false, true)).toBe(false)
+  })
+
+  test("a box going home waits only while the screen is still full", () => {
+    expect(waitsOnScreen("leaving", false, true)).toBe(true)
+    expect(waitsOnScreen("leaving", false, false)).toBe(false)
+  })
+
+  test("no other phase waits", () => {
+    expect(waitsOnScreen("seating", true, true)).toBe(false)
+    expect(waitsOnScreen("ready", true, true)).toBe(false)
   })
 })

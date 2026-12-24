@@ -38,6 +38,7 @@ const routedTo = (route) => [{ type: "header", key: HOST_ROUTE_HEADER, value: ro
 
 export const hostRouteRewrites = [
   { source: PROXIED_PATH, has: routedTo("jackbox"), destination: "/jackbox" },
+  { source: PROXIED_PATH, has: routedTo("jackbox-card"), destination: "/jackbox/card" },
   {
     source: "/:eventId((?!favicon\\.ico$)[^/]+)",
     has: routedTo("invite"),

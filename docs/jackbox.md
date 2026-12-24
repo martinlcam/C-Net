@@ -114,6 +114,23 @@ too. This is reasoning, not tested on an iPhone.
    invalid or expired one it starts the hand-off again; with one off the allowlist it shows the
    sign-in error.
 
+### Link previews
+
+A link to jackbox.martin.cam unfurls as the shelf's own card (`apps/web/lib/jackbox-card.ts`), not
+the site's. Two pages carry it, both static metadata only, with no shelf, session or API data:
+
+- For a `GET` or `HEAD` with no shelf session from a link-preview bot (`LINK_PREVIEW_BOT_RE` in
+  `proxy.ts`: Facebook and iMessage, X, Slack, Discord, LinkedIn, WhatsApp, Telegram and more),
+  the proxy serves `/jackbox/card` in place of the `303`. Some of those bots heed robots.txt,
+  which disallows `/auth/`, so they would never reach step 2's sign-in page.
+- Any other client follows the redirects to `martin.cam/auth/signin?callbackUrl=/jackbox/go`,
+  and the sign-in page wears the same card for that `callbackUrl`.
+
+The image is `apps/web/app/jackbox/opengraph-image.tsx`, always linked on martin.cam
+(`/jackbox/opengraph-image`), where it needs no cookie; on the jackbox host that path is the
+shelf's like any other. Chat apps cache a preview, so a link shared before a change can keep its
+old card for a while.
+
 Every `/svc/jackbox/*` route except `handoff` is authenticated by the shelf session alone
 (tsoa's `jackbox` scheme, `jackboxAuthentication` in `auth.middleware.ts`). The login cookie and
 `Authorization: Bearer` do not count there. The session carries the `sid` and issue time of the
@@ -349,6 +366,24 @@ Content-Security-Policy: frame-ancestors https://jackbox.martin.cam; sandbox all
 sandbox as the iframe's attribute to the stream's own documents, so they stay sandboxed even when
 opened outside the frame (no popups, forms, top navigation or downloads). Keep both: pasting
 only `frame-ancestors` drops the sandbox.
+
+### Full screen on the shelf
+
+Full screen is always the shelf's own, on the screen element around the frame
+(`apps/web/app/jackbox/fullscreen.ts`):
+
+- **F** toggles it, as the button does, while the shelf's document has focus. It is left alone
+  with Ctrl, Cmd or Alt held, on a held-down repeat, and in a text field, select or editable
+  region. Once the stream frame has been clicked, key presses go to the stream's document on
+  its own origin and the shelf never sees them: F then reaches the game, not the shelf. Esc
+  still leaves full screen (the browser does that itself), and a click anywhere on the shelf
+  outside the picture gives F back. Nothing takes focus back from the game by itself, as the
+  controller types there.
+- **Picking a box** shows the screen, starting, in the click itself, and takes it full screen
+  there once. It is not done again when the game comes up, after leaving full screen, on a
+  reload into a running game, or for anyone joining a game someone else started. It is
+  skipped with `prefers-reduced-motion: reduce`, and fails silently where element full screen
+  is missing or refused (iPhone Safari): the start goes ahead either way.
 
 ## Redis ACL for the agent
 

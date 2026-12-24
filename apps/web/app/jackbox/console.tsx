@@ -56,22 +56,46 @@ type Props = {
   /** False once the stream is up: the drawing fades off it. */
   show: boolean
   phase: ConsolePhase
+  /** The phase is waiting for the screen to change size: nothing sets off yet. */
+  held: boolean
   packId: string | null
   look: BoxLook | null
   notes: FlightNotes
-  /** What the stage has to say or offer (join, seats full, an error), set above the box. */
+  /** What there is to know (the seats are full, an error), set to the left of the box. */
+  aside?: ReactNode
+  /** The thing to press (join, try again), set to the right of the box. */
+  action?: ReactNode
+  /** Said to screen readers only. */
   children?: ReactNode
 }
 
-export function ConsoleScene({ show, phase, packId, look, notes, children }: Readonly<Props>) {
+export function ConsoleScene({
+  show,
+  phase,
+  held,
+  packId,
+  look,
+  notes,
+  aside,
+  action,
+  children,
+}: Readonly<Props>) {
   const reduce = useReducedMotion() ?? false
   const cart = useRef<HTMLDivElement>(null)
   const scene = useRef<HTMLDivElement>(null)
-  const flying = phase === "flying" && show && !reduce
+  const flying = phase === "flying" && show && !reduce && !held
 
-  // Where the box hangs once it is out, for the flight home after the stage has gone.
+  // Where the box hangs once it is out, for the flight home after the stage has gone. Noted
+  // every frame: the stage may be on its way back to the page from full screen meanwhile.
   useLayoutEffect(() => {
-    if (phase === "leaving" && cart.current) notes.ejected.current = spotOf(cart.current)
+    if (phase !== "leaving") return
+    let frame = 0
+    const note = () => {
+      if (cart.current) notes.ejected.current = spotOf(cart.current)
+      frame = requestAnimationFrame(note)
+    }
+    note()
+    return () => cancelAnimationFrame(frame)
   }, [phase, notes])
 
   useEffect(() => {
@@ -115,7 +139,11 @@ export function ConsoleScene({ show, phase, packId, look, notes, children }: Rea
                 )}
                 <ConsoleFront readout={READOUT[power]} slot={slot} cartWidth={cartWidth} />
               </div>
-              <div className={css.message}>{children}</div>
+              <div className={css.message}>
+                {aside && <div className={css.aside}>{aside}</div>}
+                {action && <div className={css.action}>{action}</div>}
+                {children}
+              </div>
             </div>
           </motion.div>
         )}
@@ -123,9 +151,8 @@ export function ConsoleScene({ show, phase, packId, look, notes, children }: Rea
       {flying && look && (
         <Flight
           look={look}
-          from={() => recentPick(notes) ?? (packId ? spotOrNull(slotOf(packId)) : null)}
-          to={() => spotOrNull(cart.current)}
-          fallback={() => below(scene.current)}
+          from={() => takeOff(scene.current, notes, packId)}
+          to={() => endOrNull(cart.current)}
         />
       )}
     </>
@@ -152,21 +179,18 @@ export function ReturnFlight({
   return createPortal(
     <Flight
       look={look}
-      from={() => notes.ejected.current}
-      to={() => spotOrNull(slotOf(packId))}
-      fallback={() => into(shelf.current)}
+      from={() => (notes.ejected.current ? endAt(notes.ejected.current) : null)}
+      to={() => endOrNull(slotOf(packId)) ?? into(shelf.current)}
     />,
     document.body
   )
 }
 
 /* A click from a while ago is not where this flight starts: someone else started this game. */
-function recentPick(notes: FlightNotes): Spot | null {
+function recentPick(notes: FlightNotes) {
   const pick = notes.picked.current
-  return pick && Date.now() - pick.at < 2_000 ? pick : null
+  return pick && Date.now() - pick.at < 2_500 ? pick : null
 }
-
-const spotOrNull = (el: Element | null): Spot | null => (el ? spotOf(el) : null)
 
 /** One end of a flight: the box's centre, its height on screen, its turn and how solid it is. */
 type End = { x: number; y: number; height: number; turn: number; opacity: number }
@@ -179,6 +203,41 @@ function endAt(spot: Spot): End {
     y: spot.top + spot.height / 2,
     height: lying ? spot.width : spot.height,
     turn: lying ? -90 : 0,
+    opacity: 1,
+  }
+}
+
+const endOrNull = (el: Element | null): End | null => (el ? endAt(spotOf(el)) : null)
+
+/*
+ * Where the box sets off from on its way in. On the page: its place on the shelf, as it was
+ * clicked or as it stands. In full screen the shelf is not there to leave, so the box comes in
+ * over the edge of the screen instead, from the side its place on the shelf was on.
+ */
+function takeOff(scene: Element | null, notes: FlightNotes, packId: string | null): End | null {
+  const pick = recentPick(notes)
+  if (scene && document.fullscreenElement?.contains(scene)) {
+    return overTheEdge(scene, (pick?.across ?? 0) < 0.5 ? -1 : 1)
+  }
+  const spot = pick ?? (packId ? slotOf(packId)?.getBoundingClientRect() : null)
+  return spot ? endAt(spot) : below(scene)
+}
+
+/*
+ * Just off the left (-1) or right (1) edge of the screen: a little nearer than the console, so
+ * a little larger, a little higher than where it will hang, and tipped the way it is going. It
+ * comes in over the table, clear of the console, and straightens up above the slot.
+ */
+function overTheEdge(scene: Element, side: -1 | 1): End {
+  const r = scene.getBoundingClientRect()
+  const set = Math.min(r.height, (r.width * 9) / 16)
+  const height = ((set * CART.height) / 180) * 1.2
+  const hangs = r.top + (r.height - set) / 2 + (set * (CART.top + CART.height / 2)) / 180
+  return {
+    x: side < 0 ? r.left - height * 0.3 : r.right + height * 0.3,
+    y: hangs - set * 0.05,
+    height,
+    turn: -side * 16,
     opacity: 1,
   }
 }
@@ -215,30 +274,27 @@ function Flight({
   look,
   from,
   to,
-  fallback,
 }: Readonly<{
   look: BoxLook
-  from: () => Spot | null
-  to: () => Spot | null
-  /** The end to use for whichever side has no spot. */
-  fallback: () => End | null
+  /** Asked once, as the box sets off. */
+  from: () => End | null
+  /** Asked every frame. */
+  to: () => End | null
 }>) {
   const el = useRef<HTMLDivElement>(null)
-  const ends = useRef({ from, to, fallback })
-  ends.current = { from, to, fallback }
+  const ends = useRef({ from, to })
+  ends.current = { from, to }
 
   useLayoutEffect(() => {
     const node = el.current
     if (!node) return
-    const first = ends.current.from()
-    const start = first ? endAt(first) : ends.current.fallback()
+    const start = ends.current.from()
     const base = node.offsetHeight
     const began = performance.now()
     let landing: End | null = null
     let frame = 0
     const draw = (now: number) => {
-      const spot = ends.current.to()
-      landing = spot ? endAt(spot) : (ends.current.fallback() ?? landing)
+      landing = ends.current.to() ?? landing
       const a = start ?? landing
       if (a && landing) {
         const t = ease(Math.min(1, (now - began) / (BEAT_MS.flying ?? 300)))
@@ -379,7 +435,7 @@ function TopFace({ slot }: Readonly<{ slot: number }>) {
 /* Everything behind the box: the shadow on the table, the top of the case, the slot's hole. */
 function ConsoleBack({ slot }: Readonly<{ slot: number }>) {
   return (
-    <svg className={css.layer} viewBox={VIEW} role="presentation">
+    <svg className={css.layer} viewBox={VIEW} aria-hidden="true">
       <Defs />
       <ellipse cx="160" cy="168.5" rx="112" ry="7.5" fill="url(#jbx-shadow)" />
       <TopFace slot={slot} />
@@ -402,7 +458,7 @@ function ConsoleFront({
   cartWidth,
 }: Readonly<{ readout: string; slot: number; cartWidth: number }>) {
   return (
-    <svg className={css.layer} viewBox={VIEW} role="presentation">
+    <svg className={css.layer} viewBox={VIEW} aria-hidden="true">
       {/* the slot swallows the box's foot in shade, */}
       <rect
         className={css.well}

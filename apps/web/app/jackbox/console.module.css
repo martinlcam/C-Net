@@ -30,6 +30,8 @@
 
 .set {
   --w: min(100cqw, 177.78cqh);
+  /* One unit of the 320-wide picture. */
+  --u: calc(var(--w) / 320);
   position: absolute;
   left: 50%;
   top: 50%;
@@ -215,25 +217,49 @@
   fill: #6c685d;
 }
 
-/* What the stage has to say sits in the clear air above the box. */
+/*
+ * What the stage offers stands either side of the box, level with the part of it that shows
+ * and clear of it: what to press on the right, what there is to know on the left. Sized by the
+ * picture, and never smaller than a thumb.
+ */
 .message {
+  --press: clamp(44px, calc(var(--u) * 22), 104px);
   position: absolute;
   left: 0;
   right: 0;
-  top: 0;
-  height: 32%;
-  display: flex;
+  top: calc(30 / 180 * 100%);
+  height: calc(64 / 180 * 100%);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: calc(var(--u) * 52);
   align-items: center;
-  justify-content: center;
-  gap: 12px;
+  pointer-events: none;
 }
-.scene[data-phase="fault"] .message {
-  height: 21%;
+.aside,
+.action {
+  position: relative;
+  display: inline-flex;
+  pointer-events: auto;
+  animation: jbx-arrive 300ms var(--ease-snap) both;
 }
-@container (max-height: 260px) {
-  .message {
-    scale: 0.72;
-  }
+.aside {
+  grid-column: 1;
+  justify-self: end;
+}
+.action {
+  grid-column: 2;
+  justify-self: start;
+}
+/* A ring leaves the thing to press, over and over, so the eye goes to it. */
+.action::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  pointer-events: none;
+  opacity: 0;
+  animation: jbx-beckon 1800ms var(--ease-snap) 300ms infinite;
 }
 
 /* The box in the air, between the shelf and the slot. Placed by its transform alone. */
@@ -252,6 +278,23 @@
 @keyframes jbx-thunk {
   50% {
     transform: translateY(0.9%);
+  }
+}
+@keyframes jbx-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8%);
+  }
+}
+@keyframes jbx-beckon {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
   }
 }
 @keyframes jbx-strike {
@@ -311,6 +354,9 @@
     transition: none;
   }
   .scene[data-phase][data-power] :is(.rig, .wash, .led, .halo, .word, .readout, .bar) {
+    animation: none;
+  }
+  .scene[data-phase] :is(.aside, .action, .action::before) {
     animation: none;
   }
   .scene[data-phase][data-power="boot"] .wash {
