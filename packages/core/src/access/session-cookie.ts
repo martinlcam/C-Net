@@ -1,19 +1,31 @@
 /*
  * The name of the next-auth session cookie, and the rule for reading it from a raw Cookie header.
  *
- * With AUTH_COOKIE_DOMAIN unset, nothing changes: next-auth uses its default names and the API
- * accepts any of the four it has ever used. With it set (".martin.cam" in production), the cookie
- * is renamed to __Secure-cnet.session-token and scoped to that domain, so jackbox.martin.cam
- * and the stream host see the same sign-in. The rename leaves the old host-only cookie unread:
- * signing out then expires the one cookie that is read, and no browser sends the name twice
- * because of a leftover. See docs/jackbox.md.
+ * Outside development the session cookie is __Host-cnet.session-token: Secure, Path=/ and no
+ * Domain, which the browser enforces for the __Host- prefix. So it is only ever sent to the host
+ * that set it (martin.cam), never to a sibling such as the Jackbox stream host, and no sibling
+ * host can plant a cookie of that name beside it. In development (NODE_ENV=development, plain
+ * http) next-auth keeps its default names and the API accepts any of the four it has used.
+ *
+ * Two names came before it in production: next-auth's own host-only __Secure-authjs.session-token,
+ * and __Secure-cnet.session-token on Domain=.martin.cam, which the Jackbox shelf used and which
+ * every *.martin.cam host received. Neither is read as a session any more; the web app's proxy
+ * moves a valid-looking one into the new cookie and expires it (apps/web/lib/session-move.ts),
+ * so nobody is signed out by the change. See docs/sessions.md.
  */
 
+/** The session cookie outside development: host-only, by the browser's own rule. */
+export const HOST_SESSION_COOKIE = "__Host-cnet.session-token"
+
+/** The old cookie on Domain=.martin.cam. Only ever moved and expired, never read as a session. */
 export const SHARED_SESSION_COOKIE = "__Secure-cnet.session-token"
 
-/** Every name next-auth has used for the session cookie, newest first. */
+/** next-auth's own production name, host-only. Only ever moved and expired. */
+export const NEXTAUTH_SECURE_SESSION_COOKIE = "__Secure-authjs.session-token"
+
+/** Every name next-auth has used for the session cookie, newest first; read in development. */
 export const LEGACY_SESSION_COOKIES = [
-  "__Secure-authjs.session-token",
+  NEXTAUTH_SECURE_SESSION_COOKIE,
   "authjs.session-token",
   "__Secure-next-auth.session-token",
   "next-auth.session-token",
@@ -21,15 +33,18 @@ export const LEGACY_SESSION_COOKIES = [
 
 type Env = Record<string, string | undefined>
 
-/** The Domain the session cookie is set on, or undefined for a host-only cookie. */
-export function sessionCookieDomain(env: Env = process.env): string | undefined {
-  const domain = env.AUTH_COOKIE_DOMAIN?.trim()
-  return domain ? domain : undefined
+/**
+ * Whether the session cookie is the __Host- one. Everywhere but an explicit development
+ * process, as the API's other loose dev rules are: a server whose NODE_ENV is missing or
+ * misspelt gets the strict cookie.
+ */
+export function hostSessionCookie(env: Env = process.env): boolean {
+  return env.NODE_ENV !== "development"
 }
 
 /** The cookie names the API reads a session from, in order. */
 export function sessionCookieNames(env: Env = process.env): string[] {
-  return sessionCookieDomain(env) ? [SHARED_SESSION_COOKIE] : LEGACY_SESSION_COOKIES
+  return hostSessionCookie(env) ? [HOST_SESSION_COOKIE] : LEGACY_SESSION_COOKIES
 }
 
 /** Every value a raw Cookie header gives the name, in the order the browser sent them. */
@@ -59,16 +74,16 @@ export type SessionCookie =
   | { kind: "duplicate"; name: string }
 
 /**
- * The session cookie in a raw Cookie header. A name sent more than once is refused outright
- * rather than resolved, because the browser puts a planted cookie with a longer Path first.
- * Only the shared (Domain) cookie can be planted from a sibling host, so the check runs only
- * when AUTH_COOKIE_DOMAIN is set; without it, behaviour is what it was.
+ * The session cookie in a raw Cookie header. Outside development a name sent more than once is
+ * refused outright rather than resolved. A __Host- cookie cannot be planted from a sibling host,
+ * so this should never happen; it is kept so that, if it ever does, nobody is quietly signed in
+ * as whichever copy the browser happened to put first.
  */
 export function readSessionCookie(
   header: string | undefined | null,
   env: Env = process.env
 ): SessionCookie {
-  const strict = sessionCookieDomain(env) !== undefined
+  const strict = hostSessionCookie(env)
   for (const name of sessionCookieNames(env)) {
     const values = cookieValues(header, name).filter(Boolean)
     if (values.length === 0) continue

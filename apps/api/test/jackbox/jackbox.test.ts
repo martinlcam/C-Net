@@ -1,36 +1,55 @@
 import "@cnet/core/env"
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import type { Server } from "node:http"
-import { SHARED_SESSION_COOKIE } from "@cnet/core/access/session-cookie"
+import { HOST_SESSION_COOKIE, SHARED_SESSION_COOKIE } from "@cnet/core/access/session-cookie"
+import type { Revocations } from "@cnet/core/auth/revocation"
 import {
   buildReply,
   JACKBOX_KEY_PREFIXES,
   JACKBOX_KEYS,
   JACKBOX_REPLY_CHANNEL,
 } from "@cnet/core/jackbox/protocol"
+import {
+  SEAT_COOKIE,
+  type SeatClaims,
+  SHELF_COOKIE,
+  type ShelfClaims,
+  signSeatToken,
+} from "@cnet/core/jackbox/seat"
 import { Redis } from "ioredis"
 import jwt from "jsonwebtoken"
 import { getJackbox, resetJackbox, startJackbox } from "../../src/jackbox/runtime"
 import { closeRedis } from "../../src/lib/redis-client"
+import { refreshRevocations, startRevocations, stopRevocations } from "../../src/lib/revocations"
 import { createApp } from "../../src/server"
 import { FakeAgent } from "./fake-agent"
 import { type FakeEdge, startFakeEdge } from "./fake-edge"
 
 /*
  * The Jackbox API end to end against a real Redis: the Express routes, the reply subscriber,
- * the authz listener, a fake launch agent on the command channel, and a fake edge that asks
- * authz the way the edge VM's Caddy does.
+ * the authz listener and seat exchange, the shelf host's hand-off, a fake launch agent on the
+ * command channel, and a fake edge that asks authz the way the edge VM's Caddy does.
+ *
+ * Three cookies, as in production: the main sign-in (martin.test only), the shelf session the
+ * hand-off sets (jackbox.martin.test only), and the seat cookie the exchange sets (the stream
+ * host only). Each is checked where it belongs and ignored everywhere else.
  */
 
 const REDIS_URL = process.env.REDIS_URL
 const SECRET = "jackbox-test-secret-0123456789abcdef"
+const SEAT = "jackbox-test-seat-secret-fedcba9876543210"
 const AUTH = "jackbox-test-auth-secret"
+const SITE = "https://martin.test"
+const SHELF_ORIGIN = "https://jackbox.martin.test"
+const SHELF_URL = `${SHELF_ORIGIN}/`
 
 const ENV: Record<string, string> = {
   NODE_ENV: "production",
-  ALLOWED_PAGE_ORIGINS: "",
+  ALLOWED_PAGE_ORIGINS: `${SITE},${SHELF_ORIGIN}`,
   AUTH_SECRET: AUTH,
-  AUTH_COOKIE_DOMAIN: ".martin.test",
+  NEXT_PUBLIC_SITE_URL: SITE,
+  JACKBOX_URL: SHELF_URL,
+  JACKBOX_SEAT_SECRET: SEAT,
   JACKBOX_CMD_SECRET: SECRET,
   JACKBOX_AUTHZ_PORT: "0",
   JACKBOX_PACKS: "pp1,pp3,quiplash3",
@@ -44,22 +63,71 @@ const ENV: Record<string, string> = {
 }
 const saved: Record<string, string | undefined> = {}
 
+/** Each test sign-in has a session id, so it can be revoked on its own. */
+const sidOf = (email: string) => `sid-${email}`
 const token = (email: string, name: string) =>
-  jwt.sign({ id: email, sub: email, email, name }, AUTH, { expiresIn: 600 })
-const cookieOf = (email: string, name = email.split("@")[0]) =>
-  `${SHARED_SESSION_COOKIE}=${token(email, name)}`
-const ALICE = () => cookieOf("alice@x.test", "Alice")
-const BOB = () => cookieOf("bob@x.test", "Bob")
-const CAROL = () => cookieOf("carol@x.test", "Carol")
-const MARTIN = () => cookieOf("martin@x.test", "Martin")
-const DAVE = () => cookieOf("dave@x.test", "Dave")
+  jwt.sign({ id: email, sub: email, email, name, sid: sidOf(email) }, AUTH, { expiresIn: 600 })
+/** The main sign-in cookie, as martin.test has it. */
+const mainOf = (email: string, name = email.split("@")[0]) =>
+  `${HOST_SESSION_COOKIE}=${token(email, name)}`
+
+/** The shelf session cookies, one per person, from the real hand-off in beforeAll. */
+const shelves = new Map<string, string>()
+const shelfOf = (email: string) => {
+  const cookie = shelves.get(email)
+  if (!cookie) throw new Error(`no shelf session for ${email}`)
+  return cookie
+}
+const ALICE = () => shelfOf("alice@x.test")
+const BOB = () => shelfOf("bob@x.test")
+const CAROL = () => shelfOf("carol@x.test")
+const MARTIN = () => shelfOf("martin@x.test")
+const DAVE = () => shelfOf("dave@x.test")
+
+/** The revocation list the API reads, changed by the tests and loaded again on demand. */
+const revoked: { sids: Set<string>; cutoffs: Map<string, number> } = {
+  sids: new Set(),
+  cutoffs: new Map(),
+}
+const loadRevoked = async (): Promise<Revocations> => ({
+  sids: new Set(revoked.sids),
+  cutoffs: new Map(revoked.cutoffs),
+})
+
+/** `name=value` from an answer's Set-Cookie headers, or null. */
+function cookieFrom(res: Response, name: string): string | null {
+  const line = res.headers.getSetCookie().find((c) => c.startsWith(`${name}=`))
+  return line ? line.split(";")[0] : null
+}
+
+const futureMs = (ms: number) => Date.now() + ms
+
+/** A token of any kind, signed with the seat key (or another), for forging tests. */
+function forge(claims: Partial<SeatClaims> & Partial<ShelfClaims>, key = SEAT): string {
+  return signSeatToken(key, {
+    typ: "seat",
+    gsid: "nope",
+    email: "bob@x.test",
+    name: "Bob",
+    role: "viewer",
+    asid: null,
+    aiat: null,
+    exp: futureMs(60_000),
+    jti: crypto.randomUUID(),
+    ...claims,
+  } as SeatClaims)
+}
 
 let server: Server
 let base = ""
 let authzUrl = ""
+let seatUrl = ""
 let jackbox: ReturnType<typeof startJackbox>
 let agent: FakeAgent
 let edge: FakeEdge
+/* Seat cookies kept between tests, as a browser keeps them. */
+let carolSeat = ""
+let aliceSeat = ""
 let redis: Redis
 
 async function api(method: string, path: string, cookie?: string, body?: unknown) {
@@ -75,6 +143,47 @@ async function api(method: string, path: string, cookie?: string, body?: unknown
   const text = await r.text()
   return { status: r.status, body: text ? JSON.parse(text) : null }
 }
+
+/** POST /jackbox/handoff with the main sign-in cookie. */
+async function handoff(main?: string) {
+  return api("POST", "/handoff", main)
+}
+
+/** The shelf host's claim, as the hand-off page's form post makes it. */
+async function claim(code: string | undefined, origin = SITE) {
+  return fetch(`${base}/jackbox/claim`, {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Sec-Fetch-Site": "same-site",
+      "Sec-Fetch-Mode": "navigate",
+      Origin: origin,
+    },
+    body: code === undefined ? "" : new URLSearchParams({ code }).toString(),
+  })
+}
+
+/** The seat exchange, as the shelf's fetch reaches authz through the edge. */
+async function exchange(ticket: string, origin: string | null = SHELF_ORIGIN) {
+  return fetch(seatUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain", ...(origin ? { Origin: origin } : {}) },
+    body: ticket,
+  })
+}
+
+/** Join (or renew) and spend the ticket: the stream host's seat cookie, as `name=value`. */
+async function takeSeat(shelf: string): Promise<string> {
+  const joined = await api("POST", "/join", shelf)
+  if (joined.status !== 200) throw new Error(`join ${joined.status}`)
+  const res = await exchange(joined.body.ticket)
+  const cookie = cookieFrom(res, SEAT_COOKIE)
+  if (res.status !== 204 || !cookie) throw new Error(`exchange ${res.status}`)
+  return cookie
+}
+
+const lockSid = async () => JSON.parse((await redis.get(JACKBOX_KEYS.lock)) ?? "{}").sid as string
 
 async function authz(cookie?: string) {
   const r = await fetch(authzUrl, { headers: cookie ? { Cookie: cookie } : {} })
@@ -142,7 +251,23 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
     const a = authzServer.address()
     if (!a || typeof a === "string") throw new Error("no authz port")
     authzUrl = `http://127.0.0.1:${a.port}/jackbox/authz`
+    seatUrl = `http://127.0.0.1:${a.port}/jackbox/seat`
     edge = startFakeEdge(authzUrl)
+    await startRevocations(loadRevoked)
+    // Everyone gets a shelf session the way a browser does: the hand-off, then the claim.
+    for (const [email, name] of [
+      ["alice@x.test", "Alice"],
+      ["bob@x.test", "Bob"],
+      ["carol@x.test", "Carol"],
+      ["martin@x.test", "Martin"],
+      ["dave@x.test", "Dave"],
+    ]) {
+      const code = await handoff(mainOf(email, name))
+      if (code.status !== 200) throw new Error(`handoff ${code.status}`)
+      const cookie = cookieFrom(await claim(code.body.code), SHELF_COOKIE)
+      if (!cookie) throw new Error("no shelf cookie")
+      shelves.set(email, cookie)
+    }
     agent = new FakeAgent({
       redisUrl: REDIS_URL as string,
       secret: SECRET,
@@ -152,6 +277,7 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
   })
 
   afterAll(async () => {
+    stopRevocations()
     edge?.stop()
     await agent?.close()
     await jackbox?.close()
@@ -167,15 +293,91 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
     }
   })
 
-  test("needs a session, and refuses the session cookie sent twice", async () => {
+  test("needs a shelf session, and refuses the shelf cookie sent twice", async () => {
     expect((await api("GET", "/status")).status).toBe(401)
     expect((await api("GET", "/status", `${ALICE()}; ${BOB()}`)).status).toBe(401)
     expect((await api("GET", "/status", ALICE())).status).toBe(200)
   })
 
-  test("the old host-only cookie no longer signs anyone in", async () => {
-    const old = `__Secure-authjs.session-token=${token("alice@x.test", "Alice")}`
-    expect((await api("GET", "/status", old)).status).toBe(401)
+  test("the main sign-in, old or new, does not sign in the shelf's routes", async () => {
+    const t = token("alice@x.test", "Alice")
+    expect((await api("GET", "/status", mainOf("alice@x.test"))).status).toBe(401)
+    expect((await api("GET", "/status", `${SHARED_SESSION_COOKIE}=${t}`)).status).toBe(401)
+    expect((await api("GET", "/status", `__Secure-authjs.session-token=${t}`)).status).toBe(401)
+    // A bearer token is not read either.
+    const bearer = await fetch(`${base}/jackbox/status`, {
+      headers: { Authorization: `Bearer ${t}`, "Sec-Fetch-Site": "same-origin" },
+    })
+    expect(bearer.status).toBe(401)
+  })
+
+  test("a shelf session forged, expired or of another kind is refused", async () => {
+    const shelfClaims = { typ: "shelf" as const, email: "alice@x.test" }
+    expect((await api("GET", "/status", `${SHELF_COOKIE}=garbage`)).status).toBe(401)
+    const otherKey = forge(shelfClaims, "another-key")
+    expect((await api("GET", "/status", `${SHELF_COOKIE}=${otherKey}`)).status).toBe(401)
+    const expired = forge({ ...shelfClaims, exp: Date.now() - 1 })
+    expect((await api("GET", "/status", `${SHELF_COOKIE}=${expired}`)).status).toBe(401)
+    const code = forge({ ...shelfClaims, typ: "handoff", exp: futureMs(10_000) })
+    expect((await api("GET", "/status", `${SHELF_COOKIE}=${code}`)).status).toBe(401)
+  })
+
+  test("hand-off: a code needs the main sign-in, and only that", async () => {
+    expect((await handoff()).status).toBe(401)
+    expect((await handoff(ALICE())).status).toBe(401)
+    expect((await handoff(mainOf("eve@x.test"))).status).toBe(403)
+    const ok = await handoff(mainOf("alice@x.test", "Alice"))
+    expect(ok.status).toBe(200)
+    expect(typeof ok.body.code).toBe("string")
+  })
+
+  test("claim: from the main site only, once, within its life", async () => {
+    const { code } = (await handoff(mainOf("alice@x.test", "Alice"))).body
+    // From the shelf itself (or anywhere but the main site): refused, and the code is kept.
+    const wrong = await claim(code, SHELF_ORIGIN)
+    expect(wrong.status).toBe(403)
+    expect(cookieFrom(wrong, SHELF_COOKIE)).toBeNull()
+
+    const ok = await claim(code)
+    expect(ok.status).toBe(303)
+    expect(ok.headers.get("location")).toBe(SHELF_URL)
+    expect(ok.headers.get("referrer-policy")).toBe("no-referrer")
+    expect(ok.headers.get("cache-control")).toBe("no-store")
+    const set = ok.headers.getSetCookie()
+    const shelf = set.find((c) => c.startsWith(`${SHELF_COOKIE}=`)) ?? ""
+    expect(shelf).toContain("Path=/")
+    expect(shelf).toContain("Secure")
+    expect(shelf).toContain("HttpOnly")
+    expect(shelf).toContain("SameSite=Lax")
+    expect(shelf).not.toContain("Domain")
+    // The old shared sign-in is expired on the main site's domain.
+    const old = set.find((c) => c.startsWith(`${SHARED_SESSION_COOKIE}=`)) ?? ""
+    expect(old).toContain("Domain=martin.test")
+    expect(old).toContain("Max-Age=0")
+    const cookie = cookieFrom(ok, SHELF_COOKIE) ?? ""
+    expect((await api("GET", "/status", cookie)).status).toBe(200)
+
+    // Once only.
+    expect((await claim(code)).status).toBe(403)
+  })
+
+  test("claim: an expired, forged or wrong kind of code is refused", async () => {
+    const mine = { typ: "handoff" as const, email: "alice@x.test" }
+    expect((await claim(forge({ ...mine, exp: Date.now() - 1 }))).status).toBe(403)
+    expect((await claim(forge({ ...mine, exp: futureMs(60_000) }))).status).toBe(403)
+    expect((await claim(forge({ ...mine, exp: futureMs(10_000) }, "another-key"))).status).toBe(403)
+    expect((await claim(ALICE().split("=")[1])).status).toBe(403)
+    expect((await claim(undefined)).status).toBe(403)
+    expect((await claim("x".repeat(5000))).status).toBe(413)
+    // Off the allowlist since the code was made: refused too.
+    const { code } = (await handoff(mainOf("dave@x.test", "Dave"))).body
+    const keep = process.env.VAULT_ALLOWLIST
+    process.env.VAULT_ALLOWLIST = JSON.stringify([{ email: "martin@x.test", role: "super" }])
+    try {
+      expect((await claim(code)).status).toBe(403)
+    } finally {
+      process.env.VAULT_ALLOWLIST = keep
+    }
   })
 
   test("with no agent heartbeat the machine is offline and cannot start", async () => {
@@ -245,31 +447,86 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
     expect(start?.pack).toBe("pp3")
   })
 
-  test("authz: the owner is controller, a seated friend viewer, anyone else refused", async () => {
-    const owner = await authz(ALICE())
+  test("authz: only a seat cookie counts; the owner controls, a seated friend views", async () => {
+    const owner = await authz(await takeSeat(ALICE()))
     expect(owner.status).toBe(204)
     expect(owner.role).toBe("controller")
 
-    const unseated = await authz(BOB())
+    // Bob holds no seat: a seat cookie for him, even one signed with the right key, is refused.
+    const gsid = await lockSid()
+    const unseated = await authz(`${SEAT_COOKIE}=${forge({ gsid })}`)
     expect(unseated.status).toBe(403)
     expect(unseated.body).toContain("Not seated. Use the shelf.")
     expect(unseated.location).toBeNull()
     expect(unseated.setCookie).toBeNull()
 
-    expect((await api("POST", "/join", BOB())).status).toBe(200)
-    const viewer = await authz(BOB())
+    const bob = await takeSeat(BOB())
+    const viewer = await authz(bob)
     expect(viewer.status).toBe(204)
     expect(viewer.role).toBe("viewer")
+    // A seat cookie that says controller is still only a viewer unless the lock says so.
+    const claimsController = await authz(`${SEAT_COOKIE}=${forge({ gsid, role: "controller" })}`)
+    expect(claimsController.role).toBe("viewer")
 
     expect((await authz()).status).toBe(403)
-    expect((await authz(`${SHARED_SESSION_COOKIE}=garbage`)).status).toBe(403)
-    expect((await authz(`${SHARED_SESSION_COOKIE}=planted; ${ALICE()}`)).status).toBe(401)
-    const stranger = cookieOf("eve@x.test", "Eve")
-    expect((await authz(stranger)).status).toBe(403)
+    expect((await authz(`${SEAT_COOKIE}=garbage`)).status).toBe(403)
+    expect((await authz(`${SEAT_COOKIE}=planted; ${bob}`)).status).toBe(401)
+    // Neither sign-in cookie counts here, only the seat.
+    expect((await authz(mainOf("alice@x.test"))).status).toBe(403)
+    expect((await authz(ALICE())).status).toBe(403)
+    // A ticket is not a seat cookie.
+    const ticket = (await api("POST", "/join", BOB())).body.ticket
+    expect((await authz(`${SEAT_COOKIE}=${ticket}`)).status).toBe(403)
   })
 
-  test("the fake edge lets seated people through with their role", async () => {
-    const asAlice = await fetch(`http://127.0.0.1:${edge.port}/`, { headers: { Cookie: ALICE() } })
+  test("seat exchange: from the shelf only, once, within its life", async () => {
+    const { ticket } = (await api("POST", "/join", BOB())).body
+    const fromSite = await exchange(ticket, SITE)
+    expect(fromSite.status).toBe(403)
+    expect(fromSite.headers.get("access-control-allow-origin")).toBeNull()
+    expect(fromSite.headers.getSetCookie()).toEqual([])
+    expect((await exchange(ticket, null)).status).toBe(403)
+
+    const ok = await exchange(ticket)
+    expect(ok.status).toBe(204)
+    expect(ok.headers.get("access-control-allow-origin")).toBe(SHELF_ORIGIN)
+    expect(ok.headers.get("access-control-allow-credentials")).toBe("true")
+    expect(ok.headers.get("referrer-policy")).toBe("no-referrer")
+    const set = ok.headers.getSetCookie()
+    expect(set.length).toBe(1)
+    expect(set[0]).toStartWith(`${SEAT_COOKIE}=`)
+    expect(set[0]).toContain("Path=/")
+    expect(set[0]).toContain("Secure; HttpOnly; SameSite=Strict")
+    expect(set[0]).not.toContain("Domain")
+
+    const replay = await exchange(ticket)
+    expect(replay.status).toBe(403)
+    // Refused, but from the shelf, so the shelf may read that it was.
+    expect(replay.headers.get("access-control-allow-origin")).toBe(SHELF_ORIGIN)
+    expect(replay.headers.getSetCookie()).toEqual([])
+
+    const gsid = await lockSid()
+    const mine = { typ: "ticket" as const, gsid }
+    expect((await exchange(forge({ ...mine, exp: Date.now() - 1 }))).status).toBe(403)
+    expect((await exchange(forge({ ...mine, exp: futureMs(60_000) }))).status).toBe(403)
+    expect((await exchange(forge({ ...mine, exp: futureMs(10_000) }, "another-key"))).status).toBe(
+      403
+    )
+    expect((await exchange(forge({ gsid }))).status).toBe(403)
+    expect((await exchange("x".repeat(5000))).status).toBe(403)
+    expect((await fetch(seatUrl)).status).toBe(404)
+  })
+
+  test("the fake edge passes the exchange through and lets seated people in", async () => {
+    const { ticket } = (await api("POST", "/join", ALICE())).body
+    const res = await fetch(`http://127.0.0.1:${edge.port}/_jbx/seat`, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", Origin: SHELF_ORIGIN },
+      body: ticket,
+    })
+    expect(res.status).toBe(204)
+    const seat = cookieFrom(res, SEAT_COOKIE) ?? ""
+    const asAlice = await fetch(`http://127.0.0.1:${edge.port}/`, { headers: { Cookie: seat } })
     expect(await asAlice.text()).toContain('data-role="controller"')
     const asCarol = await fetch(`http://127.0.0.1:${edge.port}/`, { headers: { Cookie: CAROL() } })
     expect(asCarol.status).toBe(403)
@@ -281,14 +538,16 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
     const full = await api("POST", "/join", CAROL())
     expect(full.status).toBe(409)
     expect(full.body.message).toBe("full")
+    const bobSeat = await takeSeat(BOB())
     expect((await api("POST", "/leave", BOB())).status).toBe(204)
-    expect((await api("POST", "/join", CAROL())).status).toBe(200)
+    carolSeat = await takeSeat(CAROL())
     expect((await api("GET", "/status", CAROL())).body).toMatchObject({
       seated: true,
       seatsUsed: 2,
       cap: 2,
     })
-    expect((await authz(BOB())).status).toBe(403)
+    // Bob's seat cookie is still in date, but his seat is gone: refused.
+    expect((await authz(bobSeat)).status).toBe(403)
   })
 
   test("more pages than the cap gets one trim to the cap", async () => {
@@ -317,8 +576,10 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
     // No cooldown left over from earlier tests.
     await redis.del(JACKBOX_KEYS.rechecked)
     const before = rechecks()
+    expect((await authz(carolSeat)).status).toBe(204)
     expect((await api("POST", "/kick", MARTIN(), { email: "Carol@x.test" })).status).toBe(204)
-    expect((await authz(CAROL())).status).toBe(403)
+    // Her seat cookie has minutes left, and stops working at once.
+    expect((await authz(carolSeat)).status).toBe(403)
     // Two pages are open and only Alice's seat is left: once the agent has had time to count a
     // closed page, the next heartbeat rechecks on its own.
     await Bun.sleep(300)
@@ -339,15 +600,73 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
     const again = await api("POST", "/join", CAROL())
     expect(again.status).toBe(403)
     expect(again.body.message).toBe("You were removed from this game.")
-    expect((await authz(CAROL())).status).toBe(403)
+    expect((await authz(carolSeat)).status).toBe(403)
+    // A ticket she still had from before the kick is no good either.
+    const gsid = await lockSid()
+    const early = forge({ typ: "ticket", gsid, email: "carol@x.test", exp: futureMs(10_000) })
+    expect((await exchange(early)).status).toBe(403)
     expect((await api("GET", "/status", MARTIN())).body.kicked).toEqual(["carol@x.test"])
     expect((await api("GET", "/status", ALICE())).body.kicked).toBeUndefined()
     expect((await api("POST", "/unkick", ALICE(), { email: "carol@x.test" })).status).toBe(403)
 
     expect((await api("POST", "/unkick", MARTIN(), { email: "carol@x.test" })).status).toBe(204)
-    expect((await api("POST", "/join", CAROL())).status).toBe(200)
-    expect((await authz(CAROL())).status).toBe(204)
+    carolSeat = await takeSeat(CAROL())
+    expect((await authz(carolSeat)).status).toBe(204)
     expect((await api("GET", "/status", MARTIN())).body.kicked).toEqual([])
+  })
+
+  test("revoking the main sign-in ends its shelf session and its seat", async () => {
+    const main = mainOf("carol@x.test", "Carol")
+    // By session id: that one sign-in.
+    revoked.sids.add(sidOf("carol@x.test"))
+    await refreshRevocations()
+    try {
+      expect((await authz(carolSeat)).status).toBe(403)
+      expect((await api("GET", "/status", CAROL())).status).toBe(403)
+      expect((await api("POST", "/join", CAROL())).status).toBe(403)
+      expect((await handoff(main)).status).toBe(401)
+    } finally {
+      revoked.sids.clear()
+      await refreshRevocations()
+    }
+    expect((await authz(carolSeat)).status).toBe(204)
+
+    // By email ("sign out everywhere"): every sign-in issued up to the cutoff.
+    revoked.cutoffs.set("carol@x.test", Math.floor(Date.now() / 1000) + 1)
+    await refreshRevocations()
+    try {
+      expect((await authz(carolSeat)).status).toBe(403)
+      expect((await api("GET", "/status", CAROL())).status).toBe(403)
+    } finally {
+      revoked.cutoffs.clear()
+      await refreshRevocations()
+    }
+
+    // Off the allowlist: the same.
+    const keep = process.env.VAULT_ALLOWLIST
+    process.env.VAULT_ALLOWLIST = JSON.stringify([{ email: "martin@x.test", role: "super" }])
+    try {
+      expect((await authz(carolSeat)).status).toBe(403)
+      expect((await api("GET", "/status", CAROL())).status).toBe(403)
+    } finally {
+      process.env.VAULT_ALLOWLIST = keep
+    }
+    expect((await authz(carolSeat)).status).toBe(204)
+  })
+
+  test("when revocations cannot be read, authz and the shelf fail closed", async () => {
+    await startRevocations(async () => {
+      throw new Error("db down")
+    })
+    try {
+      expect((await authz(carolSeat)).status).toBe(503)
+      expect((await api("GET", "/status", CAROL())).status).toBe(503)
+      const { code } = (await handoff(mainOf("martin@x.test", "Martin"))).body ?? {}
+      expect(code).toBeUndefined()
+    } finally {
+      await startRevocations(loadRevoked)
+    }
+    expect((await authz(carolSeat)).status).toBe(204)
   })
 
   test("a seat given up while its page may be open rechecks at most once a minute", async () => {
@@ -414,7 +733,7 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
     await Bun.sleep(300)
     expect(agent.received.filter((c) => c.cmd === "stop").length).toBe(stops)
     expect(await stateOf(ALICE())).toBe("running")
-    expect((await authz(ALICE())).role).toBe("controller")
+    expect((await authz(await takeSeat(ALICE()))).role).toBe("controller")
   })
 
   test("start, stop and join are rate limited per user", async () => {
@@ -454,10 +773,12 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
   })
 
   test("stop ejects: seats go, authz refuses, and the shelf is idle again", async () => {
+    aliceSeat = await takeSeat(ALICE())
+    expect((await authz(aliceSeat)).status).toBe(204)
     const r = await api("POST", "/stop", ALICE())
     expect(r.status).toBe(200)
     expect(r.body.seated).toBe(false)
-    expect((await authz(ALICE())).status).toBe(403)
+    expect((await authz(aliceSeat)).status).toBe(403)
     expect((await api("POST", "/join", ALICE())).status).toBe(409)
     const s = await until(
       () => api("GET", "/status", BOB()),
@@ -469,6 +790,10 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
 
   test("Martin may stop someone else's session", async () => {
     expect((await api("POST", "/start", BOB(), { pack: "quiplash3" })).status).toBe(200)
+    // A seat cookie from the last game does not carry over, even once she sits in this one.
+    expect((await api("POST", "/join", ALICE())).status).toBe(200)
+    expect((await authz(aliceSeat)).status).toBe(403)
+    expect((await authz(await takeSeat(ALICE()))).status).toBe(204)
     const stopped = await api("POST", "/stop", MARTIN())
     expect(stopped.status).toBe(200)
     expect(await redis.exists(JACKBOX_KEYS.session)).toBe(0)

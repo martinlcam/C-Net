@@ -224,6 +224,21 @@ export class JackboxStore {
     return ok === "OK"
   }
 
+  /**
+   * True the first time a seat ticket's id is spent, so a ticket works once. Kept for longer
+   * than a ticket lives, after which its expiry refuses it anyway.
+   */
+  async spendTicket(jti: string, ttlMs: number): Promise<boolean> {
+    const ok = await this.redis.set(
+      `${JACKBOX_KEY_PREFIXES.ticketUsed}${jti}`,
+      "1",
+      "PX",
+      ttlMs,
+      "NX"
+    )
+    return ok === "OK"
+  }
+
   /** Count one `action` by `email`; true while the count is within `limit` per `windowMs`. */
   async allow(action: string, email: string, limit: number, windowMs: number): Promise<boolean> {
     const n = await this.redis.eval(

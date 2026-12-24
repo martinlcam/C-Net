@@ -44,10 +44,14 @@ export const JACKBOX_KEYS = {
   rechecked: "jackbox:rechecked",
 } as const
 
-/** Key prefixes the API writes besides JACKBOX_KEYS: replies seen, per-user rate limits. */
+/**
+ * Key prefixes the API writes besides JACKBOX_KEYS: replies seen, per-user rate limits, and seat
+ * tickets already exchanged (jackbox/seat.ts).
+ */
 export const JACKBOX_KEY_PREFIXES = {
   replySeen: "jackbox:reply-seen:",
   rate: "jackbox:rate:",
+  ticketUsed: "jackbox:ticket-used:",
 } as const
 
 export const JACKBOX_TIMING = {

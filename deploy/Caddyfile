@@ -47,8 +47,9 @@ bci.martin.cam:80 {
 }
 
 # Jackbox authz, for the stream host's edge Caddy only (docs/jackbox.md). It forwards to the
-# API's second listener on 127.0.0.1:4005, which answers only GET /jackbox/authz and is not
-# reachable through /svc above. Replace <NITRO_IP> with the Nitro's LAN address (the edge VM is
+# API's second listener on 127.0.0.1:4005, which answers only GET /jackbox/authz (forward_auth
+# with the seat cookie) and POST /jackbox/seat (the seat exchange, which the edge proxies from
+# stream.martin.cam/_jbx/seat), and is not reachable through /svc above. Replace <NITRO_IP> with the Nitro's LAN address (the edge VM is
 # NATed out of it) before copying this file into CT 110; Caddy will not start with it in.
 # The edge pins this site's internal root, from
 # /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt.
@@ -60,7 +61,7 @@ https://192.168.1.84:8443 {
 	handle @notnitro {
 		respond 404
 	}
-	@authz path /svc/jackbox/authz
+	@authz path /svc/jackbox/authz /svc/jackbox/seat
 	handle @authz {
 		uri strip_prefix /svc
 		reverse_proxy 127.0.0.1:4005

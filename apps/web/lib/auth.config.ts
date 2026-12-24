@@ -1,6 +1,6 @@
 import { DrizzleAdapter } from "@auth/drizzle-adapter"
 import { getAllowlistEntry, isEmailAuthorized, type VaultRole } from "@cnet/core/access/allowlist"
-import { SHARED_SESSION_COOKIE, sessionCookieDomain } from "@cnet/core/access/session-cookie"
+import { HOST_SESSION_COOKIE, hostSessionCookie } from "@cnet/core/access/session-cookie"
 import { db } from "@cnet/db"
 import { accounts, sessions, users, verificationTokens } from "@cnet/db/schema"
 import jwt from "jsonwebtoken"
@@ -38,17 +38,18 @@ function validateEnv() {
 validateEnv()
 
 /**
- * With AUTH_COOKIE_DOMAIN set (".martin.cam" in production), the session cookie is shared with
- * the jackbox and stream hosts, and renamed so the old host-only cookie is never read again
- * (docs/jackbox.md). Unset, next-auth keeps its default cookie and nothing changes.
+ * Outside development the session cookie is __Host-cnet.session-token: no Domain, so it is sent
+ * to martin.cam only, never to a sibling host such as the Jackbox stream host, and no sibling
+ * host can plant one beside it (@cnet/core access/session-cookie, docs/sessions.md). The proxy
+ * moves an older cookie into it (lib/session-move.ts). In development next-auth keeps its
+ * default cookie.
  */
-function sharedSessionCookie(): NextAuthConfig["cookies"] {
-  const domain = sessionCookieDomain()
-  if (!domain) return undefined
+function hostOnlySessionCookie(): NextAuthConfig["cookies"] {
+  if (!hostSessionCookie()) return undefined
   return {
     sessionToken: {
-      name: SHARED_SESSION_COOKIE,
-      options: { httpOnly: true, sameSite: "lax", path: "/", secure: true, domain },
+      name: HOST_SESSION_COOKIE,
+      options: { httpOnly: true, sameSite: "lax", path: "/", secure: true },
     },
   }
 }
@@ -127,7 +128,7 @@ export const authConfig: NextAuthConfig = {
       return jwt.verify(token!, key) as JWT
     },
   },
-  cookies: sharedSessionCookie(),
+  cookies: hostOnlySessionCookie(),
   session: {
     strategy: "jwt",
     maxAge: SESSION_MAX_AGE_SECONDS,

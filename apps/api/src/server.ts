@@ -3,6 +3,7 @@ import cookieParser from "cookie-parser"
 import cors, { type CorsOptions } from "cors"
 import express from "express"
 import { RegisterRoutes } from "./generated/routes"
+import { registerJackboxClaim } from "./jackbox/claim"
 import { registerMediaStream } from "./media/stream"
 import { errorHandler } from "./middleware/error.middleware"
 import { originGate } from "./middleware/origin-gate.middleware"
@@ -75,6 +76,8 @@ export function createApp(): express.Express {
   registerVaultZip(app)
   registerMediaStream(app)
   registerYtDownload(app)
+  // The shelf host's hand-off: a form post that sets the shelf session (jackbox/claim.ts).
+  registerJackboxClaim(app)
 
   // The two public write routes. Loose enough that a person never meets them: a handful of
   // messages, or a classroom on one address playing the game, in any ten minutes.
