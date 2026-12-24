@@ -1,9 +1,7 @@
 "use client"
 
 import type { JackboxPack } from "@cnet/core/jackbox/packs"
-import { motion } from "framer-motion"
 import type { CSSProperties } from "react"
-import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { Spinner } from "@/components/Spinner"
 import css from "./bookcase.module.css"
 import {
@@ -25,8 +23,8 @@ type Props = {
   onStart: (pack: JackboxPack) => void
 }
 
-/** The id framer uses to carry a box from the shelf into the machine and back. */
-export const boxLayoutId = (id: string) => `jackbox-box-${id}`
+/** Marks a standing box's place on the shelf, so its flight to the console and back finds it. */
+export const SLOT_ATTR = "data-jbx-slot"
 
 export function Bookcase({ packs, installed, loaded, disabled, busy, onStart }: Readonly<Props>) {
   const cubbies = layoutShelf(packs, loaded)
@@ -70,6 +68,7 @@ function CubbyView({
           <li
             key={placed.pack.id}
             className={css.slot}
+            {...{ [SLOT_ATTR]: placed.pack.id }}
             style={
               {
                 width: `${placed.look.width}cqi`,
@@ -145,13 +144,7 @@ function PackBox({
           {art}
         </span>
       ) : (
-        <motion.span
-          layoutId={boxLayoutId(pack.id)}
-          transition={{ duration: 0.3, ease: SNAP }}
-          className="block h-full w-full"
-        >
-          {art}
-        </motion.span>
+        <span className="block h-full w-full">{art}</span>
       )}
     </button>
   )

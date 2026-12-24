@@ -1,0 +1,322 @@
+/*
+ * The console on the stage's screen. One 320 x 180 picture (the .set), scaled to fit whatever
+ * the screen is: the page's 16:9 stage, or the whole display in full screen. Poses are chosen by
+ * data-phase and data-power on .scene; every move is a transform or an opacity, one beat
+ * (300ms) at most, eased like the rest of the site.
+ */
+
+.scene {
+  --led: #3a1d10;
+  --vfd: #63f2cf;
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 38%, #1b1b1f 0%, #0f0f11 55%, #0a0a0b 100%);
+}
+
+.scene[data-power="boot"],
+.scene[data-power="on"] {
+  --led: #4cf07a;
+}
+.scene[data-power="fault"] {
+  --led: #ff4a36;
+  --vfd: #ff7a4a;
+}
+.scene[data-power="eject"],
+.scene[data-phase="seating"] {
+  --led: #ffb224;
+}
+
+.set {
+  --w: min(100cqw, 177.78cqh);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--w);
+  aspect-ratio: 16 / 9;
+  translate: -50% -50%;
+}
+
+/* The table the console stands on, running off both sides and the bottom of any screen. */
+.table {
+  position: absolute;
+  left: -100cqw;
+  right: -100cqw;
+  top: 81%;
+  bottom: -100cqh;
+  background: linear-gradient(180deg, #1d1d21 0, #131315 14%, #0c0c0d 60%);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* The game's own colour, thrown on the wall once the machine is on. */
+.wash {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: -8%;
+  height: 96%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  opacity: 0;
+  transition: opacity 300ms var(--ease-snap);
+}
+.scene[data-power="boot"] .wash {
+  animation:
+    jbx-strike 300ms var(--ease-snap) both,
+    jbx-breathe 1800ms ease-in-out 300ms infinite alternate;
+}
+.scene[data-power="on"] .wash {
+  opacity: 0.34;
+}
+
+.rig {
+  position: absolute;
+  inset: 0;
+}
+/* The last click home: the whole machine takes the push. */
+.scene[data-phase="latching"] .rig {
+  animation: jbx-thunk 150ms var(--ease-snap);
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The box. Its place in the layout is the pose above the slot; the rest are moves from it. */
+.cart {
+  position: absolute;
+  left: 50%;
+  top: calc(11 / 180 * 100%);
+  height: calc(86 / 180 * 100%);
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  transition: transform 300ms var(--ease-snap);
+  filter: drop-shadow(0 0.6cqh 0.8cqh rgba(0, 0, 0, 0.5));
+}
+.scene[data-phase="flying"] .cart {
+  visibility: hidden;
+}
+.scene[data-phase="seating"] .cart {
+  transform: translateY(45%);
+}
+.scene[data-phase="latching"] .cart {
+  transform: translateY(55%);
+  transition-duration: 150ms;
+}
+.scene[data-phase="booting"] .cart,
+.scene[data-phase="ready"] .cart,
+.scene[data-phase="unlatching"] .cart {
+  transform: translateY(55%);
+}
+.scene[data-phase="fault"] .cart {
+  transform: translateY(33%) rotate(-3.5deg);
+}
+
+.well {
+  opacity: 0;
+  transition: opacity 150ms var(--ease-snap);
+}
+.scene:is(
+    [data-phase="seating"],
+    [data-phase="latching"],
+    [data-phase="booting"],
+    [data-phase="ready"],
+    [data-phase="unlatching"],
+    [data-phase="fault"]
+  )
+  .well {
+  opacity: 1;
+}
+
+/* The eject key goes down, then the box comes up; the power switch slides over at the click. */
+.eject,
+.switch {
+  transition: transform 150ms var(--ease-snap);
+}
+.scene:is([data-phase="unlatching"], [data-phase="ejecting"], [data-phase="rejecting"]) .eject {
+  transform: translateY(2.6px);
+}
+.scene:is([data-power="boot"], [data-power="on"], [data-power="fault"]) .switch {
+  transform: translateX(13px);
+}
+
+.led {
+  fill: var(--led);
+  transition: fill 150ms var(--ease-snap);
+}
+.halo {
+  fill: var(--led);
+  opacity: 0;
+  transition: opacity 150ms var(--ease-snap);
+}
+.scene:not([data-power="off"]) .halo,
+.scene[data-phase="seating"] .halo {
+  opacity: 0.9;
+}
+.scene[data-power="boot"] :is(.led, .halo) {
+  animation: jbx-pulse 900ms ease-in-out infinite alternate;
+}
+.scene[data-power="fault"] :is(.led, .halo),
+.scene[data-power="eject"] :is(.led, .halo) {
+  animation: jbx-blink 600ms steps(1, end) infinite;
+}
+
+.readout {
+  fill: var(--vfd);
+}
+.word {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 6.6px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.scene[data-power="off"] .readout {
+  opacity: 0.5;
+  animation: jbx-blink 900ms steps(1, end) infinite;
+}
+.scene[data-power="fault"] .word,
+.scene[data-power="eject"] .word {
+  animation: jbx-blink 600ms steps(1, end) infinite;
+}
+.bar {
+  opacity: 0.14;
+}
+.scene[data-power="boot"] .bar {
+  animation: jbx-chase 660ms steps(1, end) infinite;
+}
+.scene[data-power="on"] .bar {
+  opacity: 1;
+}
+.scene:is([data-power="off"], [data-power="fault"], [data-power="eject"]) .bar {
+  opacity: 0;
+}
+
+.label,
+.model {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 2.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  fill: #8d8a80;
+}
+.model {
+  font-size: 3px;
+  fill: #6c685d;
+}
+.brand {
+  font-family: var(--font-spine), "Impact", sans-serif;
+  font-size: 5.4px;
+  letter-spacing: 0.7px;
+  fill: #6c685d;
+}
+
+/* What the stage has to say sits in the clear air above the box. */
+.message {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 32%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.scene[data-phase="fault"] .message {
+  height: 21%;
+}
+@container (max-height: 260px) {
+  .message {
+    scale: 0.72;
+  }
+}
+
+/* The box in the air, between the shelf and the slot. Placed by its transform alone. */
+.flight {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  height: 220px;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.35));
+}
+
+@keyframes jbx-thunk {
+  50% {
+    transform: translateY(0.9%);
+  }
+}
+@keyframes jbx-strike {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.6;
+  }
+  55% {
+    opacity: 0.12;
+  }
+  100% {
+    opacity: 0.3;
+  }
+}
+@keyframes jbx-breathe {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 0.16;
+  }
+}
+@keyframes jbx-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+@keyframes jbx-blink {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  66%,
+  100% {
+    opacity: 0.2;
+  }
+}
+@keyframes jbx-chase {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
+/* Nothing travels: the poses change at once, under the fades. */
+@media (prefers-reduced-motion: reduce) {
+  .scene[data-phase] :is(.cart, .eject, .switch, .wash) {
+    transition: none;
+  }
+  .scene[data-phase][data-power] :is(.rig, .wash, .led, .halo, .word, .readout, .bar) {
+    animation: none;
+  }
+  .scene[data-phase][data-power="boot"] .wash {
+    opacity: 0.3;
+  }
+  .scene[data-phase][data-power="boot"] .bar {
+    opacity: 1;
+  }
+}

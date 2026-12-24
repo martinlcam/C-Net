@@ -30,8 +30,11 @@ import {
 } from "@/lib/jackbox-api"
 import { SITE_URL } from "@/lib/site"
 import { Button, type ButtonProps } from "@/stories/button/button"
-import { Bookcase, BoxArt, boxLayoutId } from "./bookcase"
+import { Bookcase } from "./bookcase"
 import { type BoxLook, boxLook } from "./bookcase-layout"
+import { ConsoleScene, ReturnFlight } from "./console"
+import type { ConsolePhase } from "./console-phase"
+import { type FlightNotes, useConsole } from "./use-console"
 
 type Props = {
   catalogue: JackboxPack[]
@@ -155,6 +158,8 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
   }, [])
 
   useSeat(seatUrl, joined, setJoined, setFull, setProblem)
+  // The drawn console: which box is in it or on its way, and whether the stage is up.
+  const deck = useConsole(status, busy, problem)
 
   if (signedOut) {
     return (
@@ -174,20 +179,21 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
     )
   }
 
-  const state = status?.state ?? null
   const installed = status ? new Set(status.packs) : null
-  const loaded = status?.pack ?? null
+  const loaded = deck.pack
   const loadedPack = catalogue.find((p) => p.id === loaded) ?? null
 
   return (
     <Frame indicator={<Indicator status={status} reconnecting={reconnecting} problem={problem} />}>
-      {status && state !== "idle" && state !== "offline" && (
+      {deck.status && (
         <Stage
-          status={status}
+          status={deck.status}
+          phase={deck.phase}
+          notes={deck.notes}
           title={packTitle(catalogue, loaded)}
           pack={loadedPack}
           streamUrl={streamUrl}
-          joined={joined && status.seated}
+          joined={joined && deck.status.seated}
           full={full}
           busy={busy}
           onJoin={join}
@@ -195,19 +201,27 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
           onStop={() => act("stop", jackboxApi.stop)}
           onRestart={() => act("restart", jackboxApi.restart)}
           moderation={
-            superuser && status.canModerate ? (
-              <Moderation status={status} busy={busy} act={act} />
+            superuser && deck.status.canModerate ? (
+              <Moderation status={deck.status} busy={busy} act={act} />
             ) : null
           }
         />
       )}
+      {deck.phase === "returning" && loadedPack && (
+        <ReturnFlight
+          packId={loadedPack.id}
+          look={boxLook(loadedPack)}
+          notes={deck.notes}
+          shelf={deck.shelfRef}
+        />
+      )}
 
-      <section aria-label="The shelf">
+      <section aria-label="The shelf" ref={deck.shelfRef} onClickCapture={deck.notePick}>
         <Bookcase
           packs={catalogue}
           installed={installed}
-          loaded={state === "idle" || state === "offline" ? null : loaded}
-          disabled={!status?.canStart || busy !== null}
+          loaded={loaded}
+          disabled={!status?.canStart || busy !== null || deck.phase !== "shelf"}
           busy={busy}
           onStart={(pack) => act(`start:${pack.id}`, () => jackboxApi.start(pack.id))}
         />
@@ -323,6 +337,8 @@ function Indicator({
 
 function Stage({
   status,
+  phase,
+  notes,
   title,
   pack,
   streamUrl,
@@ -336,6 +352,8 @@ function Stage({
   moderation,
 }: Readonly<{
   status: JackboxStatus
+  phase: ConsolePhase
+  notes: FlightNotes
   title: string
   pack: JackboxPack | null
   streamUrl: string
@@ -394,7 +412,10 @@ function Stage({
   const fullScreen = realFull || pseudoFull
 
   return (
-    <section aria-label="Now playing" className="pb-10">
+    <section
+      aria-label="Now playing"
+      className={`pb-10 transition-opacity duration-150 ease-[var(--ease-snap)] ${phase === "leaving" ? "opacity-0" : ""}`}
+    >
       <div className="rounded-lg bg-[#1c1c1d] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_36px_-24px_rgba(0,0,0,0.7)] sm:p-3">
         <div
           ref={wrap}
@@ -442,21 +463,15 @@ function Stage({
                 </button>
               )}
             </>
-          ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-6 text-center text-gc-paper">
-              {look && pack && (
-                <motion.div
-                  layoutId={boxLayoutId(pack.id)}
-                  initial={false}
-                  animate={{ y: state === "stopping" || state === "resetting" ? -16 : 0 }}
-                  transition={{ duration: 0.3, ease: SNAP }}
-                  className="h-20 shrink-0 sm:h-44 lg:h-60"
-                  style={{ aspectRatio: `${look.width} / ${look.height}` }}
-                  aria-hidden="true"
-                >
-                  <BoxArt look={look} />
-                </motion.div>
-              )}
+          ) : null}
+          <ConsoleScene
+            show={!(joined && live)}
+            phase={phase}
+            packId={pack?.id ?? null}
+            look={look}
+            notes={notes}
+          >
+            {(state === "running" || state === "error") && (
               <StageMessage
                 state={state}
                 title={title}
@@ -465,11 +480,11 @@ function Stage({
                 cap={status.cap}
                 onJoin={onJoin}
               />
-              <output className="sr-only">
-                {title}: {STATE_LABEL[state]}
-              </output>
-            </div>
-          )}
+            )}
+            <output className="sr-only">
+              {title}: {STATE_LABEL[state]}
+            </output>
+          </ConsoleScene>
         </div>
         <Deck state={state} look={look} />
       </div>
