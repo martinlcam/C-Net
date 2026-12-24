@@ -1,8 +1,17 @@
 # Sessions and revoking them
 
 A session is a 30-day JWT in the session cookie, signed with `AUTH_SECRET` and re-signed by
-next-auth whenever the browser refreshes it. The API verifies it on every request, and the
-Jackbox stream authz listener (docs/jackbox.md) verifies the same cookie. Besides expiry,
+next-auth whenever the browser refreshes it. The API verifies it on every request.
+
+The cookie is `__Host-cnet.session-token`: host-only on martin.cam, so no other `*.martin.cam`
+host is ever sent it (`NODE_ENV=development` keeps next-auth's own names). Browsers that still
+hold an older one (`__Secure-cnet.session-token` on `Domain=.martin.cam`, or next-auth's
+`__Secure-authjs.session-token`) are moved to the new name on their next visit to martin.cam,
+without signing in again, and the old cookies are expired (`apps/web/lib/session-move.ts`).
+
+The Jackbox hosts never see this cookie. jackbox.martin.cam gets its own shelf session by a
+one-time hand-off, and the stream host gets a 3-minute seat cookie (docs/jackbox.md). Both carry
+the `sid` of the sign-in they came from, so revoking it ends them too. Besides expiry,
 there are three ways a session ends:
 
 | How | Ends | Where |
@@ -30,14 +39,15 @@ there are three ways a session ends:
   it only renders pages, and the API guards every action.
 - Tokens issued before session ids existed carry no `sid`. They keep working until they expire,
   and they can only be ended with "Sign out everywhere". The next sign-in gets a `sid`.
-- A stream that is already open is not cut off by revoking. The authz listener is only asked
-  when a page connects. To end a watcher's stream at once, also kick them from the shelf
+- Revoking ends the sign-in's Jackbox shelf session at its next call, and its seat cookie at
+  the next authz or seat renewal (within 3 minutes at most). A stream that is already open is
+  not cut off by revoking. The authz listener is only asked when a page connects. To end a watcher's stream at once, also kick them from the shelf
   (docs/jackbox.md), which makes the agent recheck the open pages.
 
 ## From the command line
 
 The routes are for the superuser only. Use your own session token, the value of the
-`__Secure-cnet.session-token` cookie on martin.cam (devtools → Application → Cookies), as a
+`__Host-cnet.session-token` cookie on martin.cam (devtools → Application → Cookies), as a
 Bearer token:
 
 ```sh
