@@ -10,6 +10,7 @@ import NextAuth from "next-auth"
 import type { JWT } from "next-auth/jwt"
 import Google from "next-auth/providers/google"
 import { RAW_MODE, rawSession } from "./raw-mode"
+import { dbSessionDeps, sessionJwt } from "./session-revocation"
 
 const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60 // 30 days
 
@@ -88,7 +89,10 @@ export const authConfig: NextAuthConfig = {
 
       return true
     },
-    async jwt({ token, user }) {
+    async jwt({ token: decoded, user }) {
+      // A new session id at sign-in; a revoked session ends here (lib/session-revocation.ts).
+      const token = await sessionJwt(decoded, user, dbSessionDeps())
+      if (!token) return null
       if (user) {
         token.id = user.id
       }

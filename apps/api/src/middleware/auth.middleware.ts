@@ -1,5 +1,13 @@
-import { getAllowlistEntry, isSuperuser, readSessionCookie, verifyToken } from "@cnet/core"
+import {
+  getAllowlistEntry,
+  isSuperuser,
+  readSessionCookie,
+  type VerifiedSession,
+  verifySessionToken,
+  type verifyToken,
+} from "@cnet/core"
 import type { Request } from "express"
+import { assertNotRevoked } from "../lib/revocations"
 
 /**
  * Pull the JWT from the Authorization header, falling back to the session cookie. The cookie is
@@ -27,17 +35,21 @@ function forbidden(message: string): Error {
 
 /**
  * The user behind a session token. Being on the allowlist is checked on every request, not
- * only at sign-in: a session lasts 30 days, and taking someone off the list has to end it.
+ * only at sign-in: a session lasts 30 days, and taking someone off the list has to end it. So
+ * is revocation: a superuser can end one session, or every session of an email
+ * (lib/revocations.ts, controllers/sessions.controller.ts).
  */
 export function verifySession(token: string | null): ReturnType<typeof verifyToken> {
   if (!token) throw new Error("No authentication token provided")
-  let user: ReturnType<typeof verifyToken>
+  let verified: VerifiedSession
   try {
-    user = verifyToken(token)
+    verified = verifySessionToken(token)
   } catch {
     throw new Error("Invalid or expired token")
   }
+  const { user, claims } = verified
   if (!user.email || !getAllowlistEntry(user.email)) throw forbidden("Forbidden: no longer invited")
+  assertNotRevoked(claims)
   return user
 }
 

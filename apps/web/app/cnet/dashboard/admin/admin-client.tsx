@@ -3,7 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useState } from "react"
-import { adminDeleteFile, adminListDir, adminUsers, vaultUrl } from "@/lib/vault-api"
+import {
+  adminDeleteFile,
+  adminListDir,
+  adminSignOutEverywhere,
+  adminUsers,
+  vaultUrl,
+} from "@/lib/vault-api"
 import { Button } from "@/stories/button/button"
 import { formatBytes } from "../_components/format"
 
@@ -24,6 +30,12 @@ export function AdminVault() {
       queryClient.invalidateQueries({
         queryKey: ["vault", "admin", "dir", selected?.userId, directoryId],
       }),
+  })
+
+  const [signedOut, setSignedOut] = useState<string | null>(null)
+  const signOutMutation = useMutation({
+    mutationFn: (email: string) => adminSignOutEverywhere(email),
+    onSuccess: (_result, email) => setSignedOut(email),
   })
 
   function openUser(userId: string, email: string) {
@@ -56,7 +68,7 @@ export function AdminVault() {
             <span className="w-24">Role</span>
             <span className="w-28 text-right">Usage</span>
             <span className="w-28 text-right">Quota</span>
-            <span className="w-24" />
+            <span className="w-52" />
           </div>
           {usersQuery.data?.users.map((u) => (
             <div
@@ -81,16 +93,31 @@ export function AdminVault() {
                   </span>
                   <span className="block md:inline">{formatBytes(u.quotaBytes)}</span>
                 </span>
-                <span className="col-span-2 md:col-auto md:w-24 md:text-right">
+                <span className="col-span-2 flex flex-wrap justify-end gap-2 md:col-auto md:w-52">
                   {u.userId ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full sm:w-auto"
-                      onClick={() => openUser(u.userId as string, u.email)}
-                    >
-                      Browse
-                    </Button>
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={signOutMutation.isPending}
+                        title="End every session of this account, on every device"
+                        onClick={() => {
+                          if (confirm(`Sign ${u.email} out on every device?`)) {
+                            signOutMutation.mutate(u.email)
+                          }
+                        }}
+                      >
+                        {signedOut === u.email ? "Signed out" : "Sign out everywhere"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full sm:w-auto"
+                        onClick={() => openUser(u.userId as string, u.email)}
+                      >
+                        Browse
+                      </Button>
+                    </>
                   ) : (
                     <span className="text-gc-faint text-xs">never signed in</span>
                   )}
@@ -100,6 +127,14 @@ export function AdminVault() {
           ))}
         </div>
       )}
+
+      {signOutMutation.error ? (
+        <div className="mt-4 rounded-lg border border-accent-red-30 bg-accent-red-10 p-4 text-accent-red-70">
+          {signOutMutation.error instanceof Error
+            ? signOutMutation.error.message
+            : "Could not sign out"}
+        </div>
+      ) : null}
 
       {selected ? (
         <div className="mt-8">

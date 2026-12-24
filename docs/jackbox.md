@@ -58,9 +58,20 @@ specific `Path`, which the browser sends first. So when `AUTH_COOKIE_DOMAIN` is 
 
 - the API's `extractToken` and the authz listener parse the raw `Cookie` header, and a request
   that carries `__Secure-cnet.session-token` twice gets `401` and is not authenticated;
+- the shelf page does the same on the server: with the cookie twice it renders "Two sign-ins at
+  once" and no account, rather than one account while the API answers `401`;
 - the old cookie names are not read at all, so an old cookie can never collide with the new one.
 
 `Authorization: Bearer` still comes first in the API, as before.
+
+What this cannot catch: a page on a sibling host that overflows the browser's cookie jar for
+`martin.cam` can evict the real cookie, so that only its planted one is sent. That request has
+one cookie, and nothing on the server can tell it from a normal sign-in. A planted cookie still
+has to be a session token signed with `AUTH_SECRET`, so it is the planter's own session: the
+victim acts as the planter's account, not the other way round. The defences are outside this
+code: no `*.martin.cam` host serves pages anyone else controls (the stream host is sandboxed by
+the edge's CSP), and a planter's session can be ended from Vault Admin ("Sign out everywhere",
+docs/sessions.md).
 
 ## API (`/svc/jackbox/*`, session required)
 
