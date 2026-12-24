@@ -31,6 +31,23 @@ export const JACKBOX_KEYS = {
   zeroSince: "jackbox:zero-since",
   /** Set for a short while after a trim, so one crowd is trimmed once. */
   trimmed: "jackbox:trimmed",
+  /** Set of emails the superuser removed from this session; they cannot take a seat again. */
+  kicked: "jackbox:kicked",
+  /**
+   * {owner, ownerName, pack, sid, startedAt}, kept for longer than any session may run, so a
+   * session the agent still runs after the lock lapsed (an API outage) is adopted, not stopped.
+   */
+  session: "jackbox:session",
+  /** A seat was given up or dropped since the last recheck. */
+  recheckDue: "jackbox:recheck-due",
+  /** Set for a while after an automatic recheck, which blips every viewer once. */
+  rechecked: "jackbox:rechecked",
+} as const
+
+/** Key prefixes the API writes besides JACKBOX_KEYS: replies seen, per-user rate limits. */
+export const JACKBOX_KEY_PREFIXES = {
+  replySeen: "jackbox:reply-seen:",
+  rate: "jackbox:rate:",
 } as const
 
 export const JACKBOX_TIMING = {
@@ -49,6 +66,8 @@ export const JACKBOX_TIMING = {
   commandWindowMs: 60_000,
   seenIdsKeepMs: 10 * 60_000,
   trimCooldownMs: 30_000,
+  /** At most one automatic recheck in this long. */
+  recheckCooldownMs: 60_000,
 } as const
 
 export const DEFAULT_VIEWER_CAP = 6

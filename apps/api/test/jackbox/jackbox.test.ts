@@ -2,10 +2,15 @@ import "@cnet/core/env"
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import type { Server } from "node:http"
 import { SHARED_SESSION_COOKIE } from "@cnet/core/access/session-cookie"
-import { buildReply, JACKBOX_KEYS, JACKBOX_REPLY_CHANNEL } from "@cnet/core/jackbox/protocol"
+import {
+  buildReply,
+  JACKBOX_KEY_PREFIXES,
+  JACKBOX_KEYS,
+  JACKBOX_REPLY_CHANNEL,
+} from "@cnet/core/jackbox/protocol"
 import { Redis } from "ioredis"
 import jwt from "jsonwebtoken"
-import { resetJackbox, startJackbox } from "../../src/jackbox/runtime"
+import { getJackbox, resetJackbox, startJackbox } from "../../src/jackbox/runtime"
 import { closeRedis } from "../../src/lib/redis-client"
 import { createApp } from "../../src/server"
 import { FakeAgent } from "./fake-agent"
@@ -34,6 +39,7 @@ const ENV: Record<string, string> = {
     { email: "alice@x.test", role: "storage" },
     { email: "bob@x.test", role: "storage" },
     { email: "carol@x.test", role: "storage" },
+    { email: "dave@x.test", role: "storage" },
   ]),
 }
 const saved: Record<string, string | undefined> = {}
@@ -46,6 +52,7 @@ const ALICE = () => cookieOf("alice@x.test", "Alice")
 const BOB = () => cookieOf("bob@x.test", "Bob")
 const CAROL = () => cookieOf("carol@x.test", "Carol")
 const MARTIN = () => cookieOf("martin@x.test", "Martin")
+const DAVE = () => cookieOf("dave@x.test", "Dave")
 
 let server: Server
 let base = ""
@@ -91,6 +98,22 @@ async function until<T>(read: () => Promise<T>, ok: (v: T) => boolean, ms = 4000
   return last
 }
 
+/** Every Jackbox key, the per-user and per-reply ones included. */
+async function clearKeys() {
+  const extra: string[] = []
+  for (const prefix of Object.values(JACKBOX_KEY_PREFIXES))
+    extra.push(...(await redis.keys(`${prefix}*`)))
+  await redis.del(...Object.values(JACKBOX_KEYS), ...extra)
+}
+
+const rechecks = () => agent.received.filter((c) => c.cmd === "recheck").length
+
+/** Age the recheck-due mark past the settle time, as if the seat went 20 s ago. */
+const settle = async () => {
+  if (await redis.exists(JACKBOX_KEYS.recheckDue))
+    await redis.set(JACKBOX_KEYS.recheckDue, String(Date.now() - 20_000), "KEEPTTL")
+}
+
 const stateOf = async (cookie: string) => (await api("GET", "/status", cookie)).body.state
 
 describe.skipIf(!REDIS_URL)("jackbox API", () => {
@@ -100,7 +123,7 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
       process.env[k] = v
     }
     redis = new Redis(REDIS_URL as string)
-    await redis.del(...Object.values(JACKBOX_KEYS))
+    await clearKeys()
     resetJackbox()
     const app = createApp()
     await new Promise<void>((resolve) => {
@@ -134,7 +157,7 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
     await jackbox?.close()
     server?.closeAllConnections?.()
     await new Promise<void>((resolve) => server.close(() => resolve()))
-    await redis.del(...Object.values(JACKBOX_KEYS))
+    await clearKeys()
     await redis.quit()
     resetJackbox()
     await closeRedis()
@@ -291,13 +314,122 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
     expect(m.body).toMatchObject({ canStop: true, canModerate: true, youAreOwner: false })
     expect(m.body.seatHolders).toEqual(expect.arrayContaining(["alice@x.test", "carol@x.test"]))
 
+    // No cooldown left over from earlier tests.
+    await redis.del(JACKBOX_KEYS.rechecked)
+    const before = rechecks()
     expect((await api("POST", "/kick", MARTIN(), { email: "Carol@x.test" })).status).toBe(204)
     expect((await authz(CAROL())).status).toBe(403)
+    // Two pages are open and only Alice's seat is left: once the agent has had time to count a
+    // closed page, the next heartbeat rechecks on its own.
+    await Bun.sleep(300)
+    expect(rechecks()).toBe(before)
+    await settle()
+    await until(
+      async () => rechecks(),
+      (n) => n === before + 1
+    )
     expect((await api("POST", "/recheck", MARTIN())).status).toBe(204)
     await until(
-      async () => agent.received.some((c) => c.cmd === "recheck"),
-      (v) => v
+      async () => rechecks(),
+      (n) => n === before + 2
     )
+  })
+
+  test("someone kicked cannot take a seat again until Martin lets them back", async () => {
+    const again = await api("POST", "/join", CAROL())
+    expect(again.status).toBe(403)
+    expect(again.body.message).toBe("You were removed from this game.")
+    expect((await authz(CAROL())).status).toBe(403)
+    expect((await api("GET", "/status", MARTIN())).body.kicked).toEqual(["carol@x.test"])
+    expect((await api("GET", "/status", ALICE())).body.kicked).toBeUndefined()
+    expect((await api("POST", "/unkick", ALICE(), { email: "carol@x.test" })).status).toBe(403)
+
+    expect((await api("POST", "/unkick", MARTIN(), { email: "carol@x.test" })).status).toBe(204)
+    expect((await api("POST", "/join", CAROL())).status).toBe(200)
+    expect((await authz(CAROL())).status).toBe(204)
+    expect((await api("GET", "/status", MARTIN())).body.kicked).toEqual([])
+  })
+
+  test("a seat given up while its page may be open rechecks at most once a minute", async () => {
+    // The kick's recheck started the cooldown, so this one waits for it.
+    const before = rechecks()
+    expect((await api("POST", "/leave", CAROL())).status).toBe(204)
+    expect(await redis.exists(JACKBOX_KEYS.recheckDue)).toBe(1)
+    await settle()
+    await Bun.sleep(400)
+    expect(rechecks()).toBe(before)
+    // Once the cooldown is over, the due recheck goes out.
+    await redis.del(JACKBOX_KEYS.rechecked)
+    await until(
+      async () => rechecks(),
+      (n) => n === before + 1
+    )
+    expect(await redis.exists(JACKBOX_KEYS.recheckDue)).toBe(0)
+  })
+
+  test("a lapsed seat counts as given up, and no recheck goes out with no extra page", async () => {
+    await redis.del(JACKBOX_KEYS.rechecked)
+    agent.pages = 1
+    await redis.zadd(JACKBOX_KEYS.seats, Date.now() - 1, "bob@x.test")
+    const before = rechecks()
+    await until(
+      async () => redis.zscore(JACKBOX_KEYS.seats, "bob@x.test"),
+      (v) => v === null
+    )
+    await settle()
+    await Bun.sleep(300)
+    expect(rechecks()).toBe(before)
+    expect(await redis.exists(JACKBOX_KEYS.recheckDue)).toBe(0)
+    agent.pages = 2
+  })
+
+  test("a heartbeat replayed byte for byte is dropped", async () => {
+    const service = getJackbox()
+    if (!service) throw new Error("no service")
+    const raw = JSON.stringify(
+      buildReply(SECRET, {
+        id: "replay-1",
+        ts: Date.now(),
+        sid: agent.sid,
+        state: agent.state,
+        pack: agent.pack,
+        pages: agent.pages,
+        err: null,
+      })
+    )
+    expect(await service.handleReply(raw)).toBe(true)
+    expect(await service.handleReply(raw)).toBe(false)
+  })
+
+  test("a session whose lock lapsed during an API outage is adopted, not stopped", async () => {
+    const lock = await redis.get(JACKBOX_KEYS.lock)
+    const stops = agent.received.filter((c) => c.cmd === "stop").length
+    await redis.del(JACKBOX_KEYS.lock)
+    const back = await until(
+      () => redis.get(JACKBOX_KEYS.lock),
+      (v) => v !== null
+    )
+    expect(back).toBe(lock)
+    expect(await redis.pttl(JACKBOX_KEYS.lock)).toBeGreaterThan(60_000)
+    await Bun.sleep(300)
+    expect(agent.received.filter((c) => c.cmd === "stop").length).toBe(stops)
+    expect(await stateOf(ALICE())).toBe("running")
+    expect((await authz(ALICE())).role).toBe("controller")
+  })
+
+  test("start, stop and join are rate limited per user", async () => {
+    let last = 0
+    for (let i = 0; i < 4; i++) last = (await api("POST", "/start", DAVE(), { pack: "pp1" })).status
+    expect(last).toBe(409)
+    const limited = await api("POST", "/start", DAVE(), { pack: "pp1" })
+    expect(limited.status).toBe(429)
+    expect((await api("POST", "/stop", DAVE())).status).toBe(403)
+    for (let i = 0; i < 3; i++) await api("POST", "/stop", DAVE())
+    expect((await api("POST", "/stop", DAVE())).status).toBe(429)
+    for (let i = 0; i < 20; i++) await api("POST", "/join", DAVE())
+    expect((await api("POST", "/join", DAVE())).status).toBe(429)
+    // Someone else is not affected.
+    expect((await api("POST", "/join", BOB())).status).not.toBe(429)
   })
 
   test("a replayed or tampered command is refused by the agent", () => {
@@ -339,10 +471,31 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
     expect((await api("POST", "/start", BOB(), { pack: "quiplash3" })).status).toBe(200)
     const stopped = await api("POST", "/stop", MARTIN())
     expect(stopped.status).toBe(200)
+    expect(await redis.exists(JACKBOX_KEYS.session)).toBe(0)
     await until(
       () => stateOf(BOB()),
       (s) => s === "idle"
     )
+  })
+
+  test("a live session the API did not start, or no longer knows, is stopped as an orphan", async () => {
+    expect((await api("POST", "/start", CAROL(), { pack: "pp1" })).status).toBe(200)
+    await until(
+      () => stateOf(CAROL()),
+      (s) => s === "running"
+    )
+    expect(await redis.exists(JACKBOX_KEYS.kicked)).toBe(0)
+    const stops = agent.received.filter((c) => c.cmd === "stop").length
+    await redis.del(JACKBOX_KEYS.lock, JACKBOX_KEYS.session)
+    await until(
+      async () => agent.received.filter((c) => c.cmd === "stop").length,
+      (n) => n > stops
+    )
+    await until(
+      () => stateOf(CAROL()),
+      (s) => s === "idle"
+    )
+    expect(await redis.exists(JACKBOX_KEYS.lock)).toBe(0)
   })
 })
 

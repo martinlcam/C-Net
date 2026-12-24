@@ -19,7 +19,7 @@ keeps its old name and host-only scope.
 | Take a seat and watch | yes, while a seat is free | always has a seat | yes, while a seat is free |
 | Controller (keyboard and mouse) | | yes | only for his own session |
 | Stop, Restart | | yes | yes, any session |
-| See who holds seats, drop a seat, recheck | | | yes |
+| See who holds seats, kick, let back in, recheck | | | yes |
 
 There is no Jackbox role or flag. Being on the allowlist is enough, as for the rest of C-Net.
 
@@ -66,12 +66,16 @@ specific `Path`, which the browser sends first. So when `AUTH_COOKIE_DOMAIN` is 
 
 | Route | |
 |---|---|
-| `GET status` | `{state, pack, owner, youAreOwner, seated, seatsUsed, cap, canStart, canStop, canModerate, error, packs, seatHolders?}`. `owner` is a display name; `seatHolders` (emails) only for the superuser. |
+| `GET status` | `{state, pack, owner, youAreOwner, seated, seatsUsed, cap, canStart, canStop, canModerate, error, packs, seatHolders?, kicked?}`. `owner` is a display name; `seatHolders` and `kicked` (emails) only for the superuser. |
 | `POST start {pack}` | `422` for a pack not installed; `409` when offline, busy, or someone else just started one. |
 | `POST stop`, `POST restart` | The owner or the superuser. The superuser may also clear an `error` with no session. |
-| `POST join` | Takes or renews a seat for 60 s. `409 full` when the cap is reached. The shelf renews every 20 s while the page is visible. |
+| `POST join` | Takes or renews a seat for 60 s. `409 full` when the cap is reached; `403` for someone kicked from this session. The shelf renews every 20 s while the page is visible. |
 | `POST leave` | Frees the seat; sent on `pagehide` with `fetch(..., {keepalive: true})`. |
-| `POST kick {email}`, `POST recheck` | Superuser. `kick` drops a seat; `recheck` sends `recheck` so the agent drops pages whose seat is gone. |
+| `POST kick {email}`, `POST unkick {email}`, `POST recheck` | Superuser. `kick` drops the seat and keeps that email out of this session (join and authz refuse it) until the session ends or `unkick`; `recheck` sends `recheck` so the agent drops pages whose seat is gone. |
+
+Each user may call `start`, `stop` and `restart` 4 times a minute each, `join` 20 times, and the
+superuser's `kick`, `unkick` and `recheck` 20 times together; past that the answer is `429`, which
+the shelf does not show (its next poll or renewal tries again). Every attempt counts.
 
 The shelf polls `status` every 3 s. A `401`/`403` shows "Sign in again"; anything else shows
 "Reconnecting" and keeps polling.
@@ -82,13 +86,20 @@ The shelf polls `status` every 3 s. A `401`/`403` shows "Sign in again"; anythin
 |---|---|---|
 | `jackbox:lock` | `{owner, ownerName, pack, sid, startedAt, stopping?, stopAt?, stopSeen?}` | `SET NX EX 120`; `EXPIRE 90` on each valid heartbeat for its `sid` |
 | `jackbox:state` | the agent's last valid status | `EX 45` |
-| `jackbox:seats` | sorted set, email → seat expiry (ms) | pruned on each read |
+| `jackbox:seats` | sorted set, email → seat expiry (ms) | lapsed seats pruned on each heartbeat |
 | `jackbox:cap` | N, optional | set by Martin |
 | `jackbox:zero-since` | ms when the page count first read 0 | freed with the lock |
 | `jackbox:trimmed` | marker after a trim | `EX 30` |
+| `jackbox:kicked` | set of emails kicked from this session | freed with the lock, cleared on Start and Stop |
+| `jackbox:session` | `{owner, ownerName, pack, sid, startedAt}` of the session started | written on Start, deleted on Stop and with the lock; `PX` 5 h |
+| `jackbox:recheck-due` | ms when a seat was first given up, kicked or lapsed since the last recheck | `EX 120` |
+| `jackbox:rechecked` | marker after an automatic recheck | `EX 60` |
+| `jackbox:reply-seen:<sig>` | a reply already handled | `EX 120` |
+| `jackbox:rate:<action>:<email>` | attempts this minute | `PX 60000` from the first |
 
-Joining is one Lua script: prune, then a member or the owner always gets a seat, and anyone else
-only while `seats used < cap`, counting the owner's seat as taken even before the owner joins.
+Joining is one Lua script: someone kicked gets nothing; a live member or the owner always gets a
+seat, and anyone else only while the live seats are under the cap, counting the owner's seat as
+taken even before the owner joins. Lapsed seats are left for the heartbeat to prune (below).
 Lock updates are compare-and-set in Lua, so a heartbeat never overwrites a Stop.
 
 ## Command channel
@@ -105,7 +116,9 @@ agent --PUBLISH jackbox:reply--> API     {"v":1,"id","ts","type":"status","sid",
   has `buildCommand`, `parseCommand`, `buildReply`, `parseReply` and `SeenIds`.
 - Each side drops a message over 2048 bytes, with an unknown field, a bad shape, a bad signature,
   or a `ts` more than 60 s from its own clock. The agent also refuses an `id` it has seen in the
-  last 10 minutes; its cache must survive restarts (plan section 9).
+  last 10 minutes; its cache must survive restarts (plan section 9). The API refuses a reply whose
+  `sig` it has seen in the last 2 minutes (in Redis, so it survives API restarts). It keys on the
+  signature rather than the `id`, so a byte-for-byte replay is dropped whatever ids the agent uses.
 - `state` is one of `idle`, `starting`, `running`, `stopping`, `resetting`, `error`. `pages` is
   the number of open stream pages, `err` at most 200 characters.
 - **`sid`:** the agent takes the `sid` from `start`, reports it while `starting`, `running`,
@@ -119,8 +132,13 @@ What the API does with heartbeats:
   last one;
 - `pages == 0` for 20 min → stop; 4 h since start → stop;
 - `pages > cap` → `trim` with `n = cap` (at most once every 30 s);
-- the agent reports a live `sid` but there is no lock (the API lost it, or it expired) → stop
-  that `sid`;
+- the agent reports a live `sid` but there is no lock: if `jackbox:session` is that `sid` and pack
+  and it started under 4 h ago, the lock lapsed while the API was away (it lives 90 s past the last
+  heartbeat the API handled), so the API takes the lock back and the session carries on, seats
+  and all; otherwise → stop that `sid`;
+- a seat was given up, kicked, or lapsed (pruned on each heartbeat) at least 15 s ago, and the
+  agent still reports more pages than live seats → `recheck` (at most once a minute), because
+  authz runs only when a page connects and the page that held the seat may still be open;
 - after a Stop, the lock is kept (marked `stopping`) until the agent has reported `stopping` or
   `resetting` for that `sid` and then `idle`, or 15 s have passed with it `idle`, so a heartbeat
   sent just before the Stop cannot free the shelf early. Seats are cleared at once, so the stream
