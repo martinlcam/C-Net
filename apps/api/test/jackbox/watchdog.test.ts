@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { jackboxConfig } from "../../src/jackbox/config"
-import { shelfState, stopFinished } from "../../src/jackbox/service"
+import { adoptable, shelfState, stopFinished } from "../../src/jackbox/service"
 import type { JackboxLock, StoredState } from "../../src/jackbox/store"
 import { watchdog } from "../../src/jackbox/watchdog"
 
@@ -127,5 +127,24 @@ describe("jackbox config", () => {
         JACKBOX_VIEWER_CAP: "zero",
       })?.defaultCap
     ).toBe(6)
+  })
+})
+
+describe("jackbox session adoption", () => {
+  const record = { owner: "a@x", ownerName: "A", pack: "pp1", sid: "s1", startedAt: NOW }
+  const live = { sid: "s1", state: "running" as const, pack: "pp1" }
+
+  test("a live heartbeat for the session the API started is adopted", () => {
+    expect(adoptable(record, live, NOW + 10 * MIN)).toBe(true)
+    expect(adoptable(record, { ...live, state: "starting", pack: null }, NOW + MIN)).toBe(true)
+  })
+
+  test("anything else is an orphan: no record, another sid or pack, not live, or too old", () => {
+    expect(adoptable(null, live, NOW)).toBe(false)
+    expect(adoptable(record, { ...live, sid: "s2" }, NOW)).toBe(false)
+    expect(adoptable(record, { ...live, sid: null }, NOW)).toBe(false)
+    expect(adoptable(record, { ...live, pack: "pp3" }, NOW)).toBe(false)
+    expect(adoptable(record, { ...live, state: "stopping" }, NOW)).toBe(false)
+    expect(adoptable(record, live, NOW + 240 * MIN)).toBe(false)
   })
 })

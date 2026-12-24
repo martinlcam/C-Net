@@ -4,6 +4,7 @@ import { isSuperuser } from "@cnet/core/access/allowlist"
 import { readSessionCookie } from "@cnet/core/access/session-cookie"
 import { findPack } from "@cnet/core/jackbox/packs"
 import {
+  type AgentState,
   buildCommand,
   JACKBOX_CMD_CHANNEL,
   JACKBOX_TIMING,
@@ -12,7 +13,7 @@ import {
 } from "@cnet/core/jackbox/protocol"
 import { HttpError } from "../middleware/error.middleware"
 import type { JackboxConfig } from "./config"
-import type { JackboxLock, JackboxStore, StoredState } from "./store"
+import type { JackboxLock, JackboxStore, SessionRecord, StoredState } from "./store"
 import { watchdog } from "./watchdog"
 
 /** Spelt out rather than derived from AGENT_STATES, because tsoa cannot resolve the derivation. */
@@ -41,6 +42,8 @@ export type JackboxStatus = {
   canModerate: boolean
   /** Who holds a seat; sent to the superuser only, for kicking. */
   seatHolders?: string[]
+  /** Who was kicked from this session; sent to the superuser only, to undo it. */
+  kicked?: string[]
   /** The agent's own short error, when it reports one. */
   error: string | null
   /** The packs installed on the machine, by id. */
@@ -83,6 +86,39 @@ export function stopFinished(lock: JackboxLock, now: number): boolean {
 
 const STOP_GRACE_MS = 15_000
 
+/**
+ * Per-user limits on the routes that do something, per minute. Start, Stop and Restart each
+ * roll the game VM back, so a few a minute is plenty; join is renewed every 20 s per open tab.
+ * Every attempt counts, refused or not.
+ */
+export const RATE_LIMITS = {
+  start: 4,
+  stop: 4,
+  restart: 4,
+  join: 20,
+  moderate: 20,
+} as const
+const RATE_WINDOW_MS = 60_000
+
+/** A heartbeat (10 s) plus Selkies noticing a closed socket: the page count is current by then. */
+const RECHECK_SETTLE_MS = 15_000
+
+/**
+ * Whether a heartbeat for a session with no lock is the session the API started, so it is
+ * adopted rather than stopped: the lock lapses 90 s after the last heartbeat the API handled,
+ * so an API (or API-to-Redis) outage longer than that would otherwise end the game.
+ */
+export function adoptable(
+  record: SessionRecord | null,
+  reply: { sid: string | null; state: AgentState; pack: string | null },
+  now: number
+): record is SessionRecord {
+  if (!record || !reply.sid || record.sid !== reply.sid) return false
+  if (reply.state !== "running" && reply.state !== "starting") return false
+  if (reply.pack !== null && reply.pack !== record.pack) return false
+  return now - record.startedAt < JACKBOX_TIMING.maxSessionMs
+}
+
 export class JackboxService {
   private lastOrphanStop = 0
 
@@ -123,11 +159,15 @@ export class JackboxService {
       error: agent?.state === "error" ? (agent.err ?? "The machine reported an error.") : null,
       packs: [...this.config.packs],
     }
-    if (superuser) status.seatHolders = await this.store.seatHolders(now)
+    if (superuser) {
+      status.seatHolders = await this.store.seatHolders(now)
+      status.kicked = await this.store.kickedEmails()
+    }
     return status
   }
 
   async start(user: AuthenticatedUser, packId: string): Promise<JackboxStatus> {
+    await this.limit("start", user)
     const pack = findPack(packId)
     if (!pack || !this.config.packs.has(pack.id))
       throw new HttpError(422, "That pack is not on the machine.")
@@ -148,12 +188,14 @@ export class JackboxService {
     if (!(await this.store.takeLock(lock)))
       throw new HttpError(409, "Someone has just started a pack.")
     await this.store.clearSeats()
+    await this.store.setSessionRecord(lock)
     await this.store.join(email, email, await this.store.getCap(this.config.defaultCap), now)
     await this.send("start", { pack: pack.id, sid: lock.sid })
     return this.status(user)
   }
 
   async stop(user: AuthenticatedUser): Promise<JackboxStatus> {
+    await this.limit("stop", user)
     const lock = await this.store.getLock()
     const email = emailOf(user)
     if (!lock) {
@@ -161,6 +203,7 @@ export class JackboxService {
       const agent = await this.store.getState()
       if (!isSuperuser(email) || agent?.state !== "error")
         throw new HttpError(409, "Nothing is running.")
+      await this.store.clearSessionRecord()
       await this.send("stop", { sid: agent.sid ?? undefined })
       return this.status(user)
     }
@@ -172,6 +215,7 @@ export class JackboxService {
   }
 
   async restart(user: AuthenticatedUser): Promise<JackboxStatus> {
+    await this.limit("restart", user)
     const lock = await this.store.getLock()
     const email = emailOf(user)
     if (!lock || lock.stopping) throw new HttpError(409, "Nothing is running.")
@@ -184,26 +228,39 @@ export class JackboxService {
   }
 
   async join(user: AuthenticatedUser): Promise<{ seated: true; refreshMs: number }> {
+    await this.limit("join", user)
     const lock = await this.store.getLock()
     if (!lock || lock.stopping) throw new HttpError(409, "Nothing is running.")
     const cap = await this.store.getCap(this.config.defaultCap)
-    if (!(await this.store.join(emailOf(user), lock.owner, cap, this.clock()))) {
-      throw new HttpError(409, "full")
-    }
+    const joined = await this.store.join(emailOf(user), lock.owner, cap, this.clock())
+    if (joined === -1) throw new HttpError(403, "You were removed from this game.")
+    if (joined === 0) throw new HttpError(409, "full")
     return { seated: true, refreshMs: JACKBOX_TIMING.joinRefreshMs }
   }
 
+  /** Give the seat back. Its page may still be open, so the next heartbeat may recheck. */
   async leave(user: AuthenticatedUser): Promise<void> {
-    await this.store.leave(emailOf(user))
+    if (await this.store.leave(emailOf(user))) await this.store.markRecheckDue(this.clock())
   }
 
+  /**
+   * Remove someone from this session: the seat goes, they cannot take one again until the
+   * session ends or Martin lets them back, and their open page is cut by a recheck.
+   */
   async kick(user: AuthenticatedUser, email: string): Promise<void> {
-    if (!isSuperuser(emailOf(user))) throw new HttpError(403, "Only Martin can do that.")
-    await this.store.leave(email.trim().toLowerCase())
+    await this.moderator(user)
+    await this.store.kick(email.trim().toLowerCase())
+    await this.store.markRecheckDue(this.clock())
+  }
+
+  /** Let someone kicked from this session take a seat again. */
+  async unkick(user: AuthenticatedUser, email: string): Promise<void> {
+    await this.moderator(user)
+    await this.store.unkick(email.trim().toLowerCase())
   }
 
   async recheck(user: AuthenticatedUser): Promise<void> {
-    if (!isSuperuser(emailOf(user))) throw new HttpError(403, "Only Martin can do that.")
+    await this.moderator(user)
     const lock = await this.store.getLock()
     if (!lock || lock.stopping) throw new HttpError(409, "Nothing is running.")
     await this.send("recheck", { sid: lock.sid })
@@ -226,8 +283,11 @@ export class JackboxService {
     const lock = await this.store.getLock()
     if (!lock || lock.stopping) return { status: 403 }
     const email = emailOf(user)
-    const until = await this.store.seatedUntil(email)
-    if (until === null || until <= this.clock()) return { status: 403 }
+    const [until, kicked] = await Promise.all([
+      this.store.seatedUntil(email),
+      this.store.isKicked(email),
+    ])
+    if (kicked || until === null || until <= this.clock()) return { status: 403 }
     return { status: 204, role: lock.owner === email ? "controller" : "viewer" }
   }
 
@@ -237,6 +297,8 @@ export class JackboxService {
     const parsed = parseReply(raw, this.config.secret, now)
     if (!parsed.ok) return false
     const reply = parsed.value
+    // Anyone who can read the channel could send a captured heartbeat again within the window.
+    if (!(await this.store.firstSighting(reply.sig))) return false
     await this.store.setState({
       sid: reply.sid,
       state: reply.state,
@@ -247,6 +309,7 @@ export class JackboxService {
     })
 
     let lock = await this.store.getLock()
+    if (!lock) lock = await this.adopt(reply, now)
     if (lock && reply.sid === lock.sid) {
       await this.store.refreshLock(lock.sid, JACKBOX_TIMING.lockAfterHeartbeatMs)
       if (
@@ -289,7 +352,66 @@ export class JackboxService {
     if (action.trim !== undefined && lock && (await this.store.claimTrim())) {
       await this.send("trim", { n: action.trim, sid: lock.sid })
     }
+    if (lock && !lock.stopping && !action.stop && reply.sid === lock.sid) {
+      await this.recheckIfDue(lock, reply.state, reply.pages, now)
+    }
     return true
+  }
+
+  /**
+   * After a seat is given up, dropped, or lapses, the page that held it may still be open: authz
+   * runs only when a page connects. If the agent counts more pages than there are live seats,
+   * send `recheck`, which has the agent close and reopen pages one at a time so each passes
+   * authz again. Each viewer sees a blip of about a second, so at most one a minute, and only
+   * once the agent has had time to count the page of someone who simply closed the tab.
+   */
+  private async recheckIfDue(
+    lock: JackboxLock,
+    state: AgentState,
+    pages: number,
+    now: number
+  ): Promise<void> {
+    const lapsed = await this.store.pruneSeats(now)
+    if (lapsed > 0) await this.store.markRecheckDue(now)
+    const since = await this.store.recheckDueSince()
+    if (state !== "running" || since === null || now - since < RECHECK_SETTLE_MS) return
+    if (pages <= (await this.store.seatsUsed(now))) {
+      await this.store.clearRecheckDue()
+      return
+    }
+    if (!(await this.store.claimRecheck())) return
+    await this.store.clearRecheckDue()
+    console.log("[jackbox] recheck: more pages than seats after a seat went")
+    await this.send("recheck", { sid: lock.sid })
+  }
+
+  /** The lock back from the session record, for a heartbeat about a session the API started. */
+  private async adopt(
+    reply: { sid: string | null; state: AgentState; pack: string | null },
+    now: number
+  ): Promise<JackboxLock | null> {
+    const record = await this.store.getSessionRecord()
+    if (!adoptable(record, reply, now)) return null
+    const lock: JackboxLock = {
+      owner: record.owner,
+      ownerName: record.ownerName,
+      pack: record.pack,
+      sid: record.sid,
+      startedAt: record.startedAt,
+    }
+    if (!(await this.store.adoptLock(lock))) return this.store.getLock()
+    console.log("[jackbox] adopted a running session whose lock had lapsed")
+    return lock
+  }
+
+  private async limit(action: keyof typeof RATE_LIMITS, user: AuthenticatedUser): Promise<void> {
+    const ok = await this.store.allow(action, emailOf(user), RATE_LIMITS[action], RATE_WINDOW_MS)
+    if (!ok) throw new HttpError(429, "Too many tries. Wait a minute.")
+  }
+
+  private async moderator(user: AuthenticatedUser): Promise<void> {
+    if (!isSuperuser(emailOf(user))) throw new HttpError(403, "Only Martin can do that.")
+    await this.limit("moderate", user)
   }
 
   private async stopSession(lock: JackboxLock): Promise<void> {

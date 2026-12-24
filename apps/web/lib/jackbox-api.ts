@@ -23,6 +23,7 @@ export type JackboxStatus = {
   canStop: boolean
   canModerate: boolean
   seatHolders?: string[]
+  kicked?: string[]
   error: string | null
   packs: string[]
 }
@@ -35,6 +36,10 @@ export class JackboxApiError extends Error {
     super(message)
   }
 }
+
+/** 429: a per-user rate limit. The shelf retries on its next tick rather than showing it. */
+export const isRateLimited = (error: unknown): boolean =>
+  error instanceof JackboxApiError && error.status === 429
 
 async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}/jackbox${path}`, {
@@ -58,6 +63,7 @@ export const jackboxApi = {
   restart: () => call<JackboxStatus>("POST", "/restart", {}),
   join: () => call<{ seated: true; refreshMs: number }>("POST", "/join", {}),
   kick: (email: string) => call<void>("POST", "/kick", { email }),
+  unkick: (email: string) => call<void>("POST", "/unkick", { email }),
   recheck: () => call<void>("POST", "/recheck", {}),
   /** On pagehide: keepalive, so it is still sent as the page goes away. */
   leave: () => {

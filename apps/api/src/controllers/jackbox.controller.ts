@@ -59,11 +59,22 @@ export class JackboxController extends Controller {
     this.setStatus(204)
   }
 
-  /** POST /jackbox/kick: drop someone's seat (superuser). Follow with recheck. */
+  /**
+   * POST /jackbox/kick: drop someone's seat and keep them out of this session (superuser). The
+   * next heartbeat sends a recheck if their page may still be open.
+   */
   @Post("kick")
   @SuccessResponse(204)
   public async kick(@Request() req: ExpressRequest, @Body() body: KickBody): Promise<void> {
     await requireJackbox().kick(userOf(req), body.email)
+    this.setStatus(204)
+  }
+
+  /** POST /jackbox/unkick: let someone kicked from this session take a seat again (superuser). */
+  @Post("unkick")
+  @SuccessResponse(204)
+  public async unkick(@Request() req: ExpressRequest, @Body() body: KickBody): Promise<void> {
+    await requireJackbox().unkick(userOf(req), body.email)
     this.setStatus(204)
   }
 

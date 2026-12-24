@@ -4,7 +4,8 @@ import type { JackboxLock } from "./store"
 /*
  * What the API does about a valid agent heartbeat (plan 5.4), as a pure function so every rule
  * can be tested without Redis or a clock: the four-hour limit, the 20-minute idle stop, the trim
- * when more pages are open than the cap, and a stop for a session the agent runs with no lock.
+ * when more pages are open than the cap, and a stop for a session the agent runs with no lock
+ * (the service first adopts one it started whose lock lapsed, so only a true orphan gets here).
  */
 
 export type WatchdogInput = {

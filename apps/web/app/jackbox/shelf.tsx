@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Square,
   TriangleAlert,
+  UserCheck,
   Users,
   UserX,
   Volume2,
@@ -19,7 +20,13 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react"
 import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { Spinner } from "@/components/Spinner"
-import { JackboxApiError, type JackboxStatus, jackboxApi, type ShelfState } from "@/lib/jackbox-api"
+import {
+  isRateLimited,
+  JackboxApiError,
+  type JackboxStatus,
+  jackboxApi,
+  type ShelfState,
+} from "@/lib/jackbox-api"
 import { SITE_URL } from "@/lib/site"
 import { Button, type ButtonProps } from "@/stories/button/button"
 import { Bookcase, BoxArt, boxLayoutId } from "./bookcase"
@@ -102,7 +109,9 @@ export function Shelf({ catalogue, streamUrl, superuser }: Readonly<Props>) {
       try {
         await run()
       } catch (error) {
-        setProblem(error instanceof Error ? error.message : "That did not work.")
+        // A rate limit is not worth a warning: the next poll shows where things stand.
+        if (!isRateLimited(error))
+          setProblem(error instanceof Error ? error.message : "That did not work.")
       } finally {
         setBusy(null)
         void refresh()
@@ -120,7 +129,8 @@ export function Shelf({ catalogue, streamUrl, superuser }: Readonly<Props>) {
       setJoined(true)
     } catch (error) {
       if (error instanceof JackboxApiError && error.message === "full") setFull(true)
-      else setProblem(error instanceof Error ? error.message : "Could not take a seat.")
+      else if (!isRateLimited(error))
+        setProblem(error instanceof Error ? error.message : "Could not take a seat.")
     }
   }, [])
 
@@ -129,7 +139,7 @@ export function Shelf({ catalogue, streamUrl, superuser }: Readonly<Props>) {
     jackboxApi.leave()
   }, [])
 
-  useSeat(joined, setJoined, setFull)
+  useSeat(joined, setJoined, setFull, setProblem)
 
   if (signedOut) {
     return (
@@ -192,16 +202,25 @@ export function Shelf({ catalogue, streamUrl, superuser }: Readonly<Props>) {
 }
 
 /** Keep the seat: refresh it every 20 s while the page is visible; give it back on pagehide. */
-function useSeat(joined: boolean, setJoined: (v: boolean) => void, setFull: (v: boolean) => void) {
+function useSeat(
+  joined: boolean,
+  setJoined: (v: boolean) => void,
+  setFull: (v: boolean) => void,
+  setProblem: (v: string | null) => void
+) {
   useEffect(() => {
     if (!joined) return
     let stopped = false
     const keep = () => {
       if (stopped || document.visibilityState !== "visible") return
       jackboxApi.join().catch((error: unknown) => {
+        // 409: the seat is gone or full; 403: kicked from this game. A 429 just waits.
         if (error instanceof JackboxApiError && error.status === 409) {
           setJoined(false)
           if (error.message === "full") setFull(true)
+        } else if (error instanceof JackboxApiError && error.status === 403) {
+          setJoined(false)
+          setProblem(error.message)
         }
       })
     }
@@ -216,7 +235,7 @@ function useSeat(joined: boolean, setJoined: (v: boolean) => void, setFull: (v: 
       document.removeEventListener("visibilitychange", onVisible)
       window.removeEventListener("pagehide", onHide)
     }
-  }, [joined, setJoined, setFull])
+  }, [joined, setJoined, setFull, setProblem])
 }
 
 /** A square button that shows only its icon; its name is in aria-label and the tooltip. */
@@ -568,7 +587,10 @@ function StageMessage({
   }
 }
 
-/* The superuser's seat controls, beside the machine: one drop button per seat, then recheck. */
+/*
+ * The superuser's seat controls, beside the machine: one drop button per seat, one let-back-in
+ * button per email kicked from this game, then recheck.
+ */
 function Moderation({
   status,
   busy,
@@ -579,6 +601,7 @@ function Moderation({
   act: (label: string, run: () => Promise<unknown>) => Promise<void>
 }>) {
   const holders = status.seatHolders ?? []
+  const kicked = status.kicked ?? []
   return (
     <ul aria-label="Seats" className="flex flex-wrap items-center gap-2">
       {holders.map((email) => (
@@ -590,6 +613,18 @@ function Moderation({
             onClick={() => act(`kick:${email}`, () => jackboxApi.kick(email))}
           >
             <UserX className="size-4" aria-hidden="true" />
+          </IconButton>
+        </li>
+      ))}
+      {kicked.map((email) => (
+        <li key={`kicked:${email}`}>
+          <IconButton
+            label={`Let back in: ${email}`}
+            variant="ghost"
+            disabled={busy !== null}
+            onClick={() => act(`unkick:${email}`, () => jackboxApi.unkick(email))}
+          >
+            <UserCheck className="size-4" aria-hidden="true" />
           </IconButton>
         </li>
       ))}

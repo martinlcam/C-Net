@@ -1,6 +1,7 @@
 import {
   AGENT_STATES,
   type AgentState,
+  JACKBOX_KEY_PREFIXES,
   JACKBOX_KEYS,
   JACKBOX_TIMING,
   type JackboxReply,
@@ -26,30 +27,46 @@ export type JackboxLock = {
   stopSeen?: boolean
 }
 
+/** What the API needs to adopt a session again after the lock lapsed. */
+export type SessionRecord = Pick<JackboxLock, "owner" | "ownerName" | "pack" | "sid" | "startedAt">
+
 export type StoredState = Pick<JackboxReply, "sid" | "state" | "pack" | "pages" | "err"> & {
   at: number
 }
 
 /**
- * Take or refresh a seat. Prune lapsed seats; a member refreshes; the owner always gets one;
- * anyone else gets one only while the seats in use, counting the owner's as held, are under the
- * cap. KEYS[1] seats; ARGV now, expiry, cap, email, owner.
+ * Take or refresh a seat. Someone kicked from this session gets none (-1). A live member
+ * refreshes; the owner always gets one; anyone else gets one only while the live seats,
+ * counting the owner's as held, are under the cap (0 when full). Lapsed seats are left for the
+ * heartbeat to prune, because a lapsed seat whose page may still be open is what sends a
+ * recheck. KEYS[1] seats, KEYS[2] kicked; ARGV now, expiry, cap, email, owner.
  */
 const JOIN_LUA = `
-redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', ARGV[1])
+local now = tonumber(ARGV[1])
 local email = ARGV[4]
 local owner = ARGV[5]
-if redis.call('ZSCORE', KEYS[1], email) or email == owner then
+if redis.call('SISMEMBER', KEYS[2], email) == 1 then return -1 end
+local mine = tonumber(redis.call('ZSCORE', KEYS[1], email) or '0')
+if mine > now or email == owner then
   redis.call('ZADD', KEYS[1], ARGV[2], email)
   return 1
 end
-local used = redis.call('ZCARD', KEYS[1])
-if owner ~= '' and not redis.call('ZSCORE', KEYS[1], owner) then used = used + 1 end
+local used = redis.call('ZCOUNT', KEYS[1], '(' .. ARGV[1], '+inf')
+if owner ~= '' and tonumber(redis.call('ZSCORE', KEYS[1], owner) or '0') <= now then
+  used = used + 1
+end
 if used < tonumber(ARGV[3]) then
   redis.call('ZADD', KEYS[1], ARGV[2], email)
   return 1
 end
 return 0
+`
+
+/** INCR a rate-limit counter, starting its window on the first hit. KEYS[1]; ARGV window ms. */
+const HIT_LUA = `
+local n = redis.call('INCR', KEYS[1])
+if n == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
+return n
 `
 
 /** Set KEYS[1] to ARGV[2] for ARGV[3] seconds only if it still holds ARGV[1]. */
@@ -76,9 +93,22 @@ return 1
 
 /** Delete the lock and the session's keys if the lock is the session ARGV[1]. */
 const FREE_LUA = `${LOCK_SID}
-redis.call('DEL', KEYS[1], KEYS[2], KEYS[3], KEYS[4])
+redis.call('DEL', KEYS[1], KEYS[2], KEYS[3], KEYS[4], KEYS[5], KEYS[6], KEYS[7])
 return 1
 `
+
+/** The keys that belong to one session, other than the lock. */
+const SESSION_KEYS = [
+  JACKBOX_KEYS.seats,
+  JACKBOX_KEYS.zeroSince,
+  JACKBOX_KEYS.trimmed,
+  JACKBOX_KEYS.kicked,
+  JACKBOX_KEYS.session,
+  JACKBOX_KEYS.recheckDue,
+] as const
+
+/** Long enough to outlive any session (4 h) and an outage at its end. */
+const SESSION_RECORD_MS = JACKBOX_TIMING.maxSessionMs + 60 * 60_000
 
 const sec = (ms: number) => Math.ceil(ms / 1000)
 
@@ -141,13 +171,68 @@ export class JackboxStore {
   async freeLock(sid: string): Promise<void> {
     await this.redis.eval(
       FREE_LUA,
-      4,
+      1 + SESSION_KEYS.length,
       JACKBOX_KEYS.lock,
-      JACKBOX_KEYS.seats,
-      JACKBOX_KEYS.zeroSince,
-      JACKBOX_KEYS.trimmed,
+      ...SESSION_KEYS,
       sid
     )
+  }
+
+  /** Take the lock again for a session the agent still runs (adoption), if nobody holds it. */
+  async adoptLock(lock: JackboxLock): Promise<boolean> {
+    const ok = await this.redis.set(
+      JACKBOX_KEYS.lock,
+      JSON.stringify(lock),
+      "EX",
+      sec(JACKBOX_TIMING.lockAfterHeartbeatMs),
+      "NX"
+    )
+    return ok === "OK"
+  }
+
+  async getSessionRecord(): Promise<SessionRecord | null> {
+    return parseJson<SessionRecord>(await this.redis.get(JACKBOX_KEYS.session))
+  }
+
+  async setSessionRecord(record: SessionRecord): Promise<void> {
+    const { owner, ownerName, pack, sid, startedAt } = record
+    await this.redis.set(
+      JACKBOX_KEYS.session,
+      JSON.stringify({ owner, ownerName, pack, sid, startedAt }),
+      "PX",
+      SESSION_RECORD_MS
+    )
+  }
+
+  async clearSessionRecord(): Promise<void> {
+    await this.redis.del(JACKBOX_KEYS.session)
+  }
+
+  /**
+   * True the first time a signed reply is seen. Keyed on the signature, which covers every
+   * field, so only a byte-for-byte replay is refused, whatever ids the agent uses. Kept for
+   * twice the time window, after which the window refuses it anyway.
+   */
+  async firstSighting(sig: string): Promise<boolean> {
+    const ok = await this.redis.set(
+      `${JACKBOX_KEY_PREFIXES.replySeen}${sig}`,
+      "1",
+      "PX",
+      2 * JACKBOX_TIMING.commandWindowMs,
+      "NX"
+    )
+    return ok === "OK"
+  }
+
+  /** Count one `action` by `email`; true while the count is within `limit` per `windowMs`. */
+  async allow(action: string, email: string, limit: number, windowMs: number): Promise<boolean> {
+    const n = await this.redis.eval(
+      HIT_LUA,
+      1,
+      `${JACKBOX_KEY_PREFIXES.rate}${action}:${email}`,
+      String(windowMs)
+    )
+    return Number(n) <= limit
   }
 
   async getState(): Promise<StoredState | null> {
@@ -169,22 +254,85 @@ export class JackboxStore {
     return Number.isInteger(n) && n > 0 && n <= 100 ? n : defaultCap
   }
 
-  async join(email: string, owner: string, cap: number, now: number): Promise<boolean> {
+  /** 1 seated, 0 full, -1 kicked from this session. */
+  async join(email: string, owner: string, cap: number, now: number): Promise<1 | 0 | -1> {
     const ok = await this.redis.eval(
       JOIN_LUA,
-      1,
+      2,
       JACKBOX_KEYS.seats,
+      JACKBOX_KEYS.kicked,
       String(now),
       String(now + JACKBOX_TIMING.seatLeaseMs),
       String(cap),
       email,
       owner
     )
-    return ok === 1
+    return ok === 1 ? 1 : ok === -1 ? -1 : 0
   }
 
-  async leave(email: string): Promise<void> {
-    await this.redis.zrem(JACKBOX_KEYS.seats, email)
+  /** Give a seat back; true when there was one to give. */
+  async leave(email: string): Promise<boolean> {
+    return (await this.redis.zrem(JACKBOX_KEYS.seats, email)) > 0
+  }
+
+  /** Remove an email from this session: its seat goes, and it cannot take one again. */
+  async kick(email: string): Promise<void> {
+    await this.redis
+      .multi()
+      .zrem(JACKBOX_KEYS.seats, email)
+      .sadd(JACKBOX_KEYS.kicked, email)
+      .pexpire(JACKBOX_KEYS.kicked, SESSION_RECORD_MS)
+      .exec()
+  }
+
+  async unkick(email: string): Promise<void> {
+    await this.redis.srem(JACKBOX_KEYS.kicked, email)
+  }
+
+  async isKicked(email: string): Promise<boolean> {
+    return (await this.redis.sismember(JACKBOX_KEYS.kicked, email)) === 1
+  }
+
+  async kickedEmails(): Promise<string[]> {
+    return (await this.redis.smembers(JACKBOX_KEYS.kicked)).sort()
+  }
+
+  /** Drop lapsed seats; how many there were. */
+  async pruneSeats(now: number): Promise<number> {
+    return this.redis.zremrangebyscore(JACKBOX_KEYS.seats, "-inf", now)
+  }
+
+  /** Note when a seat first went since the last recheck; a later one keeps the first time. */
+  async markRecheckDue(now: number): Promise<void> {
+    await this.redis.set(
+      JACKBOX_KEYS.recheckDue,
+      String(now),
+      "PX",
+      JACKBOX_TIMING.lockStartMs,
+      "NX"
+    )
+  }
+
+  /** When a seat first went since the last recheck, or null. */
+  async recheckDueSince(): Promise<number | null> {
+    const n = Number((await this.redis.get(JACKBOX_KEYS.recheckDue)) ?? Number.NaN)
+    return Number.isFinite(n) ? n : null
+  }
+
+  async clearRecheckDue(): Promise<void> {
+    await this.redis.del(JACKBOX_KEYS.recheckDue)
+  }
+
+  /** True when no automatic recheck went out in the cooldown, and starts a new cooldown. */
+  async claimRecheck(): Promise<boolean> {
+    const ok = await this.redis.set(
+      JACKBOX_KEYS.rechecked,
+      "1",
+      "PX",
+      JACKBOX_TIMING.recheckCooldownMs,
+      "NX"
+    )
+    return ok === "OK"
   }
 
   /** The seats in use now. */
@@ -202,8 +350,9 @@ export class JackboxStore {
     return score === null ? null : Number(score)
   }
 
+  /** Clear the seats and everything else of the session but the lock (Start, Stop). */
   async clearSeats(): Promise<void> {
-    await this.redis.del(JACKBOX_KEYS.seats, JACKBOX_KEYS.zeroSince, JACKBOX_KEYS.trimmed)
+    await this.redis.del(...SESSION_KEYS)
   }
 
   async getZeroSince(): Promise<number | null> {
