@@ -31,9 +31,12 @@ import {
 } from "@/lib/jackbox-api"
 import { SITE_URL } from "@/lib/site"
 import { Button, type ButtonProps } from "@/stories/button/button"
-import { Bookcase, BoxArt, boxLayoutId } from "./bookcase"
-import { type BoxLook, boxLook } from "./bookcase-layout"
-import { autoFullscreenWanted, enterFullscreen, isFullscreenKey, withPick } from "./fullscreen"
+import { Bookcase } from "./bookcase"
+import { boxLook } from "./bookcase-layout"
+import { ConsoleScene, ReturnFlight } from "./console"
+import type { ConsolePhase } from "./console-phase"
+import { autoFullscreenWanted, enterFullscreen, isFullscreenKey } from "./fullscreen"
+import { type FlightNotes, useConsole } from "./use-console"
 
 type Props = {
   catalogue: JackboxPack[]
@@ -55,16 +58,6 @@ const STATE_LABEL: Record<ShelfState, string> = {
   resetting: "Resetting",
   error: "Problem",
   offline: "Offline",
-}
-
-const STATE_DOT: Record<ShelfState, string> = {
-  idle: "bg-gc-green",
-  starting: "bg-gc-blue animate-pulse",
-  running: "bg-accent-red-60",
-  stopping: "bg-gc-faint animate-pulse",
-  resetting: "bg-gc-faint animate-pulse",
-  error: "bg-accent-red-60",
-  offline: "bg-gc-faint",
 }
 
 /* The shelf session ended: get a new one from the main site, signing in there if need be. */
@@ -158,17 +151,27 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
     jackboxApi.leave()
   }, [])
 
+  // The drawn console: which box is in it or on its way, and whether the stage is up. The pick
+  // is what puts the stage on the page in the click, before the machine has said anything.
+  const deck = useConsole(status, pick, problem)
+  const { holdForScreen } = deck
+
   /*
    * A pick shows the screen, starting, in the click itself, and takes it full screen there once:
    * a later status, a reload or someone else's game never does. The start call is not held up.
    */
   const start = useCallback(
     (pack: JackboxPack) => {
-      flushSync(() => setPick(pack.id))
-      if (autoFullscreenWanted()) enterFullscreen(screen.current)
+      const goFull = autoFullscreenWanted()
+      flushSync(() => {
+        setPick(pack.id)
+        // The box waits for the screen to be full before it flies in (use-console.ts).
+        if (goFull) holdForScreen()
+      })
+      if (goFull) enterFullscreen(screen.current)
       void act(`start:${pack.id}`, () => jackboxApi.start(pack.id)).finally(() => setPick(null))
     },
-    [act]
+    [act, holdForScreen]
   )
 
   useSeat(seatUrl, joined, setJoined, setFull, setProblem)
@@ -191,22 +194,23 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
     )
   }
 
-  const shown = withPick(status, pick)
-  const state = shown?.state ?? null
   const installed = status ? new Set(status.packs) : null
-  const loaded = shown?.pack ?? null
+  const loaded = deck.pack
   const loadedPack = catalogue.find((p) => p.id === loaded) ?? null
 
   return (
     <Frame indicator={<Indicator status={status} reconnecting={reconnecting} problem={problem} />}>
-      {shown && state !== "idle" && state !== "offline" && (
+      {deck.status && (
         <Stage
           screen={screen}
-          status={shown}
+          status={deck.status}
+          phase={deck.phase}
+          held={deck.held}
+          notes={deck.notes}
           title={packTitle(catalogue, loaded)}
           pack={loadedPack}
           streamUrl={streamUrl}
-          joined={joined && shown.seated}
+          joined={joined && deck.status.seated}
           full={full}
           busy={busy}
           onJoin={join}
@@ -214,19 +218,28 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
           onStop={() => act("stop", jackboxApi.stop)}
           onRestart={() => act("restart", jackboxApi.restart)}
           moderation={
-            superuser && shown.canModerate ? (
-              <Moderation status={shown} busy={busy} act={act} />
+            superuser && deck.status.canModerate ? (
+              <Moderation status={deck.status} busy={busy} act={act} />
             ) : null
           }
         />
       )}
+      {deck.phase === "returning" && loadedPack && (
+        <ReturnFlight
+          packId={loadedPack.id}
+          look={boxLook(loadedPack)}
+          notes={deck.notes}
+          shelf={deck.shelfRef}
+        />
+      )}
 
-      <section aria-label="The shelf">
+      <section aria-label="The shelf" ref={deck.shelfRef} onClickCapture={deck.notePick}>
         <Bookcase
           packs={catalogue}
           installed={installed}
-          loaded={state === "idle" || state === "offline" ? null : loaded}
-          disabled={!status?.canStart || busy !== null}
+          loaded={loaded}
+          airborne={deck.phase === "flying" || deck.phase === "returning" ? loaded : null}
+          disabled={!status?.canStart || busy !== null || deck.phase !== "shelf"}
           busy={busy}
           onStart={start}
         />
@@ -326,7 +339,7 @@ function Indicator({
     mark = <span className="size-2 animate-pulse rounded-full bg-gc-faint" aria-hidden="true" />
   } else if (status.state === "offline") {
     label = "The game machine is offline"
-    mark = <span className={`size-2 rounded-full ${STATE_DOT.offline}`} aria-hidden="true" />
+    mark = <span className="size-2 rounded-full bg-gc-faint" aria-hidden="true" />
   }
   return (
     <div
@@ -343,6 +356,9 @@ function Indicator({
 function Stage({
   screen,
   status,
+  phase,
+  held,
+  notes,
   title,
   pack,
   streamUrl,
@@ -357,6 +373,10 @@ function Stage({
 }: Readonly<{
   screen: React.RefObject<HTMLDivElement | null>
   status: JackboxStatus
+  phase: ConsolePhase
+  /** The phase has not started its clock yet: the screen is still changing size. */
+  held: boolean
+  notes: FlightNotes
   title: string
   pack: JackboxPack | null
   streamUrl: string
@@ -389,9 +409,10 @@ function Stage({
     return () => document.removeEventListener("fullscreenchange", onChange)
   }, [wrap])
 
+  // The viewport-filling stand-in ends with the picture, and before the box goes home.
   useEffect(() => {
-    if (!joined) setPseudoFull(false)
-  }, [joined])
+    if (!joined || phase === "leaving") setPseudoFull(false)
+  }, [joined, phase])
 
   const toggleFullscreen = () => {
     if (realFull) {
@@ -413,6 +434,7 @@ function Stage({
 
   const look = pack ? boxLook(pack) : null
   const fullScreen = realFull || pseudoFull
+  const prompt = stagePrompt({ state, error: status.error, full, cap: status.cap, onJoin })
 
   // F does what the button does; before the picture is up it can only take real full screen,
   // since the viewport-filling stand-in has its leave button only over the picture.
@@ -432,7 +454,10 @@ function Stage({
   }, [])
 
   return (
-    <section aria-label="Now playing" className="pb-10">
+    <section
+      aria-label="Now playing"
+      className={`pb-10 transition-opacity duration-150 ease-[var(--ease-snap)] ${phase === "leaving" && !held ? "opacity-0" : ""}`}
+    >
       <div className="rounded-lg bg-[#1c1c1d] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_36px_-24px_rgba(0,0,0,0.7)] sm:p-3">
         <div
           ref={wrap}
@@ -480,36 +505,22 @@ function Stage({
                 </button>
               )}
             </>
-          ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-6 text-center text-gc-paper">
-              {look && pack && (
-                <motion.div
-                  layoutId={boxLayoutId(pack.id)}
-                  initial={false}
-                  animate={{ y: state === "stopping" || state === "resetting" ? -16 : 0 }}
-                  transition={{ duration: 0.3, ease: SNAP }}
-                  className="h-20 shrink-0 sm:h-44 lg:h-60"
-                  style={{ aspectRatio: `${look.width} / ${look.height}` }}
-                  aria-hidden="true"
-                >
-                  <BoxArt look={look} />
-                </motion.div>
-              )}
-              <StageMessage
-                state={state}
-                title={title}
-                error={status.error}
-                full={full}
-                cap={status.cap}
-                onJoin={onJoin}
-              />
-              <output className="sr-only">
-                {title}: {STATE_LABEL[state]}
-              </output>
-            </div>
-          )}
+          ) : null}
+          <ConsoleScene
+            show={!(joined && live)}
+            phase={phase}
+            held={held}
+            packId={pack?.id ?? null}
+            look={look}
+            notes={notes}
+            aside={prompt.aside}
+            action={prompt.action}
+          >
+            <output className="sr-only">
+              {title}: {STATE_LABEL[state]}
+            </output>
+          </ConsoleScene>
         </div>
-        <Deck state={state} look={look} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-4">
@@ -559,89 +570,66 @@ function Stage({
   )
 }
 
-/** The front of the machine under the screen: a power light and the slot the box went into. */
-function Deck({ state, look }: Readonly<{ state: ShelfState; look: BoxLook | null }>) {
-  const inSlot = look && state !== "stopping" && state !== "resetting"
-  return (
-    <div className="flex items-center gap-3 px-1 pt-2 sm:pt-3" aria-hidden="true">
-      <span className={`size-1.5 shrink-0 rounded-full ${STATE_DOT[state]}`} />
-      <span className="relative mx-auto flex h-2.5 w-2/5 max-w-xs items-center justify-center rounded-full bg-black shadow-[inset_0_1px_2px_rgba(0,0,0,0.9),0_1px_0_rgba(255,255,255,0.07)]">
-        {inSlot && (
-          <span
-            className="h-1 w-[86%] rounded-full opacity-80"
-            style={{ background: look.palette.bg }}
-          />
-        )}
-      </span>
-      <span className="flex shrink-0 gap-0.5">
-        {[0, 1, 2, 3].map((i) => (
-          <span key={i} className="h-2.5 w-0.5 rounded-full bg-white/10" />
-        ))}
-      </span>
-    </div>
-  )
-}
+/* Sized by the console's picture (console.module.css): a thumb's width on a phone, up from there. */
+const PRESS = "size-[var(--press)] bg-gc-paper text-gc-ink hover:bg-gc-paper-dim"
+const PRESS_ICON = "size-[42%]"
 
-/* What the screen shows when the stream is not up: a spinner, the join button, or an icon. */
-function StageMessage({
+/*
+ * What the screen offers while the stream is not up, set either side of the box in the console:
+ * the thing to press (join, or try again) on its right, what there is to know (the seats are
+ * all taken, the machine hit a problem) on its left.
+ */
+function stagePrompt({
   state,
-  title,
   error,
   full,
   cap,
   onJoin,
 }: Readonly<{
   state: ShelfState
-  title: string
   error: string | null
   full: boolean
   cap: number
   onJoin: () => void
-}>) {
-  switch (state) {
-    case "starting":
-      return <Spinner size={28} className="text-gc-paper" label={`Loading ${title}`} />
-    case "running":
-      return full ? (
-        <div className="flex items-center gap-3">
-          <span
-            className="inline-flex size-14 items-center justify-center rounded-lg bg-white/10 text-gc-paper"
-            title={`All ${cap} seats are taken`}
-          >
-            <Users className="size-6" aria-hidden="true" />
-            <span className="sr-only">All {cap} seats are taken.</span>
-          </span>
-          <IconButton
-            label="Try again"
-            onClick={onJoin}
-            className="size-14 bg-gc-paper text-gc-ink hover:bg-gc-paper-dim"
-          >
-            <RefreshCw className="size-6" aria-hidden="true" />
-          </IconButton>
-        </div>
-      ) : (
-        <IconButton
-          label="Join (with sound)"
-          onClick={onJoin}
-          className="size-16 bg-gc-paper text-gc-ink hover:bg-gc-paper-dim"
-        >
-          <Volume2 className="size-7" aria-hidden="true" />
-        </IconButton>
-      )
-    case "stopping":
-    case "resetting":
-      return <Spinner size={28} className="text-gc-paper" label="Ejecting" />
-    case "error": {
-      const said = error ? `The machine hit a problem: ${error}` : "The machine hit a problem"
-      return (
+}>): { aside: React.ReactNode; action: React.ReactNode } {
+  if (state === "error") {
+    const said = error ? `The machine hit a problem: ${error}` : "The machine hit a problem"
+    return {
+      aside: (
         <span title={said} className="inline-flex text-accent-red-60">
-          <TriangleAlert className="size-7" aria-hidden="true" />
+          <TriangleAlert className="size-[calc(var(--press)*0.5)]" aria-hidden="true" />
           <span className="sr-only">{said}</span>
         </span>
-      )
+      ),
+      action: null,
     }
-    default:
-      return null
+  }
+  if (state !== "running") return { aside: null, action: null }
+  if (full) {
+    return {
+      aside: (
+        <span
+          className="inline-flex size-[var(--press)] items-center justify-center rounded-lg bg-white/10 text-gc-paper"
+          title={`All ${cap} seats are taken`}
+        >
+          <Users className={PRESS_ICON} aria-hidden="true" />
+          <span className="sr-only">All {cap} seats are taken.</span>
+        </span>
+      ),
+      action: (
+        <IconButton label="Try again" onClick={onJoin} className={PRESS}>
+          <RefreshCw className={PRESS_ICON} aria-hidden="true" />
+        </IconButton>
+      ),
+    }
+  }
+  return {
+    aside: null,
+    action: (
+      <IconButton label="Join (with sound)" onClick={onJoin} className={PRESS}>
+        <Volume2 className={PRESS_ICON} aria-hidden="true" />
+      </IconButton>
+    ),
   }
 }
 

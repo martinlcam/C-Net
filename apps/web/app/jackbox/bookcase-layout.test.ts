@@ -42,6 +42,18 @@ describe("the drawn shelf", () => {
     expect(after.some((p) => p.pack.id === id)).toBe(false)
   })
 
+  test("a lying box in the air keeps its place in the stack, as a gap", () => {
+    const lying = layoutShelf(JACKBOX_PACKS, null).flatMap((c) => c.lying)
+    const id = lying[0].pack.id
+    const during = layoutShelf(JACKBOX_PACKS, id, id).flatMap((c) => c.lying)
+    expect(during.map((p) => p.pack.id)).toEqual(lying.map((p) => p.pack.id))
+    expect(during.find((p) => p.pack.id === id)?.pose).toBe("gap")
+    expect(during.filter((p) => p.pack.id !== id).every((p) => p.pose === "lie")).toBe(true)
+    // Another box in the air does not hold this one's place.
+    const other = layoutShelf(JACKBOX_PACKS, id, "pp1").flatMap((c) => c.lying)
+    expect(other.some((p) => p.pack.id === id)).toBe(false)
+  })
+
   test("no box leans further than it could", () => {
     for (const loaded of [null, ...JACKBOX_PACKS.map((p) => p.id)]) {
       for (const cubby of layoutShelf(JACKBOX_PACKS, loaded)) {

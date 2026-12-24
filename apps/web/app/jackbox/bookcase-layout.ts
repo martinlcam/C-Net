@@ -180,7 +180,15 @@ export function cubbyCount(packs: number): number {
   return n > 1 && n % 2 === 1 ? n + 1 : n
 }
 
-export function layoutShelf(packs: readonly JackboxPack[], loaded: string | null): Cubby[] {
+/**
+ * `airborne` is the loaded pack while it is in the air between the shelf and the machine: a
+ * box that lies in a stack then keeps its place there, as a gap, for the flight to find.
+ */
+export function layoutShelf(
+  packs: readonly JackboxPack[],
+  loaded: string | null,
+  airborne: string | null = null
+): Cubby[] {
   const count = cubbyCount(packs.length)
   const base = Math.floor(packs.length / count)
   const extra = packs.length % count
@@ -188,7 +196,7 @@ export function layoutShelf(packs: readonly JackboxPack[], loaded: string | null
   let at = 0
   for (let c = 0; c < count; c++) {
     const size = base + (c < extra ? 1 : 0)
-    cubbies.push(arrange(packs.slice(at, at + size), loaded, c))
+    cubbies.push(arrange(packs.slice(at, at + size), loaded, airborne, c))
     at += size
   }
   return cubbies
@@ -205,15 +213,22 @@ function place(pack: JackboxPack, loaded: string | null): Placed {
   }
 }
 
-function arrange(packs: JackboxPack[], loaded: string | null, index: number): Cubby {
+function arrange(
+  packs: JackboxPack[],
+  loaded: string | null,
+  airborne: string | null,
+  index: number
+): Cubby {
   const all = packs.map((p) => place(p, loaded))
   // A cubby short of boxes lays its last one or two down flat, stacked, as a real shelf does.
   const lie = all.length >= 3 && all.length < PER_CUBBY ? Math.min(2, all.length - 2) : 0
   const standing = all.slice(0, all.length - lie)
+  // A lying box that is in the machine leaves no gap, as the stack closes up; its place is
+  // kept only while it is in the air, to set off from and to land on.
   const lying = all
     .slice(all.length - lie)
-    .filter((p) => p.pose !== "gap")
-    .map((p) => ({ ...p, pose: "lie" as const }))
+    .filter((p) => p.pose !== "gap" || p.pack.id === airborne)
+    .map((p) => (p.pose === "gap" ? p : { ...p, pose: "lie" as const }))
 
   const gap = standing.findIndex((p) => p.pose === "gap")
   if (gap >= 0) {

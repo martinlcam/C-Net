@@ -384,6 +384,12 @@ Full screen is always the shelf's own, on the screen element around the frame
   reload into a running game, or for anyone joining a game someone else started. It is
   skipped with `prefers-reduced-motion: reduce`, and fails silently where element full screen
   is missing or refused (iPhone Safari): the start goes ahead either way.
+- **The console** (`console.tsx`, `use-console.ts`) is driven by the same pick. Its box waits
+  for the browser's answer to that request (`fullscreenchange` or `fullscreenerror`, 1.5 s at
+  most) before it moves: in full screen it comes in over the side edge nearest the box that
+  was picked, as the shelf is no longer in view; otherwise it flies up from its place on the
+  shelf. An eject plays where the screen is. When the machine is idle again the shelf leaves
+  full screen itself, and the box flies home once the page is back.
 
 ## Redis ACL for the agent
 

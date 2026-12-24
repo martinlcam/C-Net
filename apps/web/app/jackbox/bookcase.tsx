@@ -1,9 +1,7 @@
 "use client"
 
 import type { JackboxPack } from "@cnet/core/jackbox/packs"
-import { motion } from "framer-motion"
 import type { CSSProperties } from "react"
-import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { Spinner } from "@/components/Spinner"
 import css from "./bookcase.module.css"
 import {
@@ -20,16 +18,26 @@ type Props = {
   /** Installed pack ids, or null while the machine has not answered yet. */
   installed: Set<string> | null
   loaded: string | null
+  /** The loaded pack while it is in the air: a box that lies in a stack keeps its place. */
+  airborne?: string | null
   disabled: boolean
   busy: string | null
   onStart: (pack: JackboxPack) => void
 }
 
-/** The id framer uses to carry a box from the shelf into the machine and back. */
-export const boxLayoutId = (id: string) => `jackbox-box-${id}`
+/** Marks a box's place on the shelf, so its flight to the console and back finds it. */
+export const SLOT_ATTR = "data-jbx-slot"
 
-export function Bookcase({ packs, installed, loaded, disabled, busy, onStart }: Readonly<Props>) {
-  const cubbies = layoutShelf(packs, loaded)
+export function Bookcase({
+  packs,
+  installed,
+  loaded,
+  airborne = null,
+  disabled,
+  busy,
+  onStart,
+}: Readonly<Props>) {
+  const cubbies = layoutShelf(packs, loaded, airborne)
   return (
     <div className={css.unit}>
       {cubbies.map((cubby) => (
@@ -70,6 +78,7 @@ function CubbyView({
           <li
             key={placed.pack.id}
             className={css.slot}
+            {...{ [SLOT_ATTR]: placed.pack.id }}
             style={
               {
                 width: `${placed.look.width}cqi`,
@@ -90,9 +99,11 @@ function CubbyView({
                 <li
                   key={placed.pack.id}
                   className={css.lyingSlot}
+                  {...{ [SLOT_ATTR]: placed.pack.id }}
                   style={{ height: `${placed.look.width * 0.92}cqi` }}
                 >
-                  <PackBox placed={placed} {...common} />
+                  {/* A box in the air has only its room here; nothing is drawn in it. */}
+                  {placed.pose === "lie" && <PackBox placed={placed} {...common} />}
                 </li>
               ))}
             </ul>
@@ -145,13 +156,7 @@ function PackBox({
           {art}
         </span>
       ) : (
-        <motion.span
-          layoutId={boxLayoutId(pack.id)}
-          transition={{ duration: 0.3, ease: SNAP }}
-          className="block h-full w-full"
-        >
-          {art}
-        </motion.span>
+        <span className="block h-full w-full">{art}</span>
       )}
     </button>
   )
