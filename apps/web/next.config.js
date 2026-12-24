@@ -25,6 +25,27 @@ function delayLamaWorkletVersion() {
   }
 }
 
+/*
+ * proxy.ts names the feature a host is routed to in this request header (it sets or deletes it on
+ * every request it runs on); these rewrites serve it. They run after the proxy and, unlike a
+ * rewrite from the proxy, stay internal whatever `next start -H` is, so the page sees the real
+ * Host. The paths the proxy's matcher skips are skipped here too, so a header a visitor sent
+ * there can never turn a cached /_next/static file into a page.
+ */
+const HOST_ROUTE_HEADER = "x-cnet-host-route"
+const PROXIED_PATH = "/:path((?!_next/static/|_next/image|favicon\\.ico$).*)"
+const routedTo = (route) => [{ type: "header", key: HOST_ROUTE_HEADER, value: route }]
+
+export const hostRouteRewrites = [
+  { source: PROXIED_PATH, has: routedTo("jackbox"), destination: "/jackbox" },
+  {
+    source: "/:eventId((?!favicon\\.ico$)[^/]+)",
+    has: routedTo("invite"),
+    destination: "/invite/:eventId",
+  },
+  { source: PROXIED_PATH, has: routedTo("invite"), destination: "/invite" },
+]
+
 /* @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -37,6 +58,9 @@ const nextConfig = {
     ignoreBuildErrors: false,
   },
   transpilePackages: ["@cnet/db", "@cnet/api-client", "@cnet/core", "@cnet/engine"],
+  async rewrites() {
+    return { beforeFiles: hostRouteRewrites, afterFiles: [], fallback: [] }
+  },
   // Files in /public are served with max-age=0 by default, so every visit re-asks for each
   // font and image. Fonts carry a version in their URL and never change under it; images can
   // be a day stale and refresh in the background.
