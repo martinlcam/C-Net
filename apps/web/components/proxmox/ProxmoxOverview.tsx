@@ -36,6 +36,7 @@ import {
   fetchRrd,
   type ProxmoxOverview as OverviewData,
   OverviewError,
+  type OverviewNode,
   type OverviewStorage,
   type OverviewUps,
   type RrdPoint,
@@ -88,6 +89,9 @@ function liveUpsFromRest(ups: OverviewUps | null): LiveUps | null {
   return { ...ups, nominalWatts: nominal }
 }
 
+/** The first node in the array is the primary (proxbox); it gets live frames, UPS and thermals. */
+const PRIMARY_INDEX = 0
+
 export function ProxmoxOverview() {
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ["proxmox", "overview"],
@@ -96,14 +100,6 @@ export function ProxmoxOverview() {
     retry: (count, err) => !(err instanceof OverviewError && err.status < 500) && count < 2,
   })
   const live = useHostLive(Boolean(data))
-  const [range, setRange] = useState<Range>("live")
-  const rrd = useQuery({
-    queryKey: ["proxmox", "rrd", range],
-    queryFn: () => fetchRrd(range === "day" ? "day" : "hour"),
-    enabled: Boolean(data) && range !== "live",
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-  })
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 10_000)
@@ -113,9 +109,10 @@ export function ProxmoxOverview() {
     () => new Map((data?.guests ?? []).map((g) => [g.vmid, g.name] as const)),
     [data]
   )
+  const primaryTasks = data?.nodes[PRIMARY_INDEX]?.tasks ?? []
   const activity = useMemo(
-    () => mergeActivity(live.events, data?.tasks ?? [], names, LOG_ENTRIES),
-    [live.events, data, names]
+    () => mergeActivity(live.events, primaryTasks, names, LOG_ENTRIES),
+    [live.events, primaryTasks, names]
   )
 
   if (isLoading) {
@@ -123,7 +120,7 @@ export function ProxmoxOverview() {
       <Shell>
         <p className="flex items-center gap-2.5 px-6 py-8 text-gc-faint">
           <Spinner name="scanning" size={20} className="text-gc-ink" />
-          Reading the host
+          Reading the cluster
         </p>
       </Shell>
     )
@@ -167,7 +164,7 @@ export function ProxmoxOverview() {
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="order-last grid content-start gap-3 grid-cols-[repeat(auto-fill,minmax(min(32rem,100%),1fr))] lg:order-none">
             {data.guests.length === 0 ? (
-              <p className="py-3 text-gc-faint">No guests on this node.</p>
+              <p className="py-3 text-gc-faint">No guests in this cluster.</p>
             ) : (
               data.guests.map((g) => <GuestCard key={g.vmid} guest={g} frames={live.frames} />)
             )}
@@ -175,33 +172,20 @@ export function ProxmoxOverview() {
           <ActivityLog items={activity} now={now} />
         </div>
       </section>
-      <Shell>
-        <NodeStrip
-          data={data}
+      {data.nodes.map((node, i) => (
+        <NodeCard
+          key={node.name}
+          node={node}
+          primary={i === PRIMARY_INDEX}
           frames={live.frames}
           latest={latest}
-          ups={ups}
-          battery={battery}
-          powerText={power.text}
-          connected={live.connected}
-          range={range}
-          onRange={setRange}
-          rrd={range === "live" ? null : (rrd.data ?? null)}
+          ups={i === PRIMARY_INDEX ? ups : null}
+          battery={i === PRIMARY_INDEX ? battery : null}
+          powerText={i === PRIMARY_INDEX ? power.text : null}
+          connected={i === PRIMARY_INDEX && live.connected}
+          fetchedAt={data.fetchedAt}
         />
-        <Band title="Storage">
-          {data.storages.map((s) => (
-            <StorageRow key={s.storage} storage={s} frames={live.frames} />
-          ))}
-        </Band>
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 pt-3 pb-4">
-          <ServiceDots services={data.services} />
-          <p className="text-gc-faint text-xs tabular-nums">
-            {live.connected
-              ? `Live, ${live.frames.length * 2} s of history. Storage read at ${new Date(data.fetchedAt).toLocaleTimeString()}.`
-              : `Read at ${new Date(data.fetchedAt).toLocaleTimeString()}, refreshes every 15 seconds.`}
-          </p>
-        </div>
-      </Shell>
+      ))}
       <section aria-label="Network switch">
         <SwitchPanel frames={live.frames} />
       </section>
@@ -211,6 +195,68 @@ export function ProxmoxOverview() {
 
 function Shell({ children }: Readonly<{ children: React.ReactNode }>) {
   return <Card className="overflow-hidden">{children}</Card>
+}
+
+function NodeCard({
+  node,
+  primary,
+  frames,
+  latest,
+  ups,
+  battery,
+  powerText,
+  connected,
+  fetchedAt,
+}: Readonly<{
+  node: OverviewNode
+  primary: boolean
+  frames: LiveFrame[]
+  latest: LiveFrame | null
+  ups: LiveUps | null
+  battery: BatteryModel | null
+  powerText: string | null
+  connected: boolean
+  fetchedAt: string
+}>) {
+  const [range, setRange] = useState<Range>("live")
+  const rrd = useQuery({
+    queryKey: ["proxmox", "rrd", node.name, range],
+    queryFn: () => fetchRrd(range === "day" ? "day" : "hour", node.name),
+    enabled: range !== "live",
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  })
+  const nodeFrames = primary ? frames : []
+  const nodeLatest = primary ? latest : null
+  return (
+    <Shell>
+      <NodeStrip
+        node={node}
+        frames={nodeFrames}
+        latest={nodeLatest}
+        ups={ups}
+        battery={battery ?? { fill: 0, mode: "unknown", drainPercentPerMinute: null }}
+        powerText={powerText ?? ""}
+        connected={connected}
+        range={range}
+        onRange={setRange}
+        rrd={range === "live" ? null : (rrd.data ?? null)}
+      />
+      <Band title="Storage">
+        {node.storages.map((s) => (
+          <StorageRow key={s.storage} storage={s} frames={nodeFrames} />
+        ))}
+      </Band>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 pt-3 pb-4">
+        <ServiceDots services={node.services} />
+        <p className="text-gc-faint text-xs tabular-nums">
+          {connected
+            ? `Live, ${frames.length * 2} s of history. Storage read at ${new Date(fetchedAt).toLocaleTimeString()}.`
+            : `Read at ${new Date(fetchedAt).toLocaleTimeString()}, refreshes every 15 seconds.`}
+        </p>
+      </div>
+    </Shell>
+  )
 }
 
 type NodeSeries = { cpu: number[]; mem: number[]; netIn: number[]; netOut: number[]; span: string }
@@ -237,7 +283,7 @@ function nodeSeries(range: Range, frames: LiveFrame[], rrd: RrdPoint[] | null): 
 }
 
 function NodeStrip({
-  data,
+  node: n,
   frames,
   latest,
   ups,
@@ -248,7 +294,7 @@ function NodeStrip({
   onRange,
   rrd,
 }: Readonly<{
-  data: OverviewData
+  node: OverviewNode
   frames: LiveFrame[]
   latest: LiveFrame | null
   ups: LiveUps | null
@@ -259,34 +305,34 @@ function NodeStrip({
   onRange: (r: Range) => void
   rrd: RrdPoint[] | null
 }>) {
-  const n = data.node
-  const node = latest?.node
-  const cpuPercent = node ? node.cpu * 100 : n.cpuPercent
-  const iowaitPercent = (node?.iowait ?? 0) * 100
-  const cores = node?.cores ?? n.cpuCores
-  const memUsed = node ? node.mem : n.memoryUsed
-  const memTotal = node ? node.maxmem : n.memoryTotal
-  const up = node ? node.uptimeSeconds : n.uptimeSeconds
+  const liveNode = latest?.node
+  const cpuPercent = liveNode ? liveNode.cpu * 100 : n.cpuPercent
+  const iowaitPercent = (liveNode?.iowait ?? 0) * 100
+  const cores = liveNode?.cores ?? n.cpuCores
+  const memUsed = liveNode ? liveNode.mem : n.memoryUsed
+  const memTotal = liveNode ? liveNode.maxmem : n.memoryTotal
+  const up = liveNode ? liveNode.uptimeSeconds : n.uptimeSeconds
   const root = percent(n.rootUsed, n.rootTotal)
   const nominal = ups?.nominalWatts ?? 900
   const tone = BATTERY_TONE[battery.mode]
   const series = useMemo(() => nodeSeries(range, frames, rrd), [range, frames, rrd])
-  // Frames older than the agent that added sensors lack them; show the newest reading we have.
   const sensors = newestWith(frames, (f) => f.sensors)
   const netNow =
     frames.length > 1 ? nodeNetRate(frames[frames.length - 2], frames[frames.length - 1]) : null
 
   const cpuDetail = [
     `${cores} cores`,
-    node?.cpuMhz ? `${(node.cpuMhz / 1000).toFixed(1)} GHz` : "",
-    node?.loadavg && node.loadavg.length > 0 ? `load ${node.loadavg[0].toFixed(2)}` : "",
+    liveNode?.cpuMhz ? `${(liveNode.cpuMhz / 1000).toFixed(1)} GHz` : "",
+    liveNode?.loadavg && liveNode.loadavg.length > 0
+      ? `load ${liveNode.loadavg[0].toFixed(2)}`
+      : "",
     iowaitPercent >= 0.5 ? `${iowaitPercent.toFixed(1)}% waiting on disk` : "",
   ]
     .filter(Boolean)
     .join(", ")
   const memDetail = [
     `${bytes(memUsed)} of ${bytes(memTotal)}`,
-    node?.swap ? `swap ${bytes(node.swap)}` : "",
+    liveNode?.swap ? `swap ${bytes(liveNode.swap)}` : "",
   ]
     .filter(Boolean)
     .join(", ")
@@ -302,25 +348,27 @@ function NodeStrip({
             <span>live</span>
           </span>
         ) : null}
-        <div className="ml-auto flex items-center gap-3">
-          <Battery model={battery} />
-          <LoadDial watts={ups?.loadWatts ?? null} nominal={nominal} />
-          <div className="text-right">
-            <p className={`${TEXT[tone]} text-sm`}>{powerText}</p>
-            <p className="text-gc-faint text-xs tabular-nums">
-              {ups && ups.loadWatts !== null ? (
-                <>
-                  <Num value={ups.loadWatts} suffix=" W" /> of {nominal} W
-                  {battery.drainPercentPerMinute !== null
-                    ? `, draining ${battery.drainPercentPerMinute.toFixed(1)}% a minute`
-                    : ""}
-                </>
-              ) : (
-                "no load reading"
-              )}
-            </p>
+        {ups ? (
+          <div className="ml-auto flex items-center gap-3">
+            <Battery model={battery} />
+            <LoadDial watts={ups.loadWatts ?? null} nominal={nominal} />
+            <div className="text-right">
+              <p className={`${TEXT[tone]} text-sm`}>{powerText}</p>
+              <p className="text-gc-faint text-xs tabular-nums">
+                {ups.loadWatts !== null ? (
+                  <>
+                    <Num value={ups.loadWatts} suffix=" W" /> of {nominal} W
+                    {battery.drainPercentPerMinute !== null
+                      ? `, draining ${battery.drainPercentPerMinute.toFixed(1)}% a minute`
+                      : ""}
+                  </>
+                ) : (
+                  "no load reading"
+                )}
+              </p>
+            </div>
           </div>
-        </div>
+        ) : null}
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3">

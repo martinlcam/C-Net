@@ -34,6 +34,8 @@ export type OverviewGuest = {
   status: string
   /** "lxc" or "qemu". */
   type: string
+  /** Which PVE node this guest lives on. */
+  node: string
   /** CPU load as a fraction of one core (PVE convention), when running. */
   cpu: number | null
   cpus: number | null
@@ -92,27 +94,30 @@ export type OverviewService = {
   enabled: boolean
 }
 
+/** Status for one PVE node, including its storages, tasks and services. */
+export type OverviewNode = {
+  name: string
+  uptimeSeconds: number | null
+  cpuPercent: number
+  cpuCores: number
+  memoryUsed: number
+  memoryTotal: number
+  rootUsed: number
+  rootTotal: number
+  storages: OverviewStorage[]
+  tasks: OverviewTask[]
+  services: OverviewService[]
+}
+
 /**
  * Everything the dashboard's read-only environment panel shows, in one call.
- * Host-global (the proxbox node), so it uses the host token and is superuser-only.
+ * Covers every node in the PVE cluster; uses the host token and is superuser-only.
  */
 export type ProxmoxOverviewDTO = {
   fetchedAt: string
-  node: {
-    name: string
-    uptimeSeconds: number | null
-    cpuPercent: number
-    cpuCores: number
-    memoryUsed: number
-    memoryTotal: number
-    rootUsed: number
-    rootTotal: number
-  }
+  nodes: OverviewNode[]
   guests: OverviewGuest[]
-  storages: OverviewStorage[]
   ups: OverviewUps | null
-  tasks: OverviewTask[]
-  services: OverviewService[]
 }
 
 /** Declared here rather than imported so tsoa can put it in the OpenAPI spec. */
@@ -139,7 +144,7 @@ let overviewCache: { at: number; value: ProxmoxOverviewDTO } | null = null
 let overviewInFlight: Promise<ProxmoxOverviewDTO> | null = null
 // RRD points are a minute apart at best, so a half-minute cache loses nothing.
 const RRD_TTL_MS = 30_000
-const rrdCache = new Map<RrdTimeframe, { at: number; value: RrdPointDTO[] }>()
+const rrdCache = new Map<string, { at: number; value: RrdPointDTO[] }>()
 
 /** The host-global PVE token the overview reads with, or a 503 that says what to set. */
 function hostProxmox(): ProxmoxService {
@@ -267,13 +272,17 @@ export class ProxmoxController extends Controller {
    */
   @Get("overview/rrd")
   @Response<ProxmoxErrorResponse>(503, "Not configured")
-  public async getOverviewRrd(@Query() timeframe: RrdTimeframe = "hour"): Promise<RrdPointDTO[]> {
+  public async getOverviewRrd(
+    @Query() timeframe: RrdTimeframe = "hour",
+    @Query() node?: string
+  ): Promise<RrdPointDTO[]> {
     const proxmox = hostProxmox()
-    const cached = rrdCache.get(timeframe)
+    const nodeName = node || process.env.CNET_STORAGE_PVE_NODE || "proxbox"
+    const key = `${nodeName}:${timeframe}`
+    const cached = rrdCache.get(key)
     if (cached && Date.now() - cached.at < RRD_TTL_MS) return cached.value
-    const node = process.env.CNET_STORAGE_PVE_NODE || "proxbox"
-    const value = await proxmox.getNodeRrd(node, timeframe)
-    rrdCache.set(timeframe, { at: Date.now(), value })
+    const value = await proxmox.getNodeRrd(nodeName, timeframe)
+    rrdCache.set(key, { at: Date.now(), value })
     return value
   }
 
@@ -401,58 +410,24 @@ export class ProxmoxController extends Controller {
   }
 }
 
-async function buildOverview(proxmox: ProxmoxService): Promise<ProxmoxOverviewDTO> {
-  const node = process.env.CNET_STORAGE_PVE_NODE || "proxbox"
-  const [status, guests, storages, pools, ups, tasks, services] = await Promise.all([
-    proxmox.getNodeStatus(node),
-    proxmox.getAllVMs(),
-    proxmox.getNodeStorages(node),
-    proxmox.getPoolStatuses(node).catch((): PoolStatus[] => []),
-    getUpsSummary(),
-    // Activity is a nicety: the panel still stands when either call fails.
-    proxmox
-      .getNodeTasks(node, 50)
-      .catch((): OverviewTask[] => []),
-    proxmox.getNodeServices(node).catch((): OverviewService[] => []),
+async function buildNodeOverview(proxmox: ProxmoxService, nodeName: string): Promise<OverviewNode> {
+  const [status, storages, pools, tasks, services] = await Promise.all([
+    proxmox.getNodeStatus(nodeName),
+    proxmox.getNodeStorages(nodeName),
+    proxmox.getPoolStatuses(nodeName).catch((): PoolStatus[] => []),
+    proxmox.getNodeTasks(nodeName, 50).catch((): OverviewTask[] => []),
+    proxmox.getNodeServices(nodeName).catch((): OverviewService[] => []),
   ])
-  const withIps: OverviewGuest[] = await Promise.all(
-    guests.map(async (g): Promise<OverviewGuest> => {
-      let ips: string[] = []
-      if (g.type === "lxc" && g.status === "running") {
-        ips = guestAddresses(await proxmox.getLxcInterfaces(node, g.vmid))
-      }
-      return {
-        vmid: g.vmid,
-        name: g.name ?? "",
-        status: g.status,
-        type: g.type ?? "qemu",
-        cpu: g.cpu ?? null,
-        cpus: g.cpus ?? null,
-        mem: g.mem ?? null,
-        maxmem: g.maxmem ?? null,
-        disk: g.disk ?? null,
-        maxdisk: g.maxdisk ?? null,
-        netin: g.netin ?? null,
-        netout: g.netout ?? null,
-        uptimeSeconds: g.uptime ?? null,
-        ips,
-      }
-    })
-  )
   const poolByName = new Map(pools.map((p) => [p.name, p]))
   return {
-    fetchedAt: new Date().toISOString(),
-    node: {
-      name: node,
-      uptimeSeconds: status.uptime ?? null,
-      cpuPercent: status.cpu.usage,
-      cpuCores: status.cpu.cores,
-      memoryUsed: status.memory.used,
-      memoryTotal: status.memory.total,
-      rootUsed: status.disk.used,
-      rootTotal: status.disk.total,
-    },
-    guests: withIps.sort((a, b) => a.vmid - b.vmid),
+    name: nodeName,
+    uptimeSeconds: status.uptime ?? null,
+    cpuPercent: status.cpu.usage,
+    cpuCores: status.cpu.cores,
+    memoryUsed: status.memory.used,
+    memoryTotal: status.memory.total,
+    rootUsed: status.disk.used,
+    rootTotal: status.disk.total,
     storages: storages
       .map((st) => {
         const pool = st.type === "zfspool" ? poolByName.get(st.storage) : undefined
@@ -468,8 +443,55 @@ async function buildOverview(proxmox: ProxmoxService): Promise<ProxmoxOverviewDT
         }
       })
       .sort((a, b) => a.storage.localeCompare(b.storage)),
-    ups,
     tasks,
     services,
+  }
+}
+
+async function buildOverview(proxmox: ProxmoxService): Promise<ProxmoxOverviewDTO> {
+  const primaryNode = process.env.CNET_STORAGE_PVE_NODE || "proxbox"
+  const [pveNodes, guests, ups] = await Promise.all([
+    proxmox.getNodes(),
+    proxmox.getAllVMs(),
+    getUpsSummary(),
+  ])
+  const nodeNames = pveNodes
+    .map((n) => n.node)
+    .sort((a, b) => {
+      if (a === primaryNode) return -1
+      if (b === primaryNode) return 1
+      return a.localeCompare(b)
+    })
+  const nodes = await Promise.all(nodeNames.map((n) => buildNodeOverview(proxmox, n)))
+  const withIps: OverviewGuest[] = await Promise.all(
+    guests.map(async (g): Promise<OverviewGuest> => {
+      let ips: string[] = []
+      if (g.type === "lxc" && g.status === "running") {
+        ips = guestAddresses(await proxmox.getLxcInterfaces(g.node, g.vmid))
+      }
+      return {
+        vmid: g.vmid,
+        name: g.name ?? "",
+        status: g.status,
+        type: g.type ?? "qemu",
+        node: g.node,
+        cpu: g.cpu ?? null,
+        cpus: g.cpus ?? null,
+        mem: g.mem ?? null,
+        maxmem: g.maxmem ?? null,
+        disk: g.disk ?? null,
+        maxdisk: g.maxdisk ?? null,
+        netin: g.netin ?? null,
+        netout: g.netout ?? null,
+        uptimeSeconds: g.uptime ?? null,
+        ips,
+      }
+    })
+  )
+  return {
+    fetchedAt: new Date().toISOString(),
+    nodes,
+    guests: withIps.sort((a, b) => a.vmid - b.vmid),
+    ups,
   }
 }

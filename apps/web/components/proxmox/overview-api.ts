@@ -7,6 +7,7 @@ export type OverviewGuest = {
   name: string
   status: string
   type: string
+  node: string
   cpu: number | null
   cpus: number | null
   mem: number | null
@@ -62,23 +63,25 @@ export type OverviewService = {
   enabled: boolean
 }
 
-export type ProxmoxOverview = {
-  fetchedAt: string
-  node: {
-    name: string
-    uptimeSeconds: number | null
-    cpuPercent: number
-    cpuCores: number
-    memoryUsed: number
-    memoryTotal: number
-    rootUsed: number
-    rootTotal: number
-  }
-  guests: OverviewGuest[]
+export type OverviewNode = {
+  name: string
+  uptimeSeconds: number | null
+  cpuPercent: number
+  cpuCores: number
+  memoryUsed: number
+  memoryTotal: number
+  rootUsed: number
+  rootTotal: number
   storages: OverviewStorage[]
-  ups: OverviewUps | null
   tasks: OverviewTask[]
   services: OverviewService[]
+}
+
+export type ProxmoxOverview = {
+  fetchedAt: string
+  nodes: OverviewNode[]
+  guests: OverviewGuest[]
+  ups: OverviewUps | null
 }
 
 export type RrdTimeframe = "hour" | "day"
@@ -97,8 +100,10 @@ export type RrdPoint = {
   arcsize: number
 }
 
-export async function fetchRrd(timeframe: RrdTimeframe): Promise<RrdPoint[]> {
-  const res = await fetch(`${API_BASE}/proxmox/overview/rrd?timeframe=${timeframe}`, {
+export async function fetchRrd(timeframe: RrdTimeframe, node?: string): Promise<RrdPoint[]> {
+  const params = new URLSearchParams({ timeframe })
+  if (node) params.set("node", node)
+  const res = await fetch(`${API_BASE}/proxmox/overview/rrd?${params}`, {
     credentials: "include",
   })
   if (!res.ok) throw new OverviewError(res.status, `History request failed (${res.status})`)
