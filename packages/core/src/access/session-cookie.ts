@@ -9,18 +9,18 @@
  *
  * Two names came before it in production: next-auth's own host-only __Secure-authjs.session-token,
  * and __Secure-cnet.session-token on Domain=.martin.cam, which the Jackbox shelf used and which
- * every *.martin.cam host received. Neither is read as a session any more; the web app's proxy
- * moves a valid-looking one into the new cookie and expires it (apps/web/lib/session-move.ts),
- * so nobody is signed out by the change. See docs/sessions.md.
+ * every *.martin.cam host received. Neither is read as a session any more. Until 2027-01-31 the
+ * web app moves one whose token verifies, is allowlisted and is not revoked into the new cookie,
+ * and from then on only expires them (apps/web/lib/session-move.ts). See docs/sessions.md.
  */
 
 /** The session cookie outside development: host-only, by the browser's own rule. */
 export const HOST_SESSION_COOKIE = "__Host-cnet.session-token"
 
-/** The old cookie on Domain=.martin.cam. Only ever moved and expired, never read as a session. */
+/** The old cookie on Domain=.martin.cam. Checked, moved and expired; never read as a session. */
 export const SHARED_SESSION_COOKIE = "__Secure-cnet.session-token"
 
-/** next-auth's own production name, host-only. Only ever moved and expired. */
+/** next-auth's own production name, host-only. Only checked, moved and expired. */
 export const NEXTAUTH_SECURE_SESSION_COOKIE = "__Secure-authjs.session-token"
 
 /** Every name next-auth has used for the session cookie, newest first; read in development. */

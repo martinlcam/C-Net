@@ -1,8 +1,13 @@
-import { HOST_SESSION_COOKIE, sessionCookieNames } from "@cnet/core/access/session-cookie"
+import { sessionCookieNames } from "@cnet/core/access/session-cookie"
 import { SHELF_COOKIE } from "@cnet/core/jackbox/seat"
 import { isJackboxHost, jackboxEnabled } from "@cnet/core/jackbox/settings"
 import { type NextRequest, NextResponse } from "next/server"
-import { planSessionMove, type SessionMove } from "@/lib/session-move"
+import {
+  expireOldCookies,
+  oldSessionCookies,
+  SESSION_MOVE_PATH,
+  wantsMove,
+} from "@/lib/session-move"
 import { SITE_URL } from "@/lib/site"
 
 // Edge-safe storage-role guard.
@@ -36,13 +41,13 @@ function b64urlDecode(segment: string): string {
   return new TextDecoder().decode(bytes)
 }
 
-function readRole(req: NextRequest, plan: SessionMove | null): string | undefined {
+function readRole(req: NextRequest): string | undefined {
   // Collect the session cookie, reassembling Auth.js chunks (name.0, name.1, ...).
   const chunks = req.cookies
     .getAll()
     .filter((c) => isSessionCookie(c.name))
     .sort((a, b) => a.name.localeCompare(b.name))
-  const token = plan?.move?.value ?? chunks.map((c) => c.value).join("")
+  const token = chunks.map((c) => c.value).join("")
   if (!token) return undefined
   const payload = token.split(".")[1]
   if (!payload) return undefined
@@ -108,58 +113,38 @@ function jackboxRoute(req: NextRequest): NextResponse | null {
   return NextResponse.rewrite(target)
 }
 
-/** The request with the moved sign-in in its Cookie header, so this page is signed in too. */
-function forwardedHeaders(req: NextRequest, plan: SessionMove | null): Headers | undefined {
-  if (!plan?.move) return undefined
-  const headers = new Headers(req.headers)
-  headers.set("cookie", plan.cookieHeader)
-  return headers
-}
-
-/** Set the moved sign-in and expire the old cookies on the answer (lib/session-move.ts). */
-function applySessionMove(res: NextResponse, plan: SessionMove | null): NextResponse {
-  if (!plan) return res
-  if (plan.move) {
-    res.cookies.set(HOST_SESSION_COOKIE, plan.move.value, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: plan.move.maxAge,
-    })
-  }
-  for (const old of plan.expire) {
-    res.cookies.set(old.name, "", {
-      httpOnly: true,
-      secure: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 0,
-      ...(old.domain ? { domain: old.domain } : {}),
-    })
-  }
-  return res
+/**
+ * A page load with an old sign-in cookie and no __Host- one, before the move's end date: off to
+ * the route that checks the token and moves it (lib/session-move.ts), then back here. Only for
+ * GET and HEAD outside /api/, so no body is lost and the route never sends itself there.
+ */
+function sessionMoveRedirect(req: NextRequest, cookie: string | null): NextResponse | null {
+  if (req.method !== "GET" && req.method !== "HEAD") return null
+  const { pathname, search } = req.nextUrl
+  if (pathname.startsWith("/api/")) return null
+  if (!wantsMove(cookie, req.headers.get("host"), SITE_URL, Date.now())) return null
+  const target = new URL(SESSION_MOVE_PATH, SITE_URL)
+  target.searchParams.set("next", `${pathname}${search}`)
+  return NextResponse.redirect(target, 307)
 }
 
 export default function proxy(req: NextRequest) {
   const rewritten = inviteRewrite(req) ?? jackboxRoute(req)
   if (rewritten) return rewritten
 
-  const plan = planSessionMove(
-    req.headers.get("cookie"),
-    req.headers.get("host"),
-    SITE_URL,
-    Math.floor(Date.now() / 1000)
-  )
+  const cookie = req.headers.get("cookie")
+  const move = sessionMoveRedirect(req, cookie)
+  if (move) return move
+  // Old cookies that are not to be moved (a __Host- one is there, or the end date has passed)
+  // are expired here. While a move is still wanted (a POST, an /api/ call), they are left for it.
+  const old = wantsMove(cookie, req.headers.get("host"), SITE_URL, Date.now())
+    ? []
+    : oldSessionCookies(cookie, req.headers.get("host"), SITE_URL)
   const { pathname } = req.nextUrl
-  if (readRole(req, plan) === "storage" && isSuperOnlyRoute(pathname)) {
-    return applySessionMove(NextResponse.redirect(new URL(STORAGE_LANDING, req.url)), plan)
+  if (readRole(req) === "storage" && isSuperOnlyRoute(pathname)) {
+    return expireOldCookies(NextResponse.redirect(new URL(STORAGE_LANDING, req.url)), old)
   }
-  const headers = forwardedHeaders(req, plan)
-  return applySessionMove(
-    headers ? NextResponse.next({ request: { headers } }) : NextResponse.next(),
-    plan
-  )
+  return expireOldCookies(NextResponse.next(), old)
 }
 
 export const config = {

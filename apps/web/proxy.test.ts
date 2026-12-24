@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { NextRequest } from "next/server"
+import { movingAllowed } from "./lib/session-move"
 import proxy from "./proxy"
 
 const KEYS = ["JACKBOX_CMD_SECRET", "JACKBOX_SEAT_SECRET", "JACKBOX_URL"] as const
@@ -85,30 +86,76 @@ describe("proxy: the jackbox host", () => {
   })
 })
 
-describe("proxy: moving the old sign-in cookie", () => {
+describe("proxy: the old sign-in cookies", () => {
   // SITE_URL under bun test is the dev server's, so the site's host is localhost.
   const SITE = "http://localhost:3001"
+  const exp = () => Math.floor(Date.now() / 1000) + 3600
+  // The move ends on a fixed date (lib/session-move.ts tests both sides of it); here, the clock's.
+  const moving = movingAllowed(Date.now())
 
-  test("the shared cookie is moved into the __Host- one and expired on the site's domain", () => {
-    const exp = Math.floor(Date.now() / 1000) + 3600
-    const res = proxy(request(`${SITE}/cnet`, `__Secure-cnet.session-token=${jwtLike(exp)}`))
+  test("a page load with only an old cookie goes to the move route, or has it expired", () => {
+    const res = proxy(request(`${SITE}/cnet?x=1`, `__Secure-cnet.session-token=${jwtLike(exp())}`))
     const set = res.headers.getSetCookie()
-    const moved = set.find((c) => c.startsWith("__Host-cnet.session-token="))
-    expect(moved).toContain(jwtLike(exp))
-    expect(moved).toContain("Secure")
-    expect(moved).toContain("HttpOnly")
-    expect(moved).not.toContain("Domain")
-    const gone = set.find((c) => c.startsWith("__Secure-cnet.session-token="))
-    expect(gone?.toLowerCase()).toContain("domain=localhost")
-    expect(gone).toMatch(/Max-Age=0|Expires=Thu, 01 Jan 1970/)
-    // The page this request asked for already sees the new cookie.
-    expect(res.headers.get("x-middleware-request-cookie")).toContain("__Host-cnet.session-token")
+    // The proxy itself never sets the new cookie.
+    expect(set.find((c) => c.startsWith("__Host-cnet.session-token="))).toBeUndefined()
+    if (moving) {
+      expect(res.status).toBe(307)
+      const to = new URL(res.headers.get("location") ?? "")
+      expect(to.pathname).toBe("/api/session-move")
+      expect(to.searchParams.get("next")).toBe("/cnet?x=1")
+      expect(set).toEqual([])
+    } else {
+      const gone = set.find((c) => c.startsWith("__Secure-cnet.session-token="))
+      expect(gone?.toLowerCase()).toContain("domain=localhost")
+    }
   })
 
-  test("nothing is moved on another host", () => {
-    const exp = Math.floor(Date.now() / 1000) + 3600
+  test("beside a __Host- cookie the old ones are only expired, the shared one on the domain", () => {
     const res = proxy(
-      request("https://invite.martin.cam/x", `__Secure-cnet.session-token=${jwtLike(exp)}`)
+      request(
+        `${SITE}/cnet`,
+        `__Host-cnet.session-token=new; __Secure-cnet.session-token=x; __Secure-authjs.session-token=y`
+      )
+    )
+    expect(res.status).toBe(200)
+    const set = res.headers.getSetCookie()
+    const shared = set.find((c) => c.startsWith("__Secure-cnet.session-token=")) ?? ""
+    expect(shared.toLowerCase()).toContain("domain=localhost")
+    expect(shared).toMatch(/Max-Age=0|Expires=Thu, 01 Jan 1970/)
+    const nextauth = set.find((c) => c.startsWith("__Secure-authjs.session-token=")) ?? ""
+    expect(nextauth.toLowerCase()).not.toContain("domain=")
+    expect(nextauth).toMatch(/Max-Age=0|Expires=Thu, 01 Jan 1970/)
+  })
+
+  test("a POST or an /api/ call is never redirected, and the route itself is not looped", () => {
+    const cookie = `__Secure-cnet.session-token=${jwtLike(exp())}`
+    for (const res of [
+      proxy(
+        new NextRequest(`${SITE}/cnet`, {
+          method: "POST",
+          headers: { host: "localhost:3001", cookie },
+        })
+      ),
+      proxy(request(`${SITE}/api/session-move?next=/`, cookie)),
+      proxy(request(`${SITE}/api/auth/session`, cookie)),
+    ]) {
+      expect(res.status).toBe(200)
+    }
+  })
+
+  test("an old cookie does not steer the role guard; the new one does", () => {
+    const storage = `h.${Buffer.from(JSON.stringify({ role: "storage" })).toString("base64url")}.s`
+    const admin = `${SITE}/cnet/dashboard/admin`
+    const old = proxy(
+      request(admin, `__Host-cnet.session-token=; __Secure-cnet.session-token=${storage}`)
+    )
+    expect(old.status).toBe(200)
+    expect(proxy(request(admin, `__Host-cnet.session-token=${storage}`)).status).toBe(307)
+  })
+
+  test("nothing is set on another host", () => {
+    const res = proxy(
+      request("https://invite.martin.cam/x", `__Secure-cnet.session-token=${jwtLike(exp())}`)
     )
     expect(res.headers.getSetCookie()).toEqual([])
   })

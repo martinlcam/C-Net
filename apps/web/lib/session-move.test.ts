@@ -1,61 +1,94 @@
 import { describe, expect, test } from "bun:test"
-import { planSessionMove } from "./session-move"
+import {
+  hasHostSession,
+  movingAllowed,
+  oldSessionCookies,
+  SESSION_MOVE_ENDS_MS,
+  safeNext,
+  wantsMove,
+} from "./session-move"
 
 const SITE = "https://martin.cam"
-const NOW = 1_800_000_000
 const prod = { NODE_ENV: "production" }
-const jwtLike = (exp: number) => `h.${Buffer.from(JSON.stringify({ exp })).toString("base64url")}.s`
+const BEFORE = SESSION_MOVE_ENDS_MS - 1
+const AFTER = SESSION_MOVE_ENDS_MS
 
 const SHARED = "__Secure-cnet.session-token"
 const NEXTAUTH = "__Secure-authjs.session-token"
 const HOST = "__Host-cnet.session-token"
 
-describe("planSessionMove", () => {
-  test("moves the shared cookie, with the life its token has left", () => {
-    const token = jwtLike(NOW + 100)
-    const plan = planSessionMove(`a=1; ${SHARED}=${token}`, "martin.cam", SITE, NOW, prod)
-    expect(plan?.move).toEqual({ value: token, maxAge: 100 })
-    expect(plan?.expire).toEqual([{ name: SHARED, domain: "martin.cam" }])
-    expect(plan?.cookieHeader).toBe(`a=1; ${HOST}=${token}`)
+describe("the end date", () => {
+  test("is 2027-01-31 00:00 UTC", () => {
+    expect(new Date(SESSION_MOVE_ENDS_MS).toISOString()).toBe("2027-01-31T00:00:00.000Z")
   })
 
-  test("moves next-auth's own cookie, expiring it host-only", () => {
-    const token = jwtLike(NOW + 100)
-    const plan = planSessionMove(`${NEXTAUTH}=${token}`, "martin.cam:443", SITE, NOW, prod)
-    expect(plan?.move?.value).toBe(token)
-    expect(plan?.expire).toEqual([{ name: NEXTAUTH }])
+  test("before it a move is wanted; from it on, never, and the old cookies are only expired", () => {
+    expect(movingAllowed(BEFORE)).toBe(true)
+    expect(movingAllowed(AFTER)).toBe(false)
+    const cookie = `${SHARED}=t`
+    expect(wantsMove(cookie, "martin.cam", SITE, BEFORE, prod)).toBe(true)
+    expect(wantsMove(cookie, "martin.cam", SITE, AFTER, prod)).toBe(false)
+    expect(wantsMove(cookie, "martin.cam", SITE, AFTER + 365 * 86_400_000, prod)).toBe(false)
+    expect(oldSessionCookies(cookie, "martin.cam", SITE, prod)).toEqual([
+      { name: SHARED, domain: "martin.cam" },
+    ])
   })
+})
 
-  test("an existing __Host- cookie wins; the old ones are only expired", () => {
-    const plan = planSessionMove(
-      `${HOST}=new; ${SHARED}=${jwtLike(NOW + 100)}`,
-      "martin.cam",
-      SITE,
-      NOW,
-      prod
-    )
-    expect(plan?.move).toBeNull()
-    expect(plan?.expire).toEqual([{ name: SHARED, domain: "martin.cam" }])
-    expect(plan?.cookieHeader).toBe(`${HOST}=new`)
-  })
-
-  test("an expired, unreadable or doubled old cookie is not moved", () => {
-    for (const cookie of [
-      `${SHARED}=${jwtLike(NOW - 1)}`,
-      `${SHARED}=garbage`,
-      `${SHARED}=${jwtLike(NOW + 100)}; ${SHARED}=${jwtLike(NOW + 100)}`,
-    ]) {
-      const plan = planSessionMove(cookie, "martin.cam", SITE, NOW, prod)
-      expect(plan?.move).toBeNull()
-      expect(plan?.expire.length).toBe(1)
+describe("wantsMove", () => {
+  test("never with a __Host- session cookie, whole, chunked or empty", () => {
+    for (const host of [`${HOST}=new`, `${HOST}.0=a`, `${HOST}=`]) {
+      expect(hasHostSession(`${host}; ${SHARED}=t`)).toBe(true)
+      expect(wantsMove(`${host}; ${SHARED}=t`, "martin.cam", SITE, BEFORE, prod)).toBe(false)
     }
   })
 
-  test("nothing on another host, without old cookies, or in development", () => {
-    const cookie = `${SHARED}=${jwtLike(NOW + 100)}`
-    expect(planSessionMove(cookie, "jackbox.martin.cam", SITE, NOW, prod)).toBeNull()
-    expect(planSessionMove(cookie, "stream.martin.cam", SITE, NOW, prod)).toBeNull()
-    expect(planSessionMove("a=1", "martin.cam", SITE, NOW, prod)).toBeNull()
-    expect(planSessionMove(cookie, "martin.cam", SITE, NOW, { NODE_ENV: "development" })).toBeNull()
+  test("only for exactly one value of an old name", () => {
+    expect(wantsMove(`${NEXTAUTH}=t`, "martin.cam:443", SITE, BEFORE, prod)).toBe(true)
+    expect(wantsMove(`${SHARED}=a; ${SHARED}=b`, "martin.cam", SITE, BEFORE, prod)).toBe(false)
+    expect(wantsMove("a=1", "martin.cam", SITE, BEFORE, prod)).toBe(false)
+  })
+
+  test("only on the site's own host, outside development", () => {
+    const cookie = `${SHARED}=t`
+    expect(wantsMove(cookie, "jackbox.martin.cam", SITE, BEFORE, prod)).toBe(false)
+    expect(wantsMove(cookie, "stream.martin.cam", SITE, BEFORE, prod)).toBe(false)
+    expect(wantsMove(cookie, "martin.cam", SITE, BEFORE, { NODE_ENV: "development" })).toBe(false)
+  })
+})
+
+describe("oldSessionCookies", () => {
+  test("the shared cookie on the site's domain, next-auth's host-only, with chunks", () => {
+    expect(
+      oldSessionCookies(
+        `${HOST}=n; ${SHARED}=x; ${NEXTAUTH}.0=a; ${NEXTAUTH}.1=b`,
+        "martin.cam",
+        SITE,
+        prod
+      )
+    ).toEqual([
+      { name: SHARED, domain: "martin.cam" },
+      { name: `${NEXTAUTH}.0` },
+      { name: `${NEXTAUTH}.1` },
+    ])
+  })
+
+  test("a name that only starts like an old one is not touched", () => {
+    expect(oldSessionCookies(`${SHARED}x=1; ${SHARED}.a=2`, "martin.cam", SITE, prod)).toEqual([])
+  })
+
+  test("nothing on another host or in development", () => {
+    const cookie = `${SHARED}=t`
+    expect(oldSessionCookies(cookie, "jackbox.martin.cam", SITE, prod)).toEqual([])
+    expect(oldSessionCookies(cookie, "martin.cam", SITE, { NODE_ENV: "development" })).toEqual([])
+  })
+})
+
+describe("safeNext", () => {
+  test("a local path is kept; anything else goes home", () => {
+    expect(safeNext("/cnet/dashboard?x=1")).toBe("/cnet/dashboard?x=1")
+    for (const bad of [null, "", "https://evil.test/", "//evil.test", "/\\evil.test", "x"]) {
+      expect(safeNext(bad)).toBe("/")
+    }
   })
 })
