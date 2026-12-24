@@ -56,17 +56,32 @@ All three are `Secure`, `HttpOnly`, `Path=/` and have no `Domain`: the `__Host-`
 browser refuse them otherwise, and refuse any cookie of that name set by another host. So no
 `*.martin.cam` page can plant one for another host, and no host is sent another's.
 
-Upgrading signs nobody out. Before this, the login was `__Secure-cnet.session-token` on
-`Domain=.martin.cam`, so every subdomain got it, and before that next-auth's host-only
-`__Secure-authjs.session-token`. On martin.cam, `apps/web/proxy.ts` (`lib/session-move.ts`) moves
-either into `__Host-cnet.session-token` on the first request that has one and no new cookie,
-and expires the old ones (`Domain=martin.cam` for the shared one). The value is the same token,
-so the session, its `sid` and its revocation carry on. A hand-off claim on jackbox.martin.cam
-also expires the shared cookie. Until a browser has done one of the two, it still sends its old
-shared cookie to the stream host, but nothing reads it there: authz takes only the seat cookie.
-A browser that never comes back keeps sending its old cookie to stream.martin.cam until that
-token expires (30 days after it was last refreshed). To end those at once, rotate `AUTH_SECRET`,
-which signs everyone out.
+Upgrading signs nobody out, until 2027-01-31. Before this, the login was
+`__Secure-cnet.session-token` on `Domain=.martin.cam`, so every subdomain got it, and before
+that next-auth's host-only `__Secure-authjs.session-token`. On martin.cam, a page load that
+carries one of those and no `__Host-cnet.session-token` at all goes through
+`/api/session-move` (`apps/web/lib/session-move.ts`), which copies the token into the new
+cookie only if it verifies with `AUTH_SECRET`, has not expired, is for an allowlisted email and
+is not revoked (and copies nothing while the revocation list cannot be read). Either way it
+expires the old cookies (`Domain=martin.cam` for the shared one) and sends the browser back. A
+request that already has a `__Host-` session cookie has the old ones expired and nothing
+copied. A hand-off claim on jackbox.martin.cam also expires the shared cookie.
+
+The move ends in code: from 2027-01-31 00:00 UTC (`SESSION_MOVE_ENDS_MS`) nothing is copied and
+the old names are only expired. A token lives 30 days from its last refresh, so none from before
+the cutover is valid by then.
+
+Until that date one hole is left open, and it is accepted: a page on any `*.martin.cam` host
+can still set the old wide cookie on `Domain=martin.cam`, and can push a browser's
+`__Host-` cookie out by filling its cookie jar. If that page holds a valid token of someone on
+the allowlist (a friend's), martin.cam will move it, and the browser is signed in to martin.cam
+as that person. Only a token that is still good and not revoked can be planted this way, and
+only until the end date.
+
+Until a browser has been to martin.cam or claimed a shelf session, it still sends its old shared
+cookie to the stream host, but nothing reads it there: authz takes only the seat cookie. Tokens
+that were sent to the stream host before the cutover stay valid as `Bearer` tokens on the API
+until they expire; see "Cutover" for ending them.
 
 The seat cookie is `SameSite=Strict`, yet the iframe sends it: jackbox.martin.cam and
 stream.martin.cam are the same site (the same registrable domain, martin.cam), so the frame's
@@ -82,7 +97,9 @@ too. This is reasoning, not tested on an iPhone.
 2. `/jackbox/go` on martin.cam needs the login. Without one it sends the visitor to sign in,
    with `callbackUrl=/jackbox/go`, and they come back here.
 3. Signed in and allowlisted, the page calls `POST /svc/jackbox/handoff` (login cookie, origin
-   gate as any API write) for a hand-off code. It submits that code in a form `POST` to
+   gate as any API write) for a hand-off code. The code carries the account's display name, cut
+   to 64 characters with control characters removed (`shelfDisplayName`), so a long Google name
+   still makes a code that verifies. It submits that code in a form `POST` to
    `https://jackbox.martin.cam/svc/jackbox/claim`. The code is in the body, never in a URL, so it
    is not in history, logs or a `Referer`.
 4. The claim (`apps/api/src/jackbox/claim.ts`, a plain Express route, before the tsoa ones) needs
@@ -102,8 +119,12 @@ Every `/svc/jackbox/*` route except `handoff` is authenticated by the shelf sess
 `Authorization: Bearer` do not count there. The session carries the `sid` and issue time of the
 martin.cam sign-in it came from. Every call checks the allowlist and the revocations, so
 revoking that sign-in, "Sign out everywhere", or taking the email off the allowlist ends the
-shelf session within the 5 s the revocation list takes to reload. Signing out on martin.cam
-without revoking does not end it: it lasts its 12 h.
+shelf session within the 5 s the revocation list takes to reload. So does a normal sign-out on
+martin.cam: next-auth's `signOut` event revokes the `sid` of the sign-in it ends
+(`revokeOnSignOut`, `apps/web/lib/session-revocation.ts`), and the shelf session and seat
+cookie carry that `sid`. If Postgres cannot be written at that moment, the sign-out still clears
+the login cookie, logs, and the shelf session lasts its 12 h. A sign-in from before session ids
+has no `sid` to revoke; "Sign out everywhere" ends it.
 
 All four tokens (hand-off code, shelf session, seat ticket, seat cookie) are
 `base64url(JSON).base64url(HMAC-SHA256)` with `JACKBOX_SEAT_SECRET`
@@ -135,7 +156,14 @@ hands it to the authz listener's `POST /jackbox/seat`. That listener checks:
 
 It then answers `204` with CORS for the shelf's origin and
 `Set-Cookie: __Host-jbx-seat` (3 min). Anything else is `403`, with CORS headers only for the
-shelf's own origin, so another page cannot even see the answer. The shelf shows "Could not
+shelf's own origin, so another page cannot even see the answer.
+
+Before the body is read, the exchange is rate limited: 30 a minute per address
+(`CF-Connecting-IP`, which the edge passes on) and 300 a minute in all, so varying that header
+does not get round it (`EXCHANGE_LIMITS` in `authz-server.ts`). Past that it is `429` with
+`Retry-After`. A body over 2 kB is `413`: a `Content-Length` over it is refused without reading
+the body, and a body sent without one is cut off once it passes 2 kB. A seated tab spends one
+ticket on load and one every 20 s. The shelf shows "Could not
 reach the stream." when the exchange fails.
 
 So a kicked or revoked watcher, or one whose seat lapsed or whose game ended, gets no new seat
@@ -152,7 +180,9 @@ and no longer have a `Domain` to plant on, but the old rule stays:
   request that carries it twice gets `401`;
 - the shelf session and the seat cookie are refused when sent twice (`401`), on the API and on
   authz, and the shelf page renders "Two sign-ins at once" with no account;
-- the old cookie names are never read as a session; on martin.cam they are only moved.
+- the old cookie names are never read as a session. On martin.cam, until 2027-01-31, one whose
+  token fully verifies may be moved into the `__Host-` cookie when there is none (above); after
+  that they are only expired.
 
 `Authorization: Bearer` still comes first in the API, as before, except on the shelf routes.
 
@@ -294,7 +324,7 @@ everywhere but the exchange.
 	header {
 		-Service-Worker-Allowed
 		-Clear-Site-Data
-		>Content-Security-Policy "frame-ancestors https://jackbox.martin.cam"
+		>Content-Security-Policy "frame-ancestors https://jackbox.martin.cam; sandbox allow-scripts allow-same-origin allow-pointer-lock"
 		>Cache-Control "private, no-store"
 	}
 ```
@@ -308,8 +338,17 @@ preview frames `/svc/vault` downloads from the same origin. The shelf frames the
 `sandbox="allow-scripts allow-same-origin allow-pointer-lock"`, `allow="autoplay"`
 and `referrerpolicy="no-referrer"`. The frame is not granted `fullscreen`: the shelf's own button
 fullscreens the element around the frame from the parent page, and the stream cannot take the
-screen by itself (its `requestFullscreen` is refused by the permissions policy). The stream host sends
-`frame-ancestors https://jackbox.martin.cam` (edge Caddy, plan 6.2).
+screen by itself (its `requestFullscreen` is refused by the permissions policy). The stream host sends,
+on every answer (edge Caddy, plan 6.2):
+
+```
+Content-Security-Policy: frame-ancestors https://jackbox.martin.cam; sandbox allow-scripts allow-same-origin allow-pointer-lock
+```
+
+`frame-ancestors` keeps any other page from framing the stream. `sandbox` applies the same
+sandbox as the iframe's attribute to the stream's own documents, so they stay sandboxed even when
+opened outside the frame (no popups, forms, top navigation or downloads). Keep both: pasting
+only `frame-ancestors` drops the sandbox.
 
 ## Redis ACL for the agent
 
@@ -352,6 +391,26 @@ refused.
 3. Cloudflare tunnel: add `jackbox.martin.cam → http://localhost:80` above the 404 rule, and the
    DNS CNAME to the tunnel; restart cloudflared. The stream host has its own tunnel on the edge VM.
 4. Redis: with `REDIS_JACKBOX_PASSWORD` in `.env`, `docker compose -f deploy/compose.data.yml up -d`.
+
+## Cutover
+
+In this order:
+
+1. Deploy this code. Nothing changes yet for the Jackbox hosts while the `JACKBOX_*` secrets are
+   unset.
+2. At once: the server env (`/opt/cnet/.env`: set `JACKBOX_SEAT_SECRET`, remove
+   `AUTH_COOKIE_DOMAIN`; restart the API and the web app), CT 110's `deploy/Caddyfile`, and the
+   edge VM's Caddyfile (above). The edge must not keep forwarding the old cookie to authz, and
+   authz no longer reads it.
+3. `AUTH_SECRET` is not rotated. Instead, sessions that were sent to the stream host before the
+   cutover (every account that opened the shelf while the login was on `Domain=.martin.cam`)
+   are ended one email at a time with "Sign out everywhere" (docs/sessions.md). Those people
+   sign in again; nobody else is signed out.
+4. If the edge VM is ever suspected of having kept tokens, rotate `AUTH_SECRET`: it ends every
+   session at once and signs everyone out.
+
+Rolling the code back signs everyone out who has the new cookie: the old code reads only the old
+names, and those have been expired. The old code also needs `AUTH_COOKIE_DOMAIN` back.
 
 ## Listeners
 
