@@ -1,6 +1,6 @@
 import "@cnet/core/env"
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import type { Server } from "node:http"
+import { request as httpRequest, type Server } from "node:http"
 import { HOST_SESSION_COOKIE, SHARED_SESSION_COOKIE } from "@cnet/core/access/session-cookie"
 import type { Revocations } from "@cnet/core/auth/revocation"
 import {
@@ -11,6 +11,7 @@ import {
 } from "@cnet/core/jackbox/protocol"
 import {
   SEAT_COOKIE,
+  SEAT_EXCHANGE_PATH,
   type SeatClaims,
   SHELF_COOKIE,
   type ShelfClaims,
@@ -18,6 +19,7 @@ import {
 } from "@cnet/core/jackbox/seat"
 import { Redis } from "ioredis"
 import jwt from "jsonwebtoken"
+import { createAuthzServer } from "../../src/jackbox/authz-server"
 import { getJackbox, resetJackbox, startJackbox } from "../../src/jackbox/runtime"
 import { closeRedis } from "../../src/lib/redis-client"
 import { refreshRevocations, startRevocations, stopRevocations } from "../../src/lib/revocations"
@@ -513,8 +515,75 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
       403
     )
     expect((await exchange(forge({ gsid }))).status).toBe(403)
-    expect((await exchange("x".repeat(5000))).status).toBe(403)
+    const tooLong = await exchange("x".repeat(5000))
+    expect(tooLong.status).toBe(413)
+    expect(tooLong.headers.get("access-control-allow-origin")).toBe(SHELF_ORIGIN)
     expect((await fetch(seatUrl)).status).toBe(404)
+  })
+
+  test("seat exchange: a body over the cap is refused unread, whatever its framing", async () => {
+    // Declared too long: refused on the header alone, before the body is read.
+    const declared = await new Promise<number>((resolve, reject) => {
+      const req = httpRequest(
+        seatUrl,
+        {
+          method: "POST",
+          headers: { Origin: SHELF_ORIGIN, "Content-Length": "100000" },
+        },
+        (res) => {
+          res.resume()
+          resolve(res.statusCode ?? 0)
+        }
+      )
+      req.on("error", reject)
+      req.write("x".repeat(10)) // the rest never comes
+    })
+    expect(declared).toBe(413)
+    // Chunked, with no length: cut off once it passes the cap.
+    const chunked = await new Promise<number>((resolve) => {
+      const req = httpRequest(
+        seatUrl,
+        { method: "POST", headers: { Origin: SHELF_ORIGIN } },
+        (res) => {
+          res.resume()
+          resolve(res.statusCode ?? 0)
+        }
+      )
+      req.on("error", () => resolve(-1))
+      for (let i = 0; i < 4; i++) req.write("y".repeat(1024))
+      req.end()
+    })
+    expect(chunked).toBe(413)
+  })
+
+  test("seat exchange: rate limited per address and in all", async () => {
+    const service = getJackbox()
+    if (!service) throw new Error("no service")
+    const limited = createAuthzServer(service, { perAddress: 2, total: 3, windowMs: 60_000 })
+    await new Promise<void>((resolve) => limited.listen(0, "127.0.0.1", () => resolve()))
+    const addr = limited.address()
+    if (!addr || typeof addr === "string") throw new Error("no port")
+    const url = `http://127.0.0.1:${addr.port}${SEAT_EXCHANGE_PATH}`
+    const post = (ip: string) =>
+      fetch(url, {
+        method: "POST",
+        headers: { Origin: SHELF_ORIGIN, "CF-Connecting-IP": ip, "Content-Type": "text/plain" },
+        body: "not-a-ticket",
+      })
+    try {
+      expect((await post("1.1.1.1")).status).toBe(403)
+      expect((await post("1.1.1.1")).status).toBe(403)
+      const third = await post("1.1.1.1")
+      expect(third.status).toBe(429)
+      expect(Number(third.headers.get("retry-after"))).toBeGreaterThan(0)
+      expect(third.headers.get("access-control-allow-origin")).toBe(SHELF_ORIGIN)
+      // Another address has its own count, until the total runs out.
+      expect((await post("2.2.2.2")).status).toBe(403)
+      expect((await post("3.3.3.3")).status).toBe(429)
+    } finally {
+      limited.closeAllConnections?.()
+      await new Promise<void>((resolve) => limited.close(() => resolve()))
+    }
   })
 
   test("the fake edge passes the exchange through and lets seated people in", async () => {
@@ -655,12 +724,14 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
   })
 
   test("when revocations cannot be read, authz and the shelf fail closed", async () => {
+    const { ticket } = (await api("POST", "/join", CAROL())).body
     await startRevocations(async () => {
       throw new Error("db down")
     })
     try {
       expect((await authz(carolSeat)).status).toBe(503)
       expect((await api("GET", "/status", CAROL())).status).toBe(503)
+      expect((await exchange(ticket)).status).toBe(503)
       const { code } = (await handoff(mainOf("martin@x.test", "Martin"))).body ?? {}
       expect(code).toBeUndefined()
     } finally {

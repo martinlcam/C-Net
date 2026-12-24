@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http"
 import { SEAT_EXCHANGE_PATH, seatCookieHeader } from "@cnet/core/jackbox/seat"
+import { rateCounter } from "../middleware/rate-limit.middleware"
 import type { JackboxService } from "./service"
 
 /*
@@ -20,10 +21,31 @@ font:16px system-ui,sans-serif}</style></head><body><p>Not seated. Use the shelf
 
 const BASE_HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
 
-/** A ticket is a few hundred bytes; anything much longer is not one. */
+/** A ticket is under 1 kB (MAX_TOKEN_CHARS in seat.ts); anything longer is not one. */
 const MAX_TICKET_BYTES = 2048
 
-export function createAuthzServer(service: JackboxService): Server {
+/**
+ * How many seat exchanges are let through a minute. A seated tab spends one ticket on load and
+ * one every 20 s, so 3 or 4 a minute per tab, and the cap is a handful of seats. Per address
+ * (Cloudflare's CF-Connecting-IP, which the edge passes on; the socket's is always CT 110's
+ * Caddy), and for everyone together, so a client that varies the header still cannot make the
+ * exchange verify and burn tickets in Redis without end.
+ */
+export const EXCHANGE_LIMITS = { perAddress: 30, total: 300, windowMs: 60_000 }
+
+export function createAuthzServer(
+  service: JackboxService,
+  limits: typeof EXCHANGE_LIMITS = EXCHANGE_LIMITS
+): Server {
+  const perAddress = rateCounter(limits.perAddress, limits.windowMs)
+  const total = rateCounter(limits.total, limits.windowMs)
+  const limited = (req: IncomingMessage): number | null => {
+    const address = req.headers["cf-connecting-ip"] ?? req.socket.remoteAddress ?? ""
+    const mine = perAddress(String(address))
+    if (!mine.ok) return mine.retryMs
+    const all = total("all")
+    return all.ok ? null : all.retryMs
+  }
   return createServer((req, res) => {
     const path = (req.url ?? "").split("?")[0]
     if (req.method === "GET" && path === "/jackbox/authz") {
@@ -31,7 +53,7 @@ export function createAuthzServer(service: JackboxService): Server {
       return
     }
     if (req.method === "POST" && path === SEAT_EXCHANGE_PATH) {
-      exchange(service, req, res)
+      exchange(service, req, res, limited(req))
       return
     }
     res.writeHead(404, BASE_HEADERS).end()
@@ -59,19 +81,26 @@ function authz(service: JackboxService, req: IncomingMessage, res: ServerRespons
     })
 }
 
-/** The body as text, or null past the size limit. */
+/**
+ * The body as text, or null past the size limit. A Content-Length over it is refused before a
+ * byte is read; a body sent without one (chunked) is cut off as soon as it passes the limit.
+ */
 function readBody(req: IncomingMessage): Promise<string | null> {
+  const declared = Number(req.headers["content-length"] ?? 0)
+  if (!Number.isFinite(declared) || declared > MAX_TICKET_BYTES) return Promise.resolve(null)
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = []
     let size = 0
-    // Past the limit the rest is read and dropped, so the refusal can still be sent.
     req.on("data", (chunk: Buffer) => {
       size += chunk.length
-      if (size <= MAX_TICKET_BYTES) chunks.push(chunk)
+      if (size <= MAX_TICKET_BYTES) {
+        chunks.push(chunk)
+        return
+      }
+      req.pause()
+      resolve(null)
     })
-    req.on("end", () =>
-      resolve(size > MAX_TICKET_BYTES ? null : Buffer.concat(chunks).toString("utf8"))
-    )
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")))
     req.on("error", reject)
   })
 }
@@ -90,17 +119,37 @@ function corsHeaders(origin: string | undefined, allowed: boolean): Record<strin
   }
 }
 
-function exchange(service: JackboxService, req: IncomingMessage, res: ServerResponse): void {
+/** Refuse without reading the rest of the body, and close the connection behind the answer. */
+function refuseUnread(
+  res: ServerResponse,
+  status: 413 | 429,
+  headers: Record<string, string | number>
+): void {
+  res.writeHead(status, { ...BASE_HEADERS, ...headers, Connection: "close" })
+  res.end()
+}
+
+function exchange(
+  service: JackboxService,
+  req: IncomingMessage,
+  res: ServerResponse,
+  retryMs: number | null
+): void {
   const origin = typeof req.headers.origin === "string" ? req.headers.origin : undefined
+  const cors = () => corsHeaders(origin, service.isShelfOrigin(origin))
+  if (retryMs !== null) {
+    refuseUnread(res, 429, { ...cors(), "Retry-After": Math.ceil(retryMs / 1000) })
+    return
+  }
   readBody(req)
     .then(async (body) => {
-      const result =
-        body === null ? { status: 403 as const } : await service.exchangeSeat(body.trim(), origin)
+      if (body === null) {
+        refuseUnread(res, 413, cors())
+        return
+      }
+      const result = await service.exchangeSeat(body.trim(), origin)
       if (result.status !== 204 || !origin) {
-        res.writeHead(403, {
-          ...BASE_HEADERS,
-          ...corsHeaders(origin, service.isShelfOrigin(origin)),
-        })
+        res.writeHead(403, { ...BASE_HEADERS, ...cors() })
         res.end()
         return
       }
@@ -115,7 +164,7 @@ function exchange(service: JackboxService, req: IncomingMessage, res: ServerResp
     .catch((error: Error) => {
       console.error("[jackbox] seat exchange failed:", error.message)
       if (res.headersSent) return
-      res.writeHead(503, { ...BASE_HEADERS, ...corsHeaders(origin, service.isShelfOrigin(origin)) })
+      res.writeHead(503, { ...BASE_HEADERS, ...cors() })
       res.end()
     })
 }

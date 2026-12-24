@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test"
 import {
+  MAX_NAME_CHARS,
   SEAT_TIMING,
   type SeatClaims,
   type ShelfClaims,
   seatCookieHeader,
   shelfCookieHeader,
+  shelfDisplayName,
   signSeatToken,
   verifySeatToken,
   verifyShelfToken,
@@ -99,5 +101,25 @@ describe("seat tokens", () => {
     expect(h).toStartWith("__Host-jbx-shelf=v; Path=/;")
     expect(h).toContain("Secure; HttpOnly; SameSite=Lax")
     expect(h).not.toContain("Domain")
+  })
+})
+
+describe("shelfDisplayName", () => {
+  test("a long Google name is cut, and the code made with it still verifies", () => {
+    const email = `${"e".repeat(240)}@example.com`
+    for (const long of ["A".repeat(1000), "😀".repeat(300), "\u0007x".repeat(400)]) {
+      const name = shelfDisplayName(long, email)
+      expect(Array.from(name).length).toBeLessThanOrEqual(MAX_NAME_CHARS)
+      const code = signSeatToken(SECRET, shelf({ email, name, asid: crypto.randomUUID() }))
+      expect(verifyShelfToken(SECRET, code, "handoff", NOW)?.name).toBe(name)
+    }
+  })
+
+  test("never splits a character, and falls back to the email's local part", () => {
+    expect(shelfDisplayName("😀".repeat(100), "a@x.test")).toBe("😀".repeat(MAX_NAME_CHARS))
+    expect(shelfDisplayName("  Ann  ", "a@x.test")).toBe("Ann")
+    expect(shelfDisplayName("", "ann@x.test")).toBe("ann")
+    expect(shelfDisplayName(null, "ann@x.test")).toBe("ann")
+    expect(shelfDisplayName("\u0000", "ann@x.test")).toBe("ann")
   })
 })

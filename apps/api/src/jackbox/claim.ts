@@ -68,8 +68,8 @@ async function claim(req: Request, res: Response): Promise<void> {
       return
     }
     // The old sign-in cookie on Domain=<the main site>, if the browser still has it: this host
-    // may expire a cookie of its parent domain. The main site's proxy does this too
-    // (apps/web/lib/session-move.ts); this catches a browser that skipped it.
+    // may expire a cookie of its parent domain. The main site does this too
+    // (apps/web/lib/session-move.ts); this catches a browser that has not been there since.
     const siteHost = new URL(config.siteOrigin).hostname
     res
       .status(303)

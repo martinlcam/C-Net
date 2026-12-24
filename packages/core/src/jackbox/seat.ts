@@ -44,6 +44,26 @@ export const SEAT_TIMING = {
 /** Longer than anything this file issues, so an over-long token is refused outright. */
 const MAX_TOKEN_CHARS = 1024
 
+/**
+ * The longest display name a hand-off code or shelf session carries, in characters. A Google
+ * name can be any length; cut here, a 4-byte character each and the longest email still make a
+ * token well under MAX_TOKEN_CHARS, and under the 256 the name check allows.
+ */
+export const MAX_NAME_CHARS = 64
+
+/**
+ * The name a hand-off code is issued with: the account's display name, or the email's local
+ * part without one, with control characters taken out and cut to MAX_NAME_CHARS characters
+ * (whole code points, so a character is never split). Without this a long name made a code
+ * that never verified.
+ */
+export function shelfDisplayName(name: string | null | undefined, email: string): string {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what it removes
+  const clean = (s: string) => s.replace(/[\u0000-\u001f\u007f]/g, "").trim()
+  const chosen = clean(name ?? "") || clean(email.split("@")[0]) || "someone"
+  return Array.from(chosen).slice(0, MAX_NAME_CHARS).join("")
+}
+
 export type SeatRole = "controller" | "viewer"
 export type ShelfTokenType = "handoff" | "shelf"
 export type SeatTokenType = "ticket" | "seat"

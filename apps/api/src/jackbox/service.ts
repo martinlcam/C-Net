@@ -18,6 +18,7 @@ import {
   type SeatRole,
   SHELF_COOKIE,
   type ShelfClaims,
+  shelfDisplayName,
   signSeatToken,
   verifySeatToken,
   verifyShelfToken,
@@ -305,7 +306,7 @@ export class JackboxService {
     const code = signSeatToken(this.config.seatSecret, {
       typ: "handoff",
       email: emailOf(user),
-      name: user.name || emailOf(user).split("@")[0],
+      name: shelfDisplayName(user.name, emailOf(user)),
       asid: signIn.sid ?? null,
       aiat: signIn.iat ?? null,
       exp: this.clock() + SEAT_TIMING.handoffMs,
