@@ -390,37 +390,48 @@ Full screen is always the shelf's own, on the screen element around the frame
   was picked, as the shelf is no longer in view; otherwise it flies up from its place on the
   shelf. An eject plays where the screen is. When the machine is idle again the shelf leaves
   full screen itself, and the box flies home once the page is back.
-- **The console's drawing** (`console-art.tsx`, measured in `console-draw.ts`) is SVG and CSS
-  in code, with no image files: a chunky machine with thin dark outlines, turned to face the
-  viewer and seen a little from above, so its deck and right side still show (an oblique view:
-  the cartridge's label reads straight, and going in or out is one straight move down or up).
-  The deck rises in a sweep to the slot at the back, a stepped block stands at the back right,
-  and the front lip has a slot light and three dots. The machine alone is neon: pink `#ff3db8`
-  (deep `#c2188b`), purple `#9a4dff` (deep `#6a25e0`, light `#c59bff`), blue `#2e7bff` (deep
-  `#1b46d6`, light `#62b0ff`), white `#ffffff` (panel `#f3eeff`), outlines `#15102e`, on a
-  `#0d0a1f` screen; its glow is two wide faint strokes and a gradient, with no filters. The
-  window on the deck shows INSERT, LOADING, READY, ERROR or EJECT, and the same word is on a
-  chip in the picture's corner, which stays readable at phone width.
-- **The cartridge** is the picked pack. Party Packs 1 to 11 wear their real cover on the
-  label (Martin's decision, for his own sign-in-only shelf of packs he owns); Party Pack 12 and
-  the seven other titles have a label drawn in code, in the pack's own colours from
-  `bookcase-layout.ts`: a backdrop, a way of lettering the title and a place for its number
-  (`cart-cover.ts`), drawn from scratch and holding no Jackbox artwork. `CART_LABEL` in that
-  file is the one switch: `"cover"` (as shipped) uses the picture
-  `public/jackbox/covers/<id>.webp` of each pack named in `PICTURED`; `"drawn"` draws every
-  label and fetches no picture.
-  - **Set into the drawing.** The picture is clipped to the label's rounded corners, under the
-    label's dark outline and inside the coloured ring, with a thin light line inside its edge, a
-    flat sheen across its top left corner and a little shade at its foot. It is part of the
-    cartridge's own drawing (`CartArt`), so it goes wherever the cartridge goes: the flight,
-    the seat, the latch, the eject, the way home and the change from box to cartridge.
-  - **Colours.** A cartridge with a cover takes its plastic and its ring from the cover
-    (`PICTURED`, picked by eye), not from the shelf box's palette, and the wash behind the
-    machine follows. The box on the shelf keeps its own colours.
-  - **Fallback.** A picture that is missing or fails to load leaves the drawn label, with the
-    pack's own colours (`labelShown`). While a picture is still on its way the label is blank
-    in the cover's colours and the picture fades in (150 ms) when it comes, so a drawn label is
-    never seen changing into a picture.
+- **The console's drawing** is a trace of one picture,
+  `scripts/jackbox-console-trace/console-source.png`: an isometric machine in flat colours with dark outlines. It is not drawn in code and must
+  not be redrawn, restyled or recoloured: to change it, change the picture and trace it again
+  (`scripts/jackbox-console-trace/README.md` has the steps and the measured match). The trace
+  is one static sheet, `public/jackbox/console.svg` (136 KB, 41.5 KB gzipped, a day's
+  `Cache-Control`), whose layers the page puts up with `<use href="/jackbox/console.svg#id">`
+  (`console-art.tsx`, measured in `console-draw.ts`): `base` (the machine with its slot
+  empty), `cart`, the two keys each as a seat and a top, the slot light's two bars and the
+  deck's window. From back to front: `base`, the cartridge, then `base` again clipped to
+  everything below the slot's near wall (`FRONT_CLIP`), which is what hides the cartridge's
+  foot as it goes in. The inside of the slot (two bands of wall and black) and the cartridge's
+  foot (its sides carried straight down) are the only parts not in the picture.
+  - **The stage** is one flat light colour, `#f6efe2`, with no gradient and no glow. The
+    picture was drawn on white with black outlines and a black shadow side: on a dark stage
+    its outline and its whole lower right edge are lost.
+  - **Size.** The picture's window (`VIEW`, 570 x 606 of its 740 x 740) is as large as fits
+    the stage. On a phone the stage is square while the console shows, and 16:9 once the
+    stream is up.
+  - **Status.** The deck's window is a light, not a word: dim grey when off, amber and
+    blinking while loading, green when ready, red on a fault. The slot light's two bars go
+    with it. The word (INSERT, LOADING, READY, ERROR, EJECT) is on a chip in the stage's
+    corner (bottom left; top left on a phone).
+- **The cartridge** is the picked pack, in the picture's own traced shape. Party Packs 1 to
+  11 wear their real cover on the label (Martin's decision, for his own sign-in-only shelf of
+  packs he owns); Party Pack 12 and the seven other titles keep the picture's own label, its
+  three bars, with the pack's short mark on a small plate. `CART_LABEL` in `cart-cover.ts` is
+  the one switch: `"cover"` (as shipped) uses the picture `public/jackbox/covers/<id>.webp` of
+  each pack named in `PICTURED`; `"drawn"` fetches no picture.
+  - **Set into the drawing.** The label is seen at an angle, so the cover is too: the whole
+    480 x 460 picture is laid on the label's parallelogram by one affine `transform`
+    (`labelMatrix`), clipped to the label's traced shape, with the label's traced outline
+    drawn over its edge. It is part of the cartridge's own drawing (`CartArt`), so it goes
+    wherever the cartridge goes: the flight, the seat, the latch, the eject, the way home and
+    the change from box to cartridge.
+  - **Colours.** The cartridge's four plastics (face, top, side, and the ring round the label)
+    are the picture's own unless the pack gives others: a cartridge with a cover takes them
+    from the cover (`PICTURED`, picked by eye), the others from the shelf box's palette
+    (`cartTint`: flat tones, the face lightest and the side darkest, as in the picture). The
+    machine itself is never tinted. The box on the shelf keeps its own colours.
+  - **Fallback.** A picture that is missing or fails to load leaves the picture's own label
+    (`labelShown`). While a picture is still on its way the label is blank and the picture
+    fades in (150 ms) when it comes.
   - **Loading** (`cover-load.ts`). No cover is fetched with the page. The cover of the box
     under the pointer, the finger or the keyboard focus is fetched then, so it is decoded and
     kept before the click's flight has turned the box into a cartridge; the cover of a pack
@@ -450,11 +461,13 @@ Full screen is always the shelf's own, on the screen element around the frame
     (`cart-cover.test.ts` checks every named file is there).
   The box turns into the cartridge in the air on the way from the shelf, and back on the way
   home.
-- **The two keys** on the deck are real buttons, at least 44 px across however small the
-  picture. The pink one, with the eject sign, ejects, for whoever may stop the game; the Eject
-  button under the stage stays. The blue one, with the play sign, is how one joins a running
-  game (or tries again when the seats were full): it is lit, and a ring leaves it now and then
-  so it is found. It does what the large join tile did before it, in the same click.
+- **The two keys** are the picture's two round buttons on the deck, and real buttons: an
+  unseen button lies over each, at least 44 px across however small the picture (on a phone
+  the two grow away from each other, so they never overlap). The red one (the left of the
+  two) ejects, for whoever may stop the game; the Eject button under the stage stays. The
+  green one (the right, nearer the front) is how one joins a running game (or tries again
+  when the seats were full): a ring leaves it now and then so it is found. Under the pointer
+  a key's traced top goes down a little, and pressed it goes down to its seat.
 - **Sound** (`console-sound.ts`, `use-console-sound.ts`): the console plays short recorded
   clips at its own moments: the slide as the box is pushed in (`seating`), the click home
   (`latching`), a bell when a boot this page watched ends (`ready`), the box coming out
