@@ -6,7 +6,8 @@ import { withPick } from "./fullscreen"
  * changes in jumps, between polls; this follows it one beat at a time, so a box is always seen
  * going in before it boots and coming out before it is back on the shelf.
  *
- *   shelf > flying > seating > latching > booting > ready
+ *   shelf > flying > aligning > seating > latching > booting > ready
+ *   flying, aligning, seating (a start refused on the way in) > rejecting > ejected > ...
  *   ready, booting > unlatching > ejecting > ejected > leaving > returning > shelf
  *   booting (a start the machine refused) > unlatching > rejecting > ejected > ...
  *   fault > ejecting > ...
@@ -17,6 +18,8 @@ export type ConsolePhase =
   | "shelf"
   /** The box is on its way from the shelf to the slot. */
   | "flying"
+  /** It hangs over the slot, lining up. */
+  | "aligning"
   /** Pushed down into the slot, */
   | "seating"
   /** and the last click home. */
@@ -36,16 +39,58 @@ export type ConsolePhase =
   | "leaving"
   | "returning"
 
+/*
+ * The insert, in ms, step by step: the one place to tune it. It is slow on purpose, and the
+ * only motion on the site allowed to be: the start call goes out in the click, so the machine
+ * is loading the whole time the box is going in, and the wait once it is home is short or none.
+ * About 3.2 s in all; reduced motion skips it (use-console.ts).
+ */
+export const INSERT_MS = {
+  /** From the shelf (or the screen's edge) to just above the slot. */
+  flight: 1400,
+  /** Hanging over the slot, settling down into line with it. */
+  lineUp: 450,
+  /** The slow push down, most of the way in. */
+  push: 1100,
+  /** The last bit home, and the click. */
+  latch: 250,
+  /** The least LOADING shows for once the box is home, however fast the machine was. */
+  loading: 400,
+  /** When the slide is heard, counted from the start of the push. */
+  slideSound: 350,
+}
+
+/** How the slow steps of the insert move: easing in and out, unlike the site's snap. */
+export const INSERT_EASE = [0.45, 0, 0.25, 1] as const
+
+/** The whole insert, from the box leaving the shelf to its click home. */
+export const INSERT_TOTAL_MS =
+  INSERT_MS.flight + INSERT_MS.lineUp + INSERT_MS.push + INSERT_MS.latch
+
 /** How long each timed phase lasts, in ms. The others hold until the machine says otherwise. */
 export const BEAT_MS: Partial<Record<ConsolePhase, number>> = {
-  flying: 300,
-  seating: 300,
-  latching: 150,
+  flying: INSERT_MS.flight,
+  aligning: INSERT_MS.lineUp,
+  seating: INSERT_MS.push,
+  latching: INSERT_MS.latch,
+  /* Only a box this page saw go in waits it out (owesLoading); booting otherwise holds. */
+  booting: INSERT_MS.loading,
   unlatching: 150,
   rejecting: 300,
   ejecting: 300,
   leaving: 150,
   returning: 300,
+}
+
+/**
+ * How long the page waits before a timed phase's beat, or undefined for one that holds.
+ * Reduced motion: nothing travels, so the insert is as short as it was (every step at once) and
+ * only the fade keeps its time.
+ */
+export function beatWait(phase: ConsolePhase, reduce: boolean): number | undefined {
+  const ms = BEAT_MS[phase]
+  if (ms === undefined) return undefined
+  return reduce && phase !== "leaving" ? 0 : ms
 }
 
 export type ConsoleModel = {
@@ -54,6 +99,8 @@ export type ConsoleModel = {
   pack: string | null
   /** The machine itself has reported this pack loaded, so it was not only a click. */
   confirmed: boolean
+  /** The box has just clicked home: LOADING is shown for its beat before READY may follow. */
+  owesLoading: boolean
   /** A pack this page asked to start, shown going in before the machine answers. */
   picked: string | null
   /** Statuses seen since that call answered; null while it is still out. */
@@ -82,6 +129,7 @@ export const INITIAL_CONSOLE: ConsoleModel = {
   phase: "unknown",
   pack: null,
   confirmed: false,
+  owesLoading: false,
   picked: null,
   pickedSeen: null,
   state: null,
@@ -132,6 +180,16 @@ function seated(phase: ConsolePhase): ConsolePhase {
   return phase === "ejecting" || phase === "rejecting" ? "unlatching" : phase
 }
 
+/*
+ * A box not yet home that the slot would now spit out (its start was refused, or never took,
+ * or the machine is stopping) is not pushed in only to come out: it goes back up from where it
+ * is. Null while it is still wanted.
+ */
+function turnedAway(model: ConsoleModel): ConsolePhase | null {
+  const next = fromSlot(model, want(model))
+  return next === "rejecting" || next === "ejecting" ? next : null
+}
+
 /* The first answer is shown as it stands: a game already in is not put in again. */
 function settleUnknown(model: ConsoleModel, w: Want): ConsoleModel {
   if (model.state === null) return model
@@ -168,10 +226,17 @@ function settle(model: ConsoleModel): ConsoleModel {
       return settleUnknown(model, w)
     case "shelf":
       return settleShelf(model, w)
+    case "aligning":
+    case "seating": {
+      const out = turnedAway(model)
+      return out ? { ...model, phase: out } : model
+    }
     case "booting":
     case "ready": {
       const phase = seated(fromSlot(model, w))
-      return phase === model.phase ? model : { ...model, phase }
+      // READY waits for LOADING's beat; anything else (a fault, an eject) goes at once.
+      if (phase === "ready" && model.phase === "booting" && model.owesLoading) return model
+      return phase === model.phase ? model : { ...model, phase, owesLoading: false }
     }
     case "fault":
       return settleFault(model, w)
@@ -185,11 +250,20 @@ function settle(model: ConsoleModel): ConsoleModel {
 function beat(model: ConsoleModel): ConsoleModel {
   switch (model.phase) {
     case "flying":
-      return { ...model, phase: "seating" }
+      return { ...model, phase: turnedAway(model) ?? "aligning" }
+    case "aligning":
+      return { ...model, phase: turnedAway(model) ?? "seating" }
     case "seating":
       return { ...model, phase: "latching" }
-    case "latching":
-      return { ...model, phase: seated(fromSlot(model, want(model))) }
+    case "latching": {
+      const next = seated(fromSlot(model, want(model)))
+      // Home. A machine already running still shows LOADING for a beat, so the words go in order.
+      return next === "booting" || next === "ready"
+        ? { ...model, phase: "booting", owesLoading: true }
+        : { ...model, phase: next }
+    }
+    case "booting":
+      return model.owesLoading ? settle({ ...model, owesLoading: false }) : model
     case "unlatching":
       // The key is down: the box comes out even if the machine has since changed its mind.
       return {
@@ -247,16 +321,29 @@ export function stageShown(phase: ConsolePhase): boolean {
   return phase !== "unknown" && phase !== "shelf" && phase !== "returning"
 }
 
+/** The box is going in, or home and booting: the machine is loading, as far as the page says. */
+function inserting(phase: ConsolePhase): boolean {
+  return (
+    phase === "flying" ||
+    phase === "aligning" ||
+    phase === "seating" ||
+    phase === "latching" ||
+    phase === "booting"
+  )
+}
+
 /*
- * The state the stage is drawn for. The machine's own, whenever it has a game; otherwise the
- * stage is only still up for a box on its way in (a click the machine has yet to answer) or on
- * its way out (the machine went idle first).
+ * The state the stage is drawn for. While the box is going in it is starting, whatever the
+ * machine says, unless it is stopping: a machine that is running already offers its play key
+ * only at READY, and an error is told once the box is home (the fault). Otherwise the machine's
+ * own, whenever it has a game; with none, the stage is only still up for a box on its way in
+ * (a click the machine has yet to answer) or on its way out (the machine went idle first).
  */
 export function stageState(phase: ConsolePhase, state: ShelfState | null): ShelfState {
+  const ending = state === "stopping" || state === "resetting"
+  if (inserting(phase) && !ending) return "starting"
   if (machineWant(state, null).kind !== "none" && state) return state
-  return phase === "flying" || phase === "seating" || phase === "latching" || phase === "booting"
-    ? "starting"
-    : "stopping"
+  return inserting(phase) ? "starting" : "stopping"
 }
 
 /*

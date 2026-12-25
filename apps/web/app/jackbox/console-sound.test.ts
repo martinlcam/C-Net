@@ -6,6 +6,7 @@ import {
   readMuted,
   SOUND_VOLUME,
   SOUNDS,
+  soundDelay,
   soundFile,
   soundFor,
   writeMuted,
@@ -15,6 +16,7 @@ const PHASES: ConsolePhase[] = [
   "unknown",
   "shelf",
   "flying",
+  "aligning",
   "seating",
   "latching",
   "booting",
@@ -30,6 +32,8 @@ const PHASES: ConsolePhase[] = [
 
 describe("soundFor", () => {
   test("a box going in slides, clicks home, and the machine says when it is ready", () => {
+    expect(soundFor("flying", "aligning")).toBeNull()
+    expect(soundFor("aligning", "seating")).toBe("insert")
     expect(soundFor("flying", "seating")).toBe("insert")
     expect(soundFor("seating", "latching")).toBe("latch")
     expect(soundFor("latching", "booting")).toBeNull()
@@ -77,6 +81,17 @@ describe("soundFor", () => {
         if (sound !== null) expect(SOUNDS).toContain(sound)
       }
     }
+  })
+})
+
+describe("soundDelay", () => {
+  test("the slide waits for the middle of the slow push; the rest play at once", () => {
+    expect(soundDelay("insert")).toBeGreaterThan(0)
+    for (const sound of SOUNDS.filter((s) => s !== "insert")) expect(soundDelay(sound)).toBe(0)
+  })
+
+  test("reduced motion plays nothing late", () => {
+    for (const sound of SOUNDS) expect(soundDelay(sound, true)).toBe(0)
   })
 })
 

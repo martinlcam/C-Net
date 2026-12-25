@@ -390,6 +390,30 @@ Full screen is always the shelf's own, on the screen element around the frame
   was picked, as the shelf is no longer in view; otherwise it flies up from its place on the
   shelf. An eject plays where the screen is. When the machine is idle again the shelf leaves
   full screen itself, and the box flies home once the page is back.
+- **The insert** is slow on purpose, at the owner's request: the start call goes out in the
+  click itself, before the stage is even drawn (`pick.ts`), so the machine (3 to 20 s to come
+  up) is loading the whole time the box is going in, and the wait once it is home is short or
+  none. Every time is in one table, `INSERT_MS` in `console-phase.ts`, with its easing
+  (`INSERT_EASE`, in and out); it is the one motion on the site allowed past the 300 ms rule.
+
+  | Step | Phase | ms |
+  | --- | --- | --- |
+  | From the shelf (or the screen's edge) to a little above the slot | `flying` | 1400 |
+  | Hanging there, settling down into line with the slot | `aligning` | 450 |
+  | The slow push most of the way in, behind the slot's front wall | `seating` | 1100 |
+  | The last bit home, and the click (the machine takes the push) | `latching` | 250 |
+  | LOADING at least this long once home, however fast the machine | `booting` | 400 |
+
+  That is 3.2 s from the click to the click home (a pick that goes full screen also waits for
+  the screen first, as before). READY, and the play key, come only when the box is home and
+  LOADING has had its beat **and** the machine reports running: until then the stage is drawn
+  as starting whatever the machine says (`stageState`), so a machine that is quick shows
+  INSERT, LOADING for 0.4 s, then READY, and one that is slow holds LOADING until it runs. A
+  start refused while the box is in the air (a 409, the seats full) lets it arrive, then turns
+  it away from above the slot (`rejecting`) without pushing it in; one refused during the
+  line-up or the push brings it back up from where it is. A machine error is shown once the
+  box is home, as the fault. Reduced motion keeps the short path: every step at once. The way
+  out (eject, the flight home) keeps its 150 and 300 ms beats.
 - **The console's drawing** is a trace of one picture,
   `scripts/jackbox-console-trace/console-source.png`: an isometric machine in flat colours with dark outlines. It is not drawn in code and must
   not be redrawn, restyled or recoloured: to change it, change the picture and trace it again
@@ -469,7 +493,8 @@ Full screen is always the shelf's own, on the screen element around the frame
   when the seats were full): a ring leaves it now and then so it is found. Under the pointer
   a key's traced top goes down a little, and pressed it goes down to its seat.
 - **Sound** (`console-sound.ts`, `use-console-sound.ts`): the console plays short recorded
-  clips at its own moments: the slide as the box is pushed in (`seating`), the click home
+  clips at its own moments: the slide as the box is pushed in (`seating`, 350 ms into the push,
+  `INSERT_MS.slideSound`, and not at all if the push is cut short), the click home
   (`latching`), a bell when a boot this page watched ends (`ready`), the box coming out
   (`ejecting`), a double click for a refused start or a machine error, and a key for the two
   keys. Nothing is fetched or played before the visitor's first click or key press on the

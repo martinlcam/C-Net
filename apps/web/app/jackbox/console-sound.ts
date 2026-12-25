@@ -1,4 +1,4 @@
-import type { ConsolePhase } from "./console-phase"
+import { type ConsolePhase, INSERT_MS } from "./console-phase"
 
 /*
  * The console's sounds: which clip goes with which moment of the animation, and whether it may
@@ -37,6 +37,15 @@ export function soundFor(from: ConsolePhase, to: ConsolePhase, reduce = false): 
     default:
       return null
   }
+}
+
+/**
+ * How long after its phase begins a clip is played, in ms. The slide is heard in the middle of
+ * the slow push, as the box goes past the slot's front wall, not as the push starts; it is
+ * not played at all if the push is cut short (a refused start). The rest sound at once.
+ */
+export function soundDelay(sound: Sound, reduce = false): number {
+  return sound === "insert" && !reduce ? INSERT_MS.slideSound : 0
 }
 
 export type Hearing = {

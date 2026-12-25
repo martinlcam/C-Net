@@ -22,7 +22,7 @@ import {
   unitOn,
   VIEW,
 } from "./console-draw"
-import { BEAT_MS, type ConsolePhase } from "./console-phase"
+import { BEAT_MS, type ConsolePhase, INSERT_EASE, INSERT_MS } from "./console-phase"
 import { type FlightNotes, type Spot, spotOf } from "./use-console"
 
 /*
@@ -39,6 +39,7 @@ const POWER: Record<ConsolePhase, Power> = {
   unknown: "off",
   shelf: "off",
   flying: "off",
+  aligning: "off",
   seating: "off",
   latching: "boot",
   booting: "boot",
@@ -69,6 +70,10 @@ const EJECT_HIT = keyHit("eject")
 const PLAY_HIT = keyHit("play")
 
 const ease = cubicBezier(...SNAP)
+const easeInOut = cubicBezier(...INSERT_EASE)
+
+/** How far above its hanging place, in the picture's pixels, the box arrives before it lines up. */
+const HOVER = 12
 
 const slotOf = (packId: string) => document.querySelector(`[${SLOT_ATTR}="${CSS.escape(packId)}"]`)
 
@@ -143,6 +148,11 @@ export function ConsoleScene({
     "--travel": KEY_TRAVEL,
     "--view-w": VIEW.width,
     "--view-h": VIEW.height,
+    "--hover": HOVER,
+    "--line-up-ms": `${INSERT_MS.lineUp}ms`,
+    "--push-ms": `${INSERT_MS.push}ms`,
+    "--latch-ms": `${INSERT_MS.latch}ms`,
+    "--insert-ease": `cubic-bezier(${INSERT_EASE.join(", ")})`,
   } as CSSProperties
   return (
     <>
@@ -220,6 +230,8 @@ export function ConsoleScene({
           look={look}
           from={() => takeOff(scene.current, notes, packId)}
           to={() => endOrNull(cart.current, 1)}
+          duration={INSERT_MS.flight}
+          easing={easeInOut}
         />
       )}
     </>
@@ -248,6 +260,8 @@ export function ReturnFlight({
       look={look}
       from={() => (notes.ejected.current ? endAt(notes.ejected.current, 1) : null)}
       to={() => endOrNull(slotOf(packId), 0) ?? into(shelf.current)}
+      duration={BEAT_MS.returning ?? 300}
+      easing={ease}
     />,
     document.body
   )
@@ -365,18 +379,23 @@ function Flight({
   look,
   from,
   to,
+  duration,
+  easing,
 }: Readonly<{
   look: BoxLook
   /** Asked once, as the box sets off. */
   from: () => End | null
   /** Asked every frame. */
   to: () => End | null
+  /** In ms: the slow way in (INSERT_MS.flight), or one quick beat home. */
+  duration: number
+  easing: (t: number) => number
 }>) {
   const el = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const cartridge = useRef<HTMLDivElement>(null)
-  const ends = useRef({ from, to })
-  ends.current = { from, to }
+  const ends = useRef({ from, to, duration, easing })
+  ends.current = { from, to, duration, easing }
 
   // On the way home it is drawn on the body, outside the shelf's own lettering: it takes that
   // from a box on the shelf, so its title is set in the same face all the way.
@@ -398,8 +417,8 @@ function Flight({
       landing = ends.current.to() ?? landing
       const a = start ?? landing
       if (a && landing) {
-        const raw = Math.min(1, (now - began) / (BEAT_MS.flying ?? 300))
-        const t = ease(raw)
+        const raw = Math.min(1, (now - began) / ends.current.duration)
+        const t = ends.current.easing(raw)
         const arc = Math.sin(Math.PI * t)
         const lift = arc * Math.min(36, Math.abs(landing.y - a.y) * 0.08)
         const lean = arc * 4 * Math.sign(landing.x - a.x)

@@ -40,6 +40,7 @@ import type { ConsolePhase } from "./console-phase"
 import { preloadCover } from "./cover-load"
 import { autoFullscreenWanted, enterFullscreen, isFullscreenKey } from "./fullscreen"
 import { hostName } from "./host"
+import { pickPack } from "./pick"
 import { type FlightNotes, useConsole } from "./use-console"
 import { type ConsoleSound, useConsoleSound } from "./use-console-sound"
 
@@ -187,13 +188,20 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser, you }: Readonl
   const start = useCallback(
     (pack: JackboxPack) => {
       const goFull = autoFullscreenWanted()
-      flushSync(() => {
-        setPick(pack.id)
-        // The box waits for the screen to be full before it flies in (use-console.ts).
-        if (goFull) holdForScreen()
+      void pickPack({
+        show: () =>
+          flushSync(() => {
+            setPick(pack.id)
+            // The box waits for the screen to be full before it flies in (use-console.ts).
+            if (goFull) holdForScreen()
+          }),
+        goFull: () => {
+          if (goFull) enterFullscreen(screen.current)
+        },
+        // At once, not after the box is in: the slow insert runs over the machine's loading.
+        send: () => act(`start:${pack.id}`, () => jackboxApi.start(pack.id)),
+        done: () => setPick(null),
       })
-      if (goFull) enterFullscreen(screen.current)
-      void act(`start:${pack.id}`, () => jackboxApi.start(pack.id)).finally(() => setPick(null))
     },
     [act, holdForScreen]
   )
