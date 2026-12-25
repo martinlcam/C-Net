@@ -25,10 +25,17 @@ type Env = Record<string, string | undefined>
 
 const isDev = (env: Env) => env.NODE_ENV === "development"
 
+/** Without the trailing slashes, by a scan from the end: linear, however many there are. */
+function trimTrailingSlashes(s: string): string {
+  let end = s.length
+  while (end > 0 && s.charCodeAt(end - 1) === 47) end--
+  return s.slice(0, end)
+}
+
 function list(raw: string | undefined): string[] {
   return (raw ?? "")
     .split(",")
-    .map((s) => s.trim().replace(/\/+$/, ""))
+    .map((s) => trimTrailingSlashes(s.trim()))
     .filter(Boolean)
 }
 

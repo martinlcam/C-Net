@@ -25,6 +25,17 @@ describe("allowedPageOrigins", () => {
     })
     expect([...set].sort()).toEqual(["https://a.example", "https://b.example"])
   })
+  it("trims any number of trailing slashes, in linear time", () => {
+    const set = allowedPageOrigins({
+      ALLOWED_PAGE_ORIGINS: "https://a.example///,https://b.example",
+    })
+    expect([...set].sort()).toEqual(["https://a.example", "https://b.example"])
+    // A long run of slashes not at the end took seconds with the old /\/+$/ (quadratic).
+    const long = `https://c.example${"/".repeat(100_000)}x`
+    const started = performance.now()
+    expect(allowedPageOrigins({ ALLOWED_PAGE_ORIGINS: long }).has(long)).toBe(true)
+    expect(performance.now() - started).toBeLessThan(200)
+  })
   it("always adds CORS_ORIGIN, and the dev server in development", () => {
     expect(
       allowedPageOrigins({ CORS_ORIGIN: "https://cors.example" }).has("https://cors.example")

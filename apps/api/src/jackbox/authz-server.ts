@@ -108,12 +108,13 @@ function readBody(req: IncomingMessage): Promise<string | null> {
 /**
  * The shelf's fetch is cross-origin (jackbox.martin.cam to stream.martin.cam) with credentials, so the
  * answer names the shelf's origin for CORS, letting the shelf see whether it worked. A request
- * from any other origin gets no CORS headers, and no cookie.
+ * from any other origin gets no CORS headers, and no cookie. `allowed` is the configured origin
+ * the request's matched exactly (JackboxService.allowedShelfOrigin), never the request's header.
  */
-function corsHeaders(origin: string | undefined, allowed: boolean): Record<string, string> {
-  if (!origin || !allowed) return { Vary: "Origin" }
+function corsHeaders(allowed: string | null): Record<string, string> {
+  if (!allowed) return { Vary: "Origin" }
   return {
-    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Credentials": "true",
     Vary: "Origin",
   }
@@ -136,7 +137,8 @@ function exchange(
   retryMs: number | null
 ): void {
   const origin = typeof req.headers.origin === "string" ? req.headers.origin : undefined
-  const cors = () => corsHeaders(origin, service.isShelfOrigin(origin))
+  const allowed = service.allowedShelfOrigin(origin)
+  const cors = () => corsHeaders(allowed)
   if (retryMs !== null) {
     refuseUnread(res, 429, { ...cors(), "Retry-After": Math.ceil(retryMs / 1000) })
     return
@@ -148,14 +150,14 @@ function exchange(
         return
       }
       const result = await service.exchangeSeat(body.trim(), origin)
-      if (result.status !== 204 || !origin) {
+      if (result.status !== 204 || !allowed) {
         res.writeHead(403, { ...BASE_HEADERS, ...cors() })
         res.end()
         return
       }
       res.writeHead(204, {
         ...BASE_HEADERS,
-        ...corsHeaders(origin, true),
+        ...corsHeaders(allowed),
         "Referrer-Policy": "no-referrer",
         "Set-Cookie": seatCookieHeader(result.cookie),
       })
