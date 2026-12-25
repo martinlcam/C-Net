@@ -7,7 +7,6 @@ import { createPortal } from "react-dom"
 import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { BoxArt, SLOT_ATTR } from "./bookcase"
 import type { BoxLook } from "./bookcase-layout"
-import { CART_LABEL } from "./cart-cover"
 import css from "./console.module.css"
 import { CART_MIDDLE, CartArt, ConsoleBack, ConsoleFront, EJECT_AT, PLAY_AT } from "./console-art"
 import { aspectAt, CART_ASPECT, CART_DROP, CART_HUNG, CART_VIEW, turnAt } from "./console-draw"
@@ -16,8 +15,8 @@ import { type FlightNotes, type Spot, spotOf } from "./use-console"
 
 /*
  * The machine the picked box goes into, drawn on the stage's screen while the stream is not up:
- * a chunky console on a table (console-art.tsx), the picked pack standing in the slot at its
- * back as a cartridge. The drawing is one 320 x 180 picture that scales with the screen, so it
+ * a small white console (console-art.tsx), the picked pack standing in the slot at its back as
+ * a cartridge. The drawing is one 320 x 180 picture that scales with the screen, so it
  * reads the same on a phone and in full screen. Which pose it is in comes from the phase alone
  * (console-phase.ts); the CSS does the moving.
  */
@@ -130,8 +129,6 @@ export function ConsoleScene({
 
   const power = POWER[phase]
   const vars = {
-    // The wash behind the machine is the cartridge's colour: its cover's, when it wears one.
-    "--glow": (CART_LABEL === "cover" && look?.cover.shell) || look?.palette.bg || "#ffffff",
     "--seating": CART_DROP.seating,
     "--home": CART_DROP.home,
     "--fault": CART_DROP.fault,
@@ -153,8 +150,6 @@ export function ConsoleScene({
             exit={{ opacity: 0, scale: 1.04, transition: { duration: 0.3, ease: SNAP } }}
           >
             <div className={css.set}>
-              <span className={css.table} aria-hidden="true" />
-              <span className={css.wash} aria-hidden="true" />
               <div className={css.rig} aria-hidden="true">
                 <ConsoleBack readout={READOUT[power]} />
                 {look && (

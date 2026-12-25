@@ -391,16 +391,27 @@ Full screen is always the shelf's own, on the screen element around the frame
   shelf. An eject plays where the screen is. When the machine is idle again the shelf leaves
   full screen itself, and the box flies home once the page is back.
 - **The console's drawing** (`console-art.tsx`, measured in `console-draw.ts`) is SVG and CSS
-  in code, with no image files: a chunky machine with thin dark outlines, turned to face the
-  viewer and seen a little from above, so its deck and right side still show (an oblique view:
-  the cartridge's label reads straight, and going in or out is one straight move down or up).
-  The deck rises in a sweep to the slot at the back, a stepped block stands at the back right,
-  and the front lip has a slot light and three dots. The machine alone is neon: pink `#ff3db8`
-  (deep `#c2188b`), purple `#9a4dff` (deep `#6a25e0`, light `#c59bff`), blue `#2e7bff` (deep
-  `#1b46d6`, light `#62b0ff`), white `#ffffff` (panel `#f3eeff`), outlines `#15102e`, on a
-  `#0d0a1f` screen; its glow is two wide faint strokes and a gradient, with no filters. The
-  window on the deck shows INSERT, LOADING, READY, ERROR or EJECT, and the same word is on a
-  chip in the picture's corner, which stays readable at phone width.
+  in code, with no image files. It is minimal and flat: solid fills inside thin dark outlines
+  (stroke 1 of the 320 x 180 picture), on a screen of one dark colour (`#0d0a1f`). There is no
+  gradient, glow, blur, filter or shadow anywhere in it, and nothing behind it follows the
+  cover's colour.
+  - **Shape.** The machine of Martin's reference picture, turned to face the viewer and seen a
+    little from above (an oblique view: the cartridge's label reads straight, and going in or
+    out is one straight move down or up). It is a compact box, about as deep as it is wide,
+    with the cartridge nearly half its width: a low front, a deck that sweeps up in a quarter
+    round to the taller back, the slot there, and a block down the right side, lower than the
+    deck and stepped up where the sweep ends. `console-draw.test.ts` holds it to those
+    proportions.
+  - **Parts.** Only what means something: the slot, the status window on the front face (so its
+    word reads straight), a light beside it, the d-pad, and the eject and play keys.
+  - **Colour.** The body is white `#ffffff`, with a second tone of it, `#dfdcee`, on the faces
+    turned away (the sweep, the right side). Neon is kept to small parts: pink `#ff3db8` (deep
+    `#c2188b`) on the slot's rim and the eject key, purple `#9a4dff` (deep `#6a25e0`) on the
+    d-pad and the stripe it stands on, blue `#2e7bff` (deep `#1b46d6`) on the play key and the
+    light. Outlines and the window's glass are `#15102e`.
+  The window shows INSERT, LOADING, READY, ERROR or EJECT, and the same word is on a chip in the
+  picture's corner, which stays readable at phone width. The light is grey while the machine is
+  off, blue with a game in (pulsing while it loads), pink for an eject and red for an error.
 - **The cartridge** is the picked pack. Party Packs 1 to 11 wear their real cover on the
   label (Martin's decision, for his own sign-in-only shelf of packs he owns); Party Pack 12 and
   the seven other titles have a label drawn in code, in the pack's own colours from
@@ -409,14 +420,13 @@ Full screen is always the shelf's own, on the screen element around the frame
   file is the one switch: `"cover"` (as shipped) uses the picture
   `public/jackbox/covers/<id>.webp` of each pack named in `PICTURED`; `"drawn"` draws every
   label and fetches no picture.
-  - **Set into the drawing.** The picture is clipped to the label's rounded corners, under the
-    label's dark outline and inside the coloured ring, with a thin light line inside its edge, a
-    flat sheen across its top left corner and a little shade at its foot. It is part of the
-    cartridge's own drawing (`CartArt`), so it goes wherever the cartridge goes: the flight,
-    the seat, the latch, the eject, the way home and the change from box to cartridge.
-  - **Colours.** A cartridge with a cover takes its plastic and its ring from the cover
-    (`PICTURED`, picked by eye), not from the shelf box's palette, and the wash behind the
-    machine follows. The box on the shelf keeps its own colours.
+  - **Set into the drawing.** The label, picture or drawn, sits in a plain white mount under a
+    thin dark outline, clipped to the label's rounded corners, with nothing laid over it. It is
+    part of the cartridge's own drawing (`CartArt`), so it goes wherever the cartridge goes: the
+    flight, the seat, the latch, the eject, the way home and the change from box to cartridge.
+  - **Colours.** A cartridge with a cover takes its plastic from the cover (`PICTURED`, picked
+    by eye), not from the shelf box's palette: that colour flat on its face, a lighter tone of
+    it on top and a darker one down its side. The box on the shelf keeps its own colours.
   - **Fallback.** A picture that is missing or fails to load leaves the drawn label, with the
     pack's own colours (`labelShown`). While a picture is still on its way the label is blank
     in the cover's colours and the picture fades in (150 ms) when it comes, so a drawn label is
@@ -446,7 +456,7 @@ Full screen is always the shelf's own, on the screen element around the frame
     | `pp11.webp` | 23.5 KB | 3364070 | 40, 110, 520 x 498 | the black disc with the title and the 11 |
 
     They are credited on `/attributions`. To add one for another pack: cut it the same way, put
-    it in `public/jackbox/covers`, and name the pack in `PICTURED` with its two colours
+    it in `public/jackbox/covers`, and name the pack in `PICTURED` with its colour
     (`cart-cover.test.ts` checks every named file is there).
   The box turns into the cartridge in the air on the way from the shelf, and back on the way
   home.

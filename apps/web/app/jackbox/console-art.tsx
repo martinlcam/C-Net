@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useRef } from "react"
+import { type CSSProperties, type ReactNode, useId, useRef } from "react"
 import type { BoxLook } from "./bookcase-layout"
 import { type Backdrop, CART_LABEL, labelShown, numeralSet } from "./cart-cover"
 import css from "./console.module.css"
@@ -20,12 +20,13 @@ import {
 import { coverFailed, useCoverPicture } from "./cover-load"
 
 /*
- * The console and its cartridge, drawn after the picture Martin gave: the same machine (a
- * rounded deck that sweeps up to the slot at the back, an inset panel with a d-pad, a window,
- * two round keys and three short lines, a front lip with a slot light and three dots, a darker
- * stepped block down the right side, a base band, and a tall cartridge with a vented top), turned
- * to face the viewer. Flat neon colour inside thin light outlines; the colours are the scene's
- * (console.module.css), the cartridge's are the picked pack's own.
+ * The console and its cartridge, drawn after the picture Martin gave, turned to face the viewer
+ * and cut down to what means something: a low white body whose deck sweeps up to the taller
+ * back, the slot there with the cartridge standing in it, the stepped block down the right
+ * side, a status window on the front, a d-pad, and the eject and play keys. Flat colour only,
+ * inside thin dark outlines: white, a second tone of it for the faces turned away, and neon
+ * pink, purple and blue on the small parts (console.module.css). The cartridge's colours are
+ * the picked pack's own.
  *
  * The machine is drawn twice, one copy behind the cartridge and one, cut off at the slot's near
  * edge, in front of it: that is all it takes for the cartridge to go down into the slot.
@@ -33,10 +34,8 @@ import { coverFailed, useCoverPicture } from "./cover-load"
 
 export const VIEW = "0 0 320 180"
 
-const { width: W, height: H, base: BASE, band: BAND, deck: DW, depth: DEEP } = BODY
+const { width: W, height: H, base: BASE, deck: DW, depth: DEEP } = BODY
 const TOP = H + BODY.rise
-/** The deck's rim, around its coloured top. */
-const RIM = 3.5
 
 /* A flat thing lying on a deck is drawn square-on inside this, and the deck's slant does the rest. */
 const SLANT = (-Math.atan(DEPTH.x / DEPTH.y) * 180) / Math.PI
@@ -57,7 +56,7 @@ const back = (depth: number) => -depth * DEPTH.y
 const f = (x: number, z: number) => at(x, 0, z).join(" ")
 
 /* The depths the deck's edge is drawn through: its ends, and the sweep between, finely. */
-const SWEPT = Array.from({ length: 9 }, (_, i) => BODY.step + (BODY.sweep * i) / 8)
+const SWEPT = Array.from({ length: 13 }, (_, i) => BODY.step + (BODY.sweep * i) / 12)
 
 /** The deck's surface along a line running back at `x`, from one depth to another. */
 function along(x: number, from: number, to: number): [number, number][] {
@@ -65,7 +64,7 @@ function along(x: number, from: number, to: number): [number, number][] {
   return depths.map((depth) => at(x, depth, deckZ(depth)))
 }
 
-/* The whole machine's outline: what glows, and the body colour under everything. */
+/* The whole machine's outline, and the body colour under everything. */
 const SHELL = roundedPath(
   [
     at(0, 0, BASE),
@@ -76,58 +75,51 @@ const SHELL = roundedPath(
     at(W, DEEP, BASE),
     at(W, 0, BASE),
   ],
-  4
+  5
 )
 const BASE_FRONT = roundedPath(
-  [at(4, 0, 0), at(4, 0, BASE + 2), at(W - 4, 0, BASE + 2), at(W - 4, 0, 0)],
-  3
+  [at(5, 0, 0), at(5, 0, BASE + 2), at(W - 5, 0, BASE + 2), at(W - 5, 0, 0)],
+  2.5
 )
 const BASE_SIDE = roundedPath(
-  [at(W - 4, 0, 0), at(W - 4, 0, BASE + 2), at(W - 4, DEEP - 4, BASE + 2), at(W - 4, DEEP - 4, 0)],
+  [at(W - 5, 0, 0), at(W - 5, 0, BASE + 2), at(W - 5, DEEP - 5, BASE + 2), at(W - 5, DEEP - 5, 0)],
   2
 )
 
-/* The deck: its rim, and the coloured top inside it, both going up the sweep. */
-const DECK = roundedPath([...along(0, 0, DEEP), ...along(DW, 0, DEEP).reverse()], 5)
-const DECK_TOP = roundedPath(
-  [...along(RIM, RIM, DEEP - RIM), ...along(DW - RIM, RIM, DEEP - RIM).reverse()],
-  3.5
+/* The deck, going up the sweep, and the sweep itself: the one face of it that is turned away. */
+const DECK_LEFT = along(0, 0, DEEP)
+/* Its left corners are round; its right ones are square, where its edge stands on the block. */
+const DECK = roundedPath(
+  [...DECK_LEFT, ...along(DW, 0, DEEP).reverse()],
+  DECK_LEFT.map(() => 6)
 )
-/* The deck's right edge, standing over the block's low front. */
+const SWEEP_END = BODY.step + BODY.sweep
+const SWEEP = `M${[...along(0, BODY.step, SWEEP_END), ...along(DW, BODY.step, SWEEP_END).reverse()]
+  .map((point) => point.join(" "))
+  .join(" L")} Z`
+/* The deck's right edge, standing over the block all the way back. */
 const DECK_EDGE = roundedPath(
-  [...along(DW, 0, BLOCK.step), at(DW, BLOCK.step, BLOCK.low), at(DW, 0, BLOCK.low)],
+  [
+    ...along(DW, 0, DEEP),
+    at(DW, DEEP, BLOCK.high),
+    at(DW, BLOCK.step, BLOCK.high),
+    at(DW, BLOCK.step, BLOCK.low),
+    at(DW, 0, BLOCK.low),
+  ],
   1
 )
-/* Where the sweep starts and ends in the picture, for its shading. */
-const SWEEP_FROM = at(0, BODY.step, H)[1]
-const SWEEP_TO = at(0, BODY.step + BODY.sweep, TOP)[1]
 
 /* The block down the right side: its low front, the step up, and its top at the back. */
 const BLOCK_SIDE = roundedPath(
   [
-    at(W, 0, BAND),
+    at(W, 0, BASE),
     at(W, 0, BLOCK.low),
     at(W, BLOCK.step, BLOCK.low),
     at(W, BLOCK.step, BLOCK.high),
     at(W, DEEP, BLOCK.high),
-    at(W, DEEP, BAND),
+    at(W, DEEP, BASE),
   ],
-  2
-)
-const BLOCK_TRIM = roundedPath(
-  [
-    at(W, 6, 13),
-    at(W, 6, 22.5),
-    at(W, BLOCK.step + 5, 22.5),
-    at(W, BLOCK.step + 5, BLOCK.high - 5),
-    at(W, DEEP - 6, BLOCK.high - 5),
-    at(W, DEEP - 6, 13),
-  ],
-  1.5
-)
-const BAND_SIDE = roundedPath(
-  [at(W, 0, BASE), at(W, 0, BAND + 0.5), at(W, DEEP, BAND + 0.5), at(W, DEEP, BASE)],
-  1
+  2.5
 )
 const TREAD = roundedPath(
   [
@@ -156,21 +148,12 @@ const BLOCK_TOP = roundedPath(
   ],
   1.5
 )
-/* The channels let into the block's top and its low front. */
-const BLOCK_CHANNEL = `M${at(DW + 7, BLOCK.step + 7, BLOCK.high).join(" ")} L${at(DW + 7, DEEP - 7, BLOCK.high).join(" ")} L${at(W - 6, DEEP - 7, BLOCK.high).join(" ")}`
-const TREAD_CHANNEL = `M${at(DW + 7, 8, BLOCK.low).join(" ")} L${at(DW + 7, BLOCK.step - 8, BLOCK.low).join(" ")}`
 
-/* The front: the lip, the block's own front beside it, and the dark band under both. */
-const FRONT = `M${f(DW, BAND)} L${f(4, BAND)} Q${f(0, BAND)} ${f(0, BAND + 4)} L${f(0, H - 4)} Q${f(0, H)} ${f(4, H)} L${f(DW, H)} Z`
-const BLOCK_FRONT = `M${f(DW, BAND)} L${f(DW, BLOCK.low)} L${f(W - 3, BLOCK.low)} Q${f(W, BLOCK.low)} ${f(W, BLOCK.low - 3)} L${f(W, BAND + 3)} Q${f(W, BAND)} ${f(W - 3, BAND)} Z`
-/* The deck's rim seen from the front, sweeping down at its right end, where the block starts. */
-const FRONT_RIM = `M${f(4, H)} L${f(DW, H)} L${f(DW, H - 15)} Q${f(DW, H - RIM)} ${f(DW - 14, H - RIM)} L${f(0, H - RIM)} Q${f(0, H)} ${f(4, H)} Z`
-const BAND_FRONT = roundedPath(
-  [at(0, 0, BASE), at(0, 0, BAND + 0.5), at(W, 0, BAND + 0.5), at(W, 0, BASE)],
-  1.5
-)
+/* The front: the deck's, and the block's own beside it, lower. */
+const FRONT = `M${f(DW, BASE)} L${f(5, BASE)} Q${f(0, BASE)} ${f(0, BASE + 5)} L${f(0, H - 5)} Q${f(0, H)} ${f(5, H)} L${f(DW, H)} Z`
+const BLOCK_FRONT = `M${f(DW, BASE)} L${f(DW, BLOCK.low)} L${f(W - 4, BLOCK.low)} Q${f(W, BLOCK.low)} ${f(W, BLOCK.low - 4)} L${f(W, BASE + 4)} Q${f(W, BASE)} ${f(W - 4, BASE)} Z`
 
-/* The slot the cartridge stands in, at the back of the deck: deep, so its far wall shows. */
+/* The slot the cartridge stands in, at the back of the deck, and the rim round it. */
 const SLOT_FROM = CART.left - 2.5
 const SLOT_TO = CART.left + CART.width + 2.5
 const SLOT_NEAR = CART.at - 2.5
@@ -184,21 +167,12 @@ const SLOT = roundedPath(
   ],
   1.5
 )
-const SLOT_WALL = roundedPath(
+const SLOT_RIM = roundedPath(
   [
-    at(SLOT_FROM, SLOT_FAR, TOP),
-    at(SLOT_TO, SLOT_FAR, TOP),
-    at(SLOT_TO, SLOT_FAR, TOP - 6),
-    at(SLOT_FROM, SLOT_FAR, TOP - 6),
-  ],
-  1
-)
-const SLOT_COLLAR = roundedPath(
-  [
-    at(SLOT_FROM - 3.5, SLOT_NEAR - 3, TOP),
-    at(SLOT_TO + 3.5, SLOT_NEAR - 3, TOP),
-    at(SLOT_TO + 3.5, SLOT_FAR + 3, TOP),
-    at(SLOT_FROM - 3.5, SLOT_FAR + 3, TOP),
+    at(SLOT_FROM - 3.5, SLOT_NEAR - 3.5, TOP),
+    at(SLOT_TO + 3.5, SLOT_NEAR - 3.5, TOP),
+    at(SLOT_TO + 3.5, SLOT_FAR + 3.5, TOP),
+    at(SLOT_FROM - 3.5, SLOT_FAR + 3.5, TOP),
   ],
   2.5
 )
@@ -222,10 +196,13 @@ const NEAR = (() => {
     .join(", ")
 })()
 
-/** The eject key's place in the picture, for the real button laid over it. */
-export const EJECT_KEY = { u: 82, depth: 11, rx: 8.5 }
-/** The play key's: far enough from the eject key that a thumb on a phone finds one or the other. */
-export const PLAY_KEY = { u: 125, depth: 8, rx: 8.5 }
+/**
+ * The two keys' places on the deck, for the real buttons laid over them: far enough apart that
+ * a thumb on a phone, where each button is 44 px and the picture's unit about one, finds one or
+ * the other.
+ */
+export const EJECT_KEY = { u: 49, depth: 20, rx: 8.5 }
+export const PLAY_KEY = { u: 94, depth: 20, rx: 8.5 }
 const keyAt = (key: { u: number; depth: number }) => {
   const [x, y] = at(key.u, key.depth, H)
   return { x, y: y - 1.5 }
@@ -236,8 +213,8 @@ export const PLAY_AT = keyAt(PLAY_KEY)
 /** Where the cartridge's middle is across the picture: what the stage offers stands either side. */
 export const CART_MIDDLE = CART_HUNG.x + (CART.width + CART_BACK.x) / 2
 
-const DOTS = [75, 87]
-const LINES = [25, 29, 33]
+/* The window on the front face, which faces the viewer, so its word reads straight. */
+const WINDOW = { x: 9, z: 24.5, width: 52, height: 14 }
 
 /** A round key standing on the deck: its side, then its top, which is what goes down. */
 function Key({
@@ -270,141 +247,71 @@ function EjectSign() {
     <>
       <path
         className={css.sign}
-        d={`M${u - 3.4} ${y + 0.3} L${u} ${y - 2.5} L${u + 3.4} ${y + 0.3} Z`}
+        d={`M${u - 3.4} ${y + 0.1} L${u} ${y - 2.4} L${u + 3.4} ${y + 0.1} Z`}
       />
-      <path className={css.signBar} d={`M${u - 3.2} ${y + 2} H${u + 3.2}`} />
+      <path className={css.signBar} d={`M${u - 3.2} ${y + 1.9} H${u + 3.2}`} />
     </>
   )
 }
 
-function Machine({ readout, part }: Readonly<{ readout: string; part: "back" | "front" }>) {
-  const [frontX, deckY] = at(0, 0, H)
-  const lipY = BODY.bottom - (BAND + (H - RIM - BAND) / 2)
-  const sweep = `jbx-sweep-${part}`
+function Machine({ readout }: Readonly<{ readout: string }>) {
+  const [frontX] = at(0, 0, 0)
+  const windowY = BODY.bottom - WINDOW.z
   return (
     <g className={css.art}>
-      <defs>
-        <linearGradient
-          id={sweep}
-          gradientUnits="userSpaceOnUse"
-          x1="0"
-          y1={SWEEP_FROM}
-          x2="0"
-          y2={SWEEP_TO}
-        >
-          <stop className={css.sweepFoot} offset="0" />
-          <stop className={css.sweepDip} offset="0.3" />
-          <stop className={css.sweepCrest} offset="1" />
-        </linearGradient>
-      </defs>
       <path className={css.baseSide} d={BASE_SIDE} />
       <path className={css.base} d={BASE_FRONT} />
 
-      <path className={css.shell} d={SHELL} />
-      <path className={css.band} d={BAND_SIDE} />
-      <path className={css.blockSide} d={BLOCK_SIDE} />
-      <path className={css.blockTrim} d={BLOCK_TRIM} />
+      <path className={css.body} d={SHELL} />
+      <path className={css.away} d={BLOCK_SIDE} />
 
-      <path className={css.rim} d={DECK} />
-      <path className={css.deck} d={DECK_TOP} fill={`url(#${sweep})`} />
-      <path className={css.collar} d={SLOT_COLLAR} />
+      <path className={css.body} d={DECK} />
+      <path className={css.away} d={SWEEP} />
+      <path className={css.slotRim} d={SLOT_RIM} />
       <path className={css.slot} d={SLOT} />
-      <path className={css.slotWall} d={SLOT_WALL} />
 
-      <path className={css.rimSide} d={DECK_EDGE} />
-      <path className={css.tread} d={TREAD} />
-      <path className={css.channel} d={TREAD_CHANNEL} />
-      <path className={css.riser} d={RISER} />
-      <path className={css.blockTop} d={BLOCK_TOP} />
-      <path className={css.channel} d={BLOCK_CHANNEL} />
+      <path className={css.away} d={DECK_EDGE} />
+      <path className={css.body} d={TREAD} />
+      <path className={css.body} d={RISER} />
+      <path className={css.body} d={BLOCK_TOP} />
 
       <OnDeck z={H}>
-        <rect className={css.panel} x="42" y={back(41)} width="96" height={-back(20.5)} rx="3.2" />
-        <rect
-          className={css.recess}
-          x="47.5"
-          y={back(39)}
-          width="44"
-          height={-back(15.5)}
-          rx="2.4"
-        />
-        <rect
-          className={css.window}
-          x="49.5"
-          y={back(37.6)}
-          width="40"
-          height={-back(12.7)}
-          rx="1.6"
-        />
-        <text className={css.word} x="52.5" y={back(27.4)}>
-          {readout}
-        </text>
-        {LINES.map((depth, i) => (
-          <path key={depth} className={css.groove} d={`M${103 + i * 2.5} ${back(depth)} h12`} />
-        ))}
-        <path className={css.groove} d={`M117 ${back(37.5)} H132 V${back(28.5)}`} />
-      </OnDeck>
-
-      {/* the d-pad: its shade on the deck, then the cross itself, standing a little proud */}
-      <OnDeck z={H}>
-        <path className={css.padSide} d={PAD} />
-      </OnDeck>
-      <OnDeck z={H} drop={-2}>
         <path className={css.pad} d={PAD} />
       </OnDeck>
-
       <Key u={EJECT_KEY.u} depth={EJECT_KEY.depth} tone={css.eject}>
         <EjectSign />
       </Key>
       <Key u={PLAY_KEY.u} depth={PLAY_KEY.depth} tone={css.go}>
         <path
           className={css.sign}
-          d={`M${PLAY_KEY.u - 2.4} ${back(PLAY_KEY.depth) - 2.4} L${PLAY_KEY.u + 3.6} ${back(PLAY_KEY.depth)} L${PLAY_KEY.u - 2.4} ${back(PLAY_KEY.depth) + 2.4} Z`}
+          d={`M${PLAY_KEY.u - 2.4} ${back(PLAY_KEY.depth) - 2.2} L${PLAY_KEY.u + 3.6} ${back(PLAY_KEY.depth)} L${PLAY_KEY.u - 2.4} ${back(PLAY_KEY.depth) + 2.2} Z`}
         />
       </Key>
 
-      <path className={css.front} d={FRONT} />
-      <path className={css.blockFront} d={BLOCK_FRONT} />
-      <path className={css.rim} d={FRONT_RIM} />
-      <path className={css.band} d={BAND_FRONT} />
-      <path
-        className={css.groove}
-        d={`M${frontX + DW + 6} ${BODY.bottom - 15} h10 M${frontX + DW + 6} ${BODY.bottom - 19} h10`}
-      />
-
-      <rect className={css.light} x={frontX + 9} y={lipY - 5.2} width="35" height="10.4" rx="5" />
-      <rect className={css.led} x={frontX + 13.5} y={lipY - 1.6} width="12" height="3.2" rx="1.6" />
-      <rect className={css.led} x={frontX + 27.5} y={lipY - 1.6} width="12" height="3.2" rx="1.6" />
+      <path className={css.body} d={FRONT} />
+      <path className={css.body} d={BLOCK_FRONT} />
       <rect
-        className={`${css.dot} ${css.dotPink}`}
-        x={frontX + 53}
-        y={lipY - 2.7}
-        width="12"
-        height="5.4"
-        rx="2.7"
+        className={css.window}
+        x={frontX + WINDOW.x}
+        y={windowY}
+        width={WINDOW.width}
+        height={WINDOW.height}
+        rx="2.5"
       />
-      {DOTS.map((x, i) => (
-        <circle
-          key={x}
-          className={`${css.dot} ${[css.dotPurple, css.dotBlue][i]}`}
-          style={{ animationDelay: `${(i + 1) * 160}ms` }}
-          cx={frontX + x}
-          cy={lipY}
-          r="3"
-        />
-      ))}
-      {/* the light the deck's edge catches, along the top of the lip */}
-      <path className={css.shine} d={`M${frontX + 6} ${deckY + 1.5} H${frontX + DW - 6}`} />
+      <text className={css.word} x={frontX + WINDOW.x + WINDOW.width / 2} y={windowY + 9.6}>
+        {readout}
+      </text>
+      <rect className={css.led} x={frontX + DW - 24} y={windowY + 5} width="13" height="4" rx="2" />
     </g>
   )
 }
 
 /* The cross, as it lies on the deck: arms of equal length, the far and near ones foreshortened. */
 const PAD = (() => {
-  const arm = 10.5
-  const half = 3.5
-  const cx = 22
-  const cy = back(25)
+  const arm = 9.5
+  const half = 3.3
+  const cx = 19
+  const cy = back(20)
   const y = (n: number) => cy + n * DEPTH.y
   return roundedPath(
     [
@@ -421,25 +328,15 @@ const PAD = (() => {
       [cx - arm, y(-half)],
       [cx - half, y(-half)],
     ],
-    1.2
+    1
   )
 })()
 
-/** Everything behind the cartridge: the light on the table and the whole machine. */
+/** Everything behind the cartridge: the whole machine. */
 export function ConsoleBack({ readout }: Readonly<{ readout: string }>) {
   return (
     <svg className={css.layer} viewBox={VIEW} aria-hidden="true">
-      <defs>
-        <radialGradient id="jbx-pool">
-          <stop className={css.poolIn} offset="0" />
-          <stop className={css.poolOut} offset="1" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="150" cy="170" rx="132" ry="12" fill="url(#jbx-pool)" />
-      {/* a wide soft line and a narrower one around the outline stand in for a glow */}
-      <path className={css.haloWide} d={SHELL} />
-      <path className={css.halo} d={SHELL} />
-      <Machine readout={readout} part="back" />
+      <Machine readout={readout} />
     </svg>
   )
 }
@@ -455,7 +352,7 @@ export function ConsoleFront({ readout }: Readonly<{ readout: string }>) {
       // a hairline along its edge, where each shape is thinned in turn.
       style={{ clipPath: `polygon(${NEAR})`, isolation: "isolate", willChange: "transform" }}
     >
-      <Machine readout={readout} part="front" />
+      <Machine readout={readout} />
     </svg>
   )
 }
@@ -480,31 +377,25 @@ const TURN_X = n2(CW - SHOULDER + SHOULDER * Math.SQRT1_2)
 const TURN_Y = n2(SHOULDER - SHOULDER * Math.SQRT1_2)
 const CART_TOP = `M${LEFT_X} ${LEFT_Y} L${n2(LEFT_X + BX)} ${n2(LEFT_Y - BY)} A${SHOULDER} ${SHOULDER} 0 0 1 ${n2(SHOULDER + BX)} ${n2(-BY)} H${n2(CW - SHOULDER + BX)} A${SHOULDER} ${SHOULDER} 0 0 1 ${n2(TURN_X + BX)} ${n2(TURN_Y - BY)} L${TURN_X} ${TURN_Y} Z`
 const CART_SIDE = `M${TURN_X} ${TURN_Y} L${n2(TURN_X + BX)} ${n2(TURN_Y - BY)} A${SHOULDER} ${SHOULDER} 0 0 1 ${n2(CW + BX)} ${n2(SHOULDER - BY)} V${n2(CH - BY - 1.5)} L${CW} ${CH - 1.5} Z`
-const VENTS = Array.from({ length: 11 }, (_, i) => {
-  const x = 10 + i * 4.3
+const VENTS = Array.from({ length: 7 }, (_, i) => {
+  const x = 13 + i * 6
   return `M${n2(x + BX * 0.25)} ${n2(-BY * 0.25)} L${n2(x + BX * 0.75)} ${n2(-BY * 0.75)}`
 })
 
-/* The label: a ring in the pack's accent, as the picture's cartridge has, and the window in it. */
-const RING = { x: 4, y: 4.5, width: CW - 8, height: 52 }
+/* The label: a plain white mount, as a print has, and the cover or the drawn label in it. */
+const MOUNT = { x: 4, y: 4.5, width: CW - 8, height: 52 }
 const LABEL = { x: 7, y: 7.5, width: CW - 14, height: 46 }
 const STRIP = 5.5
 const FOOT_BAND = 10
 const TITLE_X = LABEL.x + (LABEL.width - LABEL_TITLE.width) / 2
 const TITLE_Y = LABEL.y + STRIP + 0.25
 
-/* What lies over a cover picture: a light catching its top left corner, and a line inside its edge. */
-const SHEEN = `M${LABEL.x} ${LABEL.y} H${LABEL.x + 30} L${LABEL.x} ${LABEL.y + 27} Z`
-const GLINT = `M${LABEL.x + 34} ${LABEL.y} H${LABEL.x + 38.5} L${LABEL.x} ${LABEL.y + 34.5} V${LABEL.y + 30.5} Z`
-const INNER = 0.95
-
 /**
- * The picked pack as a cartridge with a vented top. Its label is the pack's cover picture when
- * there is one (cart-cover.ts), set into the cartridge as a printed sticker is: clipped to the
- * label's corners, under the label's outline, with a line inside its edge and a flat sheen, and
- * the cartridge's plastic and ring in the cover's colours. A pack with no picture, or whose
- * picture does not load, has the label drawn here in the pack's own colours. Sized by its
- * parent, which has CART_ASPECT.
+ * The picked pack as a cartridge with a vented top, in the pack's colour, flat. Its label is the
+ * pack's cover picture when there is one (cart-cover.ts), set in a plain white mount under a
+ * thin dark outline, with nothing laid over it: a photograph in a flat drawing sits best framed
+ * and left alone. A pack with no picture, or whose picture does not load, has the label drawn
+ * here in the pack's own colours. Sized by its parent, which has CART_ASPECT.
  */
 export function CartArt({ look }: Readonly<{ look: BoxLook }>) {
   const { palette, cover } = look
@@ -521,11 +412,11 @@ export function CartArt({ look }: Readonly<{ look: BoxLook }>) {
     "--foot": look.foot,
     "--badge-bg": look.badgeBg,
     "--badge-ink": look.badgeInk,
-    ...(shown !== "drawn" && cover.shell && cover.ring
-      ? { "--shell": cover.shell, "--ring": cover.ring }
-      : null),
+    ...(shown !== "drawn" && cover.shell ? { "--shell": cover.shell } : null),
   } as CSSProperties
-  const clip = `jbx-label-${look.main.length}-${look.badge}`
+  // Its own, not the pack's: the cartridge in flight and the one in the slot are both in the page,
+  // and a clip found in the hidden one clips everything away.
+  const clip = `jbx-label-${useId().replaceAll(":", "")}`
   return (
     <svg
       className={css.cartArt}
@@ -546,17 +437,13 @@ export function CartArt({ look }: Readonly<{ look: BoxLook }>) {
           <path key={d} className={css.vent} d={d} />
         ))}
         <path className={css.cartShell} d={FACE} />
-        {/* the grip under the label, which the slot takes */}
-        <path className={css.grip} d={`M12 ${CH - 13} H${CW - 12}`} />
-        <path className={css.grip} d={`M12 ${CH - 9} H${CW - 12}`} />
-        <path className={css.grip} d={`M12 ${CH - 5} H${CW - 12}`} />
         <rect
-          className={css.ring}
-          x={RING.x}
-          y={RING.y}
-          width={RING.width}
-          height={RING.height}
-          rx="5.5"
+          className={css.mount}
+          x={MOUNT.x}
+          y={MOUNT.y}
+          width={MOUNT.width}
+          height={MOUNT.height}
+          rx="5"
         />
 
         <g clipPath={`url(#${clip})`}>
@@ -581,23 +468,6 @@ export function CartArt({ look }: Readonly<{ look: BoxLook }>) {
                 preserveAspectRatio="xMidYMid slice"
                 // A picture that will not draw after all gives way to the drawn label.
                 onError={() => coverFailed(picture)}
-              />
-              <rect
-                className={css.pictureFoot}
-                x={LABEL.x}
-                y={LABEL.y + LABEL.height - 4.5}
-                width={LABEL.width}
-                height="4.5"
-              />
-              <path className={css.pictureSheen} d={SHEEN} />
-              <path className={css.pictureSheen} d={GLINT} />
-              <rect
-                className={css.pictureInner}
-                x={LABEL.x + INNER}
-                y={LABEL.y + INNER}
-                width={LABEL.width - INNER * 2}
-                height={LABEL.height - INNER * 2}
-                rx={3 - INNER}
               />
             </g>
           )}

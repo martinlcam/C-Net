@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   aspectAt,
   at,
+  BLOCK,
   BODY,
   CART,
   CART_ASPECT,
@@ -69,6 +70,21 @@ describe("roundedPath", () => {
     const numbers = (path.match(/-?\d+(\.\d+)?/g) ?? []).map(Number)
     expect(Math.min(...numbers)).toBeGreaterThanOrEqual(0)
     expect(Math.max(...numbers)).toBeLessThanOrEqual(4)
+  })
+
+  test("a list gives each corner its own radius, and leaves the rest sharp", () => {
+    const square: [number, number][] = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10],
+    ]
+    const path = roundedPath(square, [2, 0])
+    // The first corner is cut back by 2 along both sides; the others start and end on the point.
+    expect(path.startsWith("M0 2 Q0 0 2 0")).toBe(true)
+    expect(path).toContain("L10 0 Q10 0 10 0")
+    expect(path).toContain("L10 10 Q10 10 10 10")
+    expect(path).toContain("L0 10 Q0 10 0 10")
   })
 
   test("less than a shape is nothing", () => {
@@ -146,18 +162,51 @@ describe("the box turning into the cartridge in the air", () => {
 describe("the machine's measurements", () => {
   test("the deck is flat at the front and rises, never falls, to the slot", () => {
     expect(deckZ(0)).toBe(BODY.height)
+    expect(deckZ(BODY.step)).toBe(BODY.height)
     let last = deckZ(0)
     for (let depth = 0; depth <= BODY.depth; depth += 2) {
       const z = deckZ(depth)
       expect(z).toBeGreaterThanOrEqual(last)
       last = z
     }
+    expect(deckZ(BODY.step + BODY.sweep)).toBe(BODY.height + BODY.rise)
     expect(deckZ(BODY.depth)).toBe(BODY.height + BODY.rise)
   })
 
-  test("the cartridge stands on the deck, clear of the block beside it", () => {
+  test("the sweep leaves the flat gently and ends steep, as a quarter round does", () => {
+    const start = deckZ(BODY.step + 1) - deckZ(BODY.step)
+    const end = deckZ(BODY.step + BODY.sweep) - deckZ(BODY.step + BODY.sweep - 1)
+    expect(start).toBeLessThan(0.2)
+    expect(end).toBeGreaterThan(start * 10)
+  })
+
+  test("the cartridge stands on the deck, in its middle, clear of the block beside it", () => {
     expect(CART.left).toBeGreaterThan(0)
     expect(CART.left + CART.width).toBeLessThanOrEqual(BODY.deck)
+    expect(CART.left * 2 + CART.width).toBeCloseTo(BODY.deck, 10)
+    expect(CART.at).toBeGreaterThanOrEqual(BODY.step + BODY.sweep)
     expect(CART.at + CART.depth).toBeLessThanOrEqual(BODY.depth)
+  })
+
+  test("it is a compact box, not a slab: about as deep as wide, the cartridge near half of it", () => {
+    const [left, front] = at(0, 0, 0)
+    const [right, back] = at(BODY.width, BODY.depth, BODY.height + BODY.rise)
+    const wide = right - left
+    const tall = front - back + CART.height - CART.sunk
+    expect(wide / tall).toBeGreaterThan(0.8)
+    expect(wide / tall).toBeLessThan(1.25)
+    expect(CART.width / BODY.width).toBeGreaterThan(0.4)
+    expect(left).toBeGreaterThan(0)
+    expect(right).toBeLessThan(320)
+    // Centred in the picture, to within a few units.
+    expect(Math.abs((left + right) / 2 - 160)).toBeLessThan(4)
+  })
+
+  test("the block is lower than the deck all the way, and steps up where the sweep ends", () => {
+    expect(BLOCK.low).toBeLessThan(BODY.height)
+    expect(BLOCK.high).toBeLessThan(BODY.height + BODY.rise)
+    expect(BLOCK.high).toBeGreaterThan(BLOCK.low)
+    expect(BLOCK.step).toBe(BODY.step + BODY.sweep)
+    expect(BODY.deck).toBeLessThan(BODY.width)
   })
 })

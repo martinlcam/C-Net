@@ -4,27 +4,24 @@
  * data-phase and data-power on .scene; every move is a transform or an opacity, one beat
  * (300ms) at most, eased like the rest of the site.
  *
- * The drawing is flat colour inside thin dark outlines, lit like an arcade at night: neon pink,
- * purple and blue, and white where the picture it follows is cream. Its colours are all here.
- * The glow is a soft line round the machine and a pool of light under it, with no filters.
+ * The drawing is flat: solid fills inside thin dark outlines, on one dark colour. The machine is
+ * white, with a second tone of white on the faces turned away; neon pink, purple and blue are
+ * kept to its small parts. Its colours are all here. Nothing is graded, blurred or shadowed.
  */
 
 .scene {
   --line: #15102e;
   --white: #ffffff;
-  --front: #f3eeff;
+  --away: #dfdcee;
   --pink: #ff3db8;
   --pink-deep: #c2188b;
   --purple: #9a4dff;
   --purple-deep: #6a25e0;
-  --purple-hi: #c59bff;
   --blue: #2e7bff;
   --blue-deep: #1b46d6;
-  --blue-hi: #62b0ff;
-  --band: #2a1466;
-  --glass: #140b38;
-  --led: #4b3a8c;
-  --vfd: #6fe3ff;
+  --glass: #15102e;
+  --led: #c3bfd6;
+  --word: #6fe3ff;
   position: absolute;
   inset: 0;
   container-type: size;
@@ -34,15 +31,15 @@
 
 .scene[data-power="boot"],
 .scene[data-power="on"] {
-  --led: #4fd8ff;
+  --led: #2e7bff;
 }
 .scene[data-power="fault"] {
   --led: #ff3355;
-  --vfd: #ff6a85;
+  --word: #ff6a85;
 }
 .scene[data-power="eject"],
 .scene[data-phase="seating"] {
-  --led: #ff6ad0;
+  --led: #ff3db8;
 }
 
 .set {
@@ -55,39 +52,6 @@
   width: var(--w);
   aspect-ratio: 16 / 9;
   translate: -50% -50%;
-}
-
-/* The table the console stands on, running off both sides and the bottom of any screen. */
-.table {
-  position: absolute;
-  left: -100cqw;
-  right: -100cqw;
-  top: 84%;
-  bottom: -100cqh;
-  background: linear-gradient(#1b1240, #120c2b 60%);
-  border-top: calc(var(--u) * 0.8) solid #7b3dff;
-  box-shadow: 0 0 calc(var(--u) * 10) rgba(154, 77, 255, 0.45);
-}
-
-/* The game's own colour, thrown on the wall once the machine is on. */
-.wash {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: -8%;
-  height: 96%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--glow), transparent);
-  opacity: 0;
-  transition: opacity 300ms var(--ease-snap);
-}
-.scene[data-power="boot"] .wash {
-  animation:
-    jbx-strike 300ms var(--ease-snap) both,
-    jbx-breathe 1800ms ease-in-out 300ms infinite alternate;
-}
-.scene[data-power="on"] .wash {
-  opacity: 0.34;
 }
 
 .rig {
@@ -115,115 +79,29 @@
   stroke-linecap: round;
 }
 
-.poolIn {
-  stop-color: #ff3db8;
-  stop-opacity: 0.55;
+/* The machine: white where it faces the viewer or the ceiling, the second tone where it does not. */
+.body {
+  fill: var(--white);
 }
-.poolOut {
-  stop-color: #7b3dff;
-  stop-opacity: 0;
-}
-.halo,
-.haloWide {
-  fill: none;
-  stroke: var(--pink);
-  stroke-linejoin: round;
-}
-.haloWide {
-  stroke: var(--purple);
-  stroke-width: 9;
-  opacity: 0.2;
-}
-.halo {
-  stroke-width: 4;
-  opacity: 0.38;
+.away {
+  fill: var(--away);
 }
 .base {
-  fill: var(--pink);
+  fill: var(--purple);
 }
 .baseSide {
-  fill: var(--pink-deep);
-}
-.shell {
-  fill: var(--front);
-}
-.band {
-  fill: var(--band);
-}
-.blockSide {
-  fill: var(--blue-deep);
-}
-.blockTrim {
   fill: var(--purple-deep);
 }
-.blockFront,
-.riser {
-  fill: var(--blue);
-}
-.tread,
-.blockTop {
-  fill: var(--blue-hi);
-}
-.channel {
-  fill: none;
-  stroke: var(--blue-deep);
-  stroke-width: 2.2;
-}
-.rim {
+.slotRim {
   fill: var(--pink);
 }
-.rimSide {
-  fill: var(--pink-deep);
-}
-.sweepFoot {
-  stop-color: var(--purple);
-}
-.sweepDip {
-  stop-color: var(--purple-deep);
-}
-.sweepCrest {
-  stop-color: var(--purple-hi);
-}
-.collar {
-  fill: var(--white);
-}
 .slot {
-  fill: #07041a;
-}
-.slotWall {
-  fill: var(--band);
-  stroke-width: 0.6;
-}
-.panel {
-  fill: var(--white);
-}
-.recess {
-  fill: var(--purple-hi);
-  stroke-width: 0.8;
-}
-.window {
-  fill: var(--glass);
-  stroke-width: 0.8;
-}
-.groove {
-  fill: none;
-  stroke-width: 1.5;
+  fill: var(--line);
 }
 .pad {
-  fill: var(--white);
+  fill: var(--purple);
 }
-.padSide {
-  fill: var(--pink-deep);
-}
-.front {
-  fill: var(--white);
-}
-.shine {
-  fill: none;
-  stroke: #ffd3f1;
-  stroke-width: 1;
-}
-.light {
+.window {
   fill: var(--glass);
 }
 
@@ -267,9 +145,9 @@
   transform: translateY(2.2px);
 }
 
+/* The light on the front: grey while off, blue with a game in, pulsing while it loads. */
 .led {
   fill: var(--led);
-  stroke: none;
   transition: fill 150ms var(--ease-snap);
 }
 .scene[data-power="boot"] .led {
@@ -280,33 +158,15 @@
   animation: jbx-blink 600ms steps(1, end) infinite;
 }
 
-/* The three dots on the front: lit while a game is in, chasing while it loads. */
-.dot {
-  stroke-width: 0.9;
-  fill: var(--band);
-  transition: fill 150ms var(--ease-snap);
-}
-.scene:is([data-power="boot"], [data-power="on"]) .dotPink {
-  fill: var(--pink);
-}
-.scene:is([data-power="boot"], [data-power="on"]) .dotPurple {
-  fill: var(--purple);
-}
-.scene:is([data-power="boot"], [data-power="on"]) .dotBlue {
-  fill: var(--blue);
-}
-.scene[data-power="boot"] .dot {
-  animation: jbx-chase 480ms steps(1, end) infinite;
-}
-
-/* The window on the deck. */
+/* The window on the front. */
 .word {
-  fill: var(--vfd);
+  fill: var(--word);
   stroke: none;
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 5.6px;
+  font-size: 7.4px;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
+  text-anchor: middle;
 }
 .scene[data-power="off"] .word {
   animation: jbx-blink 900ms steps(1, end) infinite;
@@ -345,8 +205,9 @@
 }
 
 /*
- * The cartridge is the pack's own, not the scene's: its plastic is the pack's colour, darkened,
- * and nothing on it is neon, so it stands apart from the machine whichever pack it is.
+ * The cartridge is the pack's own, not the scene's: its plastic is the pack's colour, flat, with
+ * a lighter tone of it on top and a darker one down the side, so it stands apart from the white
+ * machine whichever pack it is.
  */
 .cartArt {
   /* Its own, as it is also drawn in the air, outside the scene. */
@@ -357,25 +218,19 @@
   overflow: visible;
 }
 .cartShell {
-  fill: color-mix(in srgb, var(--shell, var(--bg)) 72%, #15102e);
+  fill: var(--shell, var(--bg));
 }
 .cartTop {
-  fill: color-mix(in srgb, var(--shell, var(--bg)) 58%, #ffffff);
+  fill: color-mix(in srgb, var(--shell, var(--bg)) 55%, #ffffff);
 }
 .cartSide {
-  fill: color-mix(in srgb, var(--shell, var(--bg)) 42%, #15102e);
+  fill: color-mix(in srgb, var(--shell, var(--bg)) 62%, #15102e);
 }
 .vent {
   fill: none;
-  stroke-width: 1.1;
 }
-.grip {
-  fill: none;
-  opacity: 0.5;
-}
-.ring {
-  fill: var(--ring, var(--accent));
-  stroke-width: 0.8;
+.mount {
+  fill: #ffffff;
 }
 .label {
   fill: var(--bg);
@@ -383,33 +238,11 @@
 }
 .labelEdge {
   fill: none;
-  stroke-width: 0.9;
 }
-/*
- * A cover picture on the label. It is a print, not a drawing, so it is set in as a sticker is:
- * a light line just inside the label's outline, a flat sheen across its top left corner as on
- * the shelf's shrink-wrap, and a little shade at its foot where the cartridge's lip stands over
- * it. All flat and faint: the cover must still read.
- */
+/* While a cover picture is on its way the label is blank, in a tone of the cartridge's colour. */
 .labelBlank {
   fill: color-mix(in srgb, var(--shell, var(--bg)) 34%, #15102e);
   stroke: none;
-}
-.pictureSheen {
-  fill: #ffffff;
-  opacity: 0.1;
-  stroke: none;
-}
-.pictureFoot {
-  fill: #15102e;
-  opacity: 0.2;
-  stroke: none;
-}
-.pictureInner {
-  fill: none;
-  stroke: #ffffff;
-  stroke-width: 0.45;
-  opacity: 0.38;
 }
 .pictureLate {
   animation: jbx-picture-in 150ms var(--ease-snap, cubic-bezier(0.22, 1, 0.36, 1)) both;
@@ -685,7 +518,6 @@
   height: 0;
   pointer-events: none;
   will-change: transform, opacity;
-  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.35));
 }
 .flightShape {
   position: absolute;
@@ -717,28 +549,6 @@
     transform: scale(1.4);
   }
 }
-@keyframes jbx-strike {
-  0% {
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.6;
-  }
-  55% {
-    opacity: 0.12;
-  }
-  100% {
-    opacity: 0.3;
-  }
-}
-@keyframes jbx-breathe {
-  from {
-    opacity: 0.3;
-  }
-  to {
-    opacity: 0.16;
-  }
-}
 @keyframes jbx-pulse {
   from {
     opacity: 1;
@@ -757,23 +567,12 @@
     opacity: 0.2;
   }
 }
-@keyframes jbx-chase {
-  0%,
-  33% {
-    opacity: 1;
-  }
-  34%,
-  100% {
-    opacity: 0.25;
-  }
-}
-
 /* Nothing travels: the poses change at once, under the fades. */
 @media (prefers-reduced-motion: reduce) {
-  .scene[data-phase] :is(.cart, .keyTop, .wash) {
+  .scene[data-phase] :is(.cart, .keyTop) {
     transition: none;
   }
-  .scene[data-phase][data-power] :is(.rig, .wash, .led, .dot, .word, .statusLight) {
+  .scene[data-phase][data-power] :is(.rig, .led, .word, .statusLight) {
     animation: none;
   }
   .scene[data-phase] :is(.aside, .playKey::before) {
@@ -782,8 +581,5 @@
   /* The ring stays where it is, faint, so the play key is still marked out. */
   .scene[data-phase] .playKey::before {
     opacity: 0.6;
-  }
-  .scene[data-phase][data-power="boot"] .wash {
-    opacity: 0.3;
   }
 }
