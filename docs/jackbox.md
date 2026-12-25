@@ -390,6 +390,21 @@ Full screen is always the shelf's own, on the screen element around the frame
   was picked, as the shelf is no longer in view; otherwise it flies up from its place on the
   shelf. An eject plays where the screen is. When the machine is idle again the shelf leaves
   full screen itself, and the box flies home once the page is back.
+- **The console's drawing** (`console-art.tsx`, measured in `console-draw.ts`) is SVG and CSS
+  in code, with no image files: a chunky flat-coloured machine with dark outlines, seen from
+  the front with its deck and right side running back (an oblique view, so the cartridge's
+  label faces the viewer and going in or out is one straight move down or up). The cartridge
+  is the picked pack: it takes the pack's colours from `bookcase-layout.ts` and has its title
+  and number on the label, and the box turns into it in the air on the way from the shelf (and
+  back into the box on the way home). The window on the deck shows INSERT, LOADING, READY or
+  ERROR, and the same word is on a chip in the picture's corner, which stays readable at phone
+  width. The red key on the deck is a real button that ejects, for whoever may stop the game;
+  the Eject button under the stage stays.
+- **The host** (`host.ts`) is named under the stage, as `Host: NAME`, while a game is starting
+  or running, to everyone looking at the shelf. It is the status's `owner`, which is already
+  the display name of whoever started the game (their email's local part when the account has
+  no name) and never the address; while one's own pick is still on its way, it is one's own
+  name from the shelf token. It is outside the stage, so it is not shown in full screen.
 
 ## Redis ACL for the agent
 

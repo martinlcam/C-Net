@@ -46,6 +46,7 @@ export default async function JackboxPage() {
       streamUrl={jackboxStreamUrl()}
       seatUrl={jackboxSeatExchangeUrl()}
       superuser={isSuperuser(shelf.email)}
+      you={shelf.name}
     />
   )
 }

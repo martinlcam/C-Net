@@ -4,6 +4,7 @@ import type { JackboxPack } from "@cnet/core/jackbox/packs"
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion"
 import {
   CircleAlert,
+  Crown,
   EyeOff,
   LogIn,
   Maximize2,
@@ -36,6 +37,7 @@ import { boxLook } from "./bookcase-layout"
 import { ConsoleScene, ReturnFlight } from "./console"
 import type { ConsolePhase } from "./console-phase"
 import { autoFullscreenWanted, enterFullscreen, isFullscreenKey } from "./fullscreen"
+import { hostName } from "./host"
 import { type FlightNotes, useConsole } from "./use-console"
 
 type Props = {
@@ -44,6 +46,8 @@ type Props = {
   /** Where a seat ticket is spent for the stream host's seat cookie (the edge's /_jbx/seat). */
   seatUrl: string
   superuser: boolean
+  /** The display name of whoever is signed in here: the host, for a game they start. */
+  you: string
 }
 
 const POLL_MS = 3_000
@@ -73,7 +77,7 @@ function packTitle(catalogue: JackboxPack[], id: string | null): string {
   return catalogue.find((p) => p.id === id)?.title ?? "the pack"
 }
 
-export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Props>) {
+export function Shelf({ catalogue, streamUrl, seatUrl, superuser, you }: Readonly<Props>) {
   const [status, setStatus] = useState<JackboxStatus | null>(null)
   const [reconnecting, setReconnecting] = useState(false)
   const [signedOut, setSignedOut] = useState(false)
@@ -208,6 +212,7 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
           held={deck.held}
           notes={deck.notes}
           title={packTitle(catalogue, loaded)}
+          host={hostName(deck.status, pick !== null, you)}
           pack={loadedPack}
           streamUrl={streamUrl}
           joined={joined && deck.status.seated}
@@ -360,6 +365,7 @@ function Stage({
   held,
   notes,
   title,
+  host,
   pack,
   streamUrl,
   joined,
@@ -378,6 +384,8 @@ function Stage({
   held: boolean
   notes: FlightNotes
   title: string
+  /** Who started the game, by display name; said under the screen, so not in full screen. */
+  host: string | null
   pack: JackboxPack | null
   streamUrl: string
   joined: boolean
@@ -515,6 +523,8 @@ function Stage({
             notes={notes}
             aside={prompt.aside}
             action={prompt.action}
+            onEject={status.canStop ? onStop : undefined}
+            ejectDisabled={busy !== null}
           >
             <output className="sr-only">
               {title}: {STATE_LABEL[state]}
@@ -524,7 +534,10 @@ function Stage({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-4">
-        <div className="flex flex-wrap items-center gap-2">{moderation}</div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {host && <Host name={host} />}
+          {moderation}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {joined && live && (
             <>
@@ -567,6 +580,22 @@ function Stage({
         </div>
       </div>
     </section>
+  )
+}
+
+/*
+ * Who started the game on the stage. It stands under the screen, outside the element that goes
+ * full screen, so it is on the page and never over the picture.
+ */
+function Host({ name }: Readonly<{ name: string }>) {
+  return (
+    <p className="flex h-10 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gc-surface px-3 text-gc-ink text-sm">
+      <Crown className="size-4 shrink-0" aria-hidden="true" />
+      <span className="shrink-0 text-gc-muted">Host:</span>
+      <span className="truncate font-semibold" title={name}>
+        {name}
+      </span>
+    </p>
   )
 }
 
