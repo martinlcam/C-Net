@@ -292,9 +292,18 @@ export class JackboxService {
     return { siteOrigin: this.config.siteOrigin, shelfUrl: this.config.shelfUrl }
   }
 
+  /**
+   * The configured shelf origin when `origin` is exactly it, otherwise null. What comes back is
+   * the configuration's own string, never the request's, so it is safe to name in a header.
+   */
+  allowedShelfOrigin(origin: string | undefined): string | null {
+    const shelf = this.config.shelfOrigin
+    return origin === shelf ? shelf : null
+  }
+
   /** Whether `origin` is the shelf's, the only page that may exchange a seat ticket. */
   isShelfOrigin(origin: string | undefined): boolean {
-    return !!origin && origin === this.config.shelfOrigin
+    return this.allowedShelfOrigin(origin) !== null
   }
 
   /**

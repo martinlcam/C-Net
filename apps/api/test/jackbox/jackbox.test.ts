@@ -521,6 +521,47 @@ describe.skipIf(!REDIS_URL)("jackbox API", () => {
     expect((await fetch(seatUrl)).status).toBe(404)
   })
 
+  test("seat exchange: a live ticket from any other origin is neither named nor seated", async () => {
+    const { ticket } = (await api("POST", "/join", BOB())).body
+    const hostile = [
+      "https://evil.example",
+      "https://martin.test.evil.example",
+      "https://evilmartin.test",
+      "https://jackbox.martin.test.evil.example",
+      "http://martin.test",
+      SITE,
+      "http://jackbox.martin.test",
+      "null",
+      "https://jackbox.martin.test:8443",
+      "https://JACKBOX.Martin.Test",
+      "https://jackbox.martin.test.",
+      "https://jackbox.martin.test/",
+      `${SHELF_ORIGIN}, https://evil.example`,
+      null,
+    ]
+    for (const [i, origin] of hostile.entries()) {
+      // Each from its own address, so the exchange's rate limit is not what refuses it.
+      const r = await fetch(seatUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain",
+          "CF-Connecting-IP": `198.51.100.${i + 1}`,
+          ...(origin === null ? {} : { Origin: origin }),
+        },
+        body: ticket,
+      })
+      expect(r.status).toBe(403)
+      expect(r.headers.get("access-control-allow-origin")).toBeNull()
+      expect(r.headers.get("access-control-allow-credentials")).toBeNull()
+      expect(r.headers.get("vary")).toBe("Origin")
+      expect(r.headers.getSetCookie()).toEqual([])
+    }
+    // None of them spent it: the shelf still can.
+    const ok = await exchange(ticket)
+    expect(ok.status).toBe(204)
+    expect(ok.headers.get("access-control-allow-origin")).toBe(SHELF_ORIGIN)
+  })
+
   test("seat exchange: a body over the cap is refused unread, whatever its framing", async () => {
     // Declared too long: refused on the header alone, before the body is read.
     const declared = await new Promise<number>((resolve, reject) => {
