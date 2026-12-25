@@ -391,15 +391,53 @@ Full screen is always the shelf's own, on the screen element around the frame
   shelf. An eject plays where the screen is. When the machine is idle again the shelf leaves
   full screen itself, and the box flies home once the page is back.
 - **The console's drawing** (`console-art.tsx`, measured in `console-draw.ts`) is SVG and CSS
-  in code, with no image files: a chunky flat-coloured machine with dark outlines, seen from
-  the front with its deck and right side running back (an oblique view, so the cartridge's
-  label faces the viewer and going in or out is one straight move down or up). The cartridge
-  is the picked pack: it takes the pack's colours from `bookcase-layout.ts` and has its title
-  and number on the label, and the box turns into it in the air on the way from the shelf (and
-  back into the box on the way home). The window on the deck shows INSERT, LOADING, READY or
-  ERROR, and the same word is on a chip in the picture's corner, which stays readable at phone
-  width. The red key on the deck is a real button that ejects, for whoever may stop the game;
-  the Eject button under the stage stays.
+  in code, with no image files: a chunky machine with thin dark outlines, turned to face the
+  viewer and seen a little from above, so its deck and right side still show (an oblique view:
+  the cartridge's label reads straight, and going in or out is one straight move down or up).
+  The deck rises in a sweep to the slot at the back, a stepped block stands at the back right,
+  and the front lip has a slot light and three dots. The machine alone is neon: pink `#ff3db8`
+  (deep `#c2188b`), purple `#9a4dff` (deep `#6a25e0`, light `#c59bff`), blue `#2e7bff` (deep
+  `#1b46d6`, light `#62b0ff`), white `#ffffff` (panel `#f3eeff`), outlines `#15102e`, on a
+  `#0d0a1f` screen; its glow is two wide faint strokes and a gradient, with no filters. The
+  window on the deck shows INSERT, LOADING, READY, ERROR or EJECT, and the same word is on a
+  chip in the picture's corner, which stays readable at phone width.
+- **The cartridge** is the picked pack, in the pack's own colours from `bookcase-layout.ts`,
+  not the machine's. Each pack has its own label (`cart-cover.ts`): a backdrop, a way of
+  lettering the title and a place for its number, so the packs are told apart by more than
+  colour. The labels are drawn from scratch and hold no Jackbox artwork. `CART_LABEL` in that
+  file is the one switch: `"drawn"` (as shipped) draws every label; `"cover"` lays a picture
+  from `public/jackbox/covers/<id>.webp` over the drawn label for each pack named in
+  `PICTURED`, and falls back to the drawn one where a picture is missing or fails to load.
+  No cover pictures are in the repository. The box turns into the cartridge in the air on the
+  way from the shelf, and back on the way home.
+- **The two keys** on the deck are real buttons, at least 44 px across however small the
+  picture. The pink one, with the eject sign, ejects, for whoever may stop the game; the Eject
+  button under the stage stays. The blue one, with the play sign, is how one joins a running
+  game (or tries again when the seats were full): it is lit, and a ring leaves it now and then
+  so it is found. It does what the large join tile did before it, in the same click.
+- **Sound** (`console-sound.ts`, `use-console-sound.ts`): the console plays short recorded
+  clips at its own moments: the slide as the box is pushed in (`seating`), the click home
+  (`latching`), a bell when a boot this page watched ends (`ready`), the box coming out
+  (`ejecting`), a double click for a refused start or a machine error, and a key for the two
+  keys. Nothing is fetched or played before the visitor's first click or key press on the
+  page; nothing plays while the stream is up, and a clip still sounding is stopped when it
+  comes up. The speaker button in the picture's corner turns them off and on, remembered in
+  `localStorage` (`jbx-console-muted`). Volume is 0.4. Reduced motion does not mute; it only
+  drops the slide, as nothing travels then. No sound is synthesised. The clips are in
+  `apps/web/public/jackbox/sounds`, mono 44.1 kHz MP3 at 96 kbit/s, 32.6 KB together, each
+  cut from a CC0 1.0 recording on Freesound (the high-quality MP3 preview of it), faded at
+  both ends and levelled to a peak near -3 dB:
+
+  | File | Size | Cut | From | By |
+  | --- | --- | --- | --- | --- |
+  | `insert.mp3` | 5.3 KB | 1.48 s to 1.88 s | [Cartridge](https://freesound.org/people/CrimsonGalaxies/sounds/723363/) | CrimsonGalaxies |
+  | `latch.mp3` | 2.5 KB | 1.24 s to 1.42 s | [Inserting and Removing GBA Cartridge](https://freesound.org/people/DexD73/sounds/677386/) | DexD73 |
+  | `eject.mp3` | 7.2 KB | 3.18 s to 3.74 s | the same recording | DexD73 |
+  | `key.mp3` | 2.2 KB | 0.06 s to 0.21 s | [Keyboard - Press down](https://freesound.org/people/Foxfire-/sounds/570754/) | Foxfire- |
+  | `ready.mp3` | 11.9 KB | 0.04 s to 1.00 s | [toaster oven ding.wav](https://freesound.org/people/sethlind/sounds/265012/) | sethlind |
+  | `refused.mp3` | 3.4 KB | 0.00 s to 0.25 s | [Relay 2](https://freesound.org/people/JoontheFloof/sounds/740252/) | JoontheFloof |
+
+  CC0 asks for no credit; they are credited on `/attributions` all the same.
 - **The host** (`host.ts`) is named under the stage, as `Host: NAME`, while a game is starting
   or running, to everyone looking at the shelf. It is the status's `owner`, which is already
   the display name of whoever started the game (their email's local part when the account has

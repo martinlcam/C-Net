@@ -44,6 +44,13 @@ const ASSETS: { name: string; use: string; owner: string; terms: string; href?: 
     terms: "Copyright AudioNerdz; freeware artwork",
     href: "http://www.audionerdz.nl/",
   },
+  {
+    name: "Console sounds on the Jackbox shelf",
+    use: "Six short clips cut from field recordings on Freesound (docs/jackbox.md lists each): a game cartridge going into a console and coming out of a handheld, a keyboard key, a toaster oven's bell and a relay",
+    owner: "CrimsonGalaxies, DexD73, Foxfire-, sethlind and JoontheFloof",
+    terms: "CC0 1.0",
+    href: "https://freesound.org/",
+  },
 ]
 
 export default function AttributionsPage() {

@@ -39,6 +39,7 @@ import type { ConsolePhase } from "./console-phase"
 import { autoFullscreenWanted, enterFullscreen, isFullscreenKey } from "./fullscreen"
 import { hostName } from "./host"
 import { type FlightNotes, useConsole } from "./use-console"
+import { type ConsoleSound, useConsoleSound } from "./use-console-sound"
 
 type Props = {
   catalogue: JackboxPack[]
@@ -159,6 +160,12 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser, you }: Readonl
   // is what puts the stage on the page in the click, before the machine has said anything.
   const deck = useConsole(status, pick, problem)
   const { holdForScreen } = deck
+  // Here, not in the stage: the stage is not on the page yet for the click that picks a box,
+  // and that click is what lets the box be heard going in. Silent once the game's own sound is up.
+  const sound = useConsoleSound(
+    deck.phase,
+    joined && deck.status?.seated === true && deck.status.state === "running"
+  )
 
   /*
    * A pick shows the screen, starting, in the click itself, and takes it full screen there once:
@@ -211,6 +218,7 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser, you }: Readonl
           phase={deck.phase}
           held={deck.held}
           notes={deck.notes}
+          sound={sound}
           title={packTitle(catalogue, loaded)}
           host={hostName(deck.status, pick !== null, you)}
           pack={loadedPack}
@@ -364,6 +372,7 @@ function Stage({
   phase,
   held,
   notes,
+  sound,
   title,
   host,
   pack,
@@ -383,6 +392,8 @@ function Stage({
   /** The phase has not started its clock yet: the screen is still changing size. */
   held: boolean
   notes: FlightNotes
+  /** The console's own clicks and signals (use-console-sound.ts). */
+  sound: ConsoleSound
   title: string
   /** Who started the game, by display name; said under the screen, so not in full screen. */
   host: string | null
@@ -442,7 +453,17 @@ function Stage({
 
   const look = pack ? boxLook(pack) : null
   const fullScreen = realFull || pseudoFull
-  const prompt = stagePrompt({ state, error: status.error, full, cap: status.cap, onJoin })
+  const pressed = (then: () => void) => () => {
+    sound.press()
+    then()
+  }
+  const prompt = stagePrompt({
+    state,
+    error: status.error,
+    full,
+    cap: status.cap,
+    onJoin: pressed(onJoin),
+  })
 
   // F does what the button does; before the picture is up it can only take real full screen,
   // since the viewport-filling stand-in has its leave button only over the picture.
@@ -522,9 +543,10 @@ function Stage({
             look={look}
             notes={notes}
             aside={prompt.aside}
-            action={prompt.action}
-            onEject={status.canStop ? onStop : undefined}
+            play={prompt.play}
+            onEject={status.canStop ? pressed(onStop) : undefined}
             ejectDisabled={busy !== null}
+            sound={{ muted: sound.muted, onToggle: sound.toggleMuted }}
           >
             <output className="sr-only">
               {title}: {STATE_LABEL[state]}
@@ -589,10 +611,10 @@ function Stage({
  */
 function Host({ name }: Readonly<{ name: string }>) {
   return (
-    <p className="flex h-10 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gc-surface px-3 text-gc-ink text-sm">
-      <Crown className="size-4 shrink-0" aria-hidden="true" />
+    <p className="flex h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gc-surface px-3.5 text-base text-gc-ink">
+      <Crown className="size-5 shrink-0" aria-hidden="true" />
       <span className="shrink-0 text-gc-muted">Host:</span>
-      <span className="truncate font-semibold" title={name}>
+      <span className="truncate font-bold" title={name}>
         {name}
       </span>
     </p>
@@ -600,13 +622,15 @@ function Host({ name }: Readonly<{ name: string }>) {
 }
 
 /* Sized by the console's picture (console.module.css): a thumb's width on a phone, up from there. */
-const PRESS = "size-[var(--press)] bg-gc-paper text-gc-ink hover:bg-gc-paper-dim"
 const PRESS_ICON = "size-[42%]"
 
+type Play = { label: string; onPress: () => void }
+
 /*
- * What the screen offers while the stream is not up, set either side of the box in the console:
- * the thing to press (join, or try again) on its right, what there is to know (the seats are
- * all taken, the machine hit a problem) on its left.
+ * What the screen offers while the stream is not up. The thing to press is the blue play key on
+ * the console's deck: it joins the game, with its sound, or tries again when the seats were all
+ * taken. What there is to know (the seats are all taken, the machine hit a problem) stands to
+ * the left of the box in the console.
  */
 function stagePrompt({
   state,
@@ -620,7 +644,7 @@ function stagePrompt({
   full: boolean
   cap: number
   onJoin: () => void
-}>): { aside: React.ReactNode; action: React.ReactNode } {
+}>): { aside: React.ReactNode; play: Play | undefined } {
   if (state === "error") {
     const said = error ? `The machine hit a problem: ${error}` : "The machine hit a problem"
     return {
@@ -630,10 +654,10 @@ function stagePrompt({
           <span className="sr-only">{said}</span>
         </span>
       ),
-      action: null,
+      play: undefined,
     }
   }
-  if (state !== "running") return { aside: null, action: null }
+  if (state !== "running") return { aside: null, play: undefined }
   if (full) {
     return {
       aside: (
@@ -645,21 +669,10 @@ function stagePrompt({
           <span className="sr-only">All {cap} seats are taken.</span>
         </span>
       ),
-      action: (
-        <IconButton label="Try again" onClick={onJoin} className={PRESS}>
-          <RefreshCw className={PRESS_ICON} aria-hidden="true" />
-        </IconButton>
-      ),
+      play: { label: "Try again", onPress: onJoin },
     }
   }
-  return {
-    aside: null,
-    action: (
-      <IconButton label="Join (with sound)" onClick={onJoin} className={PRESS}>
-        <Volume2 className={PRESS_ICON} aria-hidden="true" />
-      </IconButton>
-    ),
-  }
+  return { aside: null, play: { label: "Join (with sound)", onPress: onJoin } }
 }
 
 /*

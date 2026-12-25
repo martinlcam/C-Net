@@ -9,6 +9,7 @@ import {
   CART_DROP,
   CART_HUNG,
   cartLabel,
+  deckZ,
   LABEL_TITLE,
   roundedPath,
   SLOT_Y,
@@ -139,5 +140,24 @@ describe("the box turning into the cartridge in the air", () => {
     expect(aspectAt(0.2, 0)).toBe(0.2)
     expect(aspectAt(0.2, 1)).toBeCloseTo(CART_ASPECT, 10)
     expect(aspectAt(0.2, 0.5)).toBeCloseTo((0.2 + CART_ASPECT) / 2, 10)
+  })
+})
+
+describe("the machine's measurements", () => {
+  test("the deck is flat at the front and rises, never falls, to the slot", () => {
+    expect(deckZ(0)).toBe(BODY.height)
+    let last = deckZ(0)
+    for (let depth = 0; depth <= BODY.depth; depth += 2) {
+      const z = deckZ(depth)
+      expect(z).toBeGreaterThanOrEqual(last)
+      last = z
+    }
+    expect(deckZ(BODY.depth)).toBe(BODY.height + BODY.rise)
+  })
+
+  test("the cartridge stands on the deck, clear of the block beside it", () => {
+    expect(CART.left).toBeGreaterThan(0)
+    expect(CART.left + CART.width).toBeLessThanOrEqual(BODY.deck)
+    expect(CART.at + CART.depth).toBeLessThanOrEqual(BODY.depth)
   })
 })

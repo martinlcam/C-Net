@@ -1,13 +1,14 @@
 "use client"
 
 import { AnimatePresence, cubicBezier, motion, useReducedMotion } from "framer-motion"
+import { Volume2, VolumeX } from "lucide-react"
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { BoxArt, SLOT_ATTR } from "./bookcase"
 import type { BoxLook } from "./bookcase-layout"
 import css from "./console.module.css"
-import { CartArt, ConsoleBack, ConsoleFront, EJECT_AT } from "./console-art"
+import { CART_MIDDLE, CartArt, ConsoleBack, ConsoleFront, EJECT_AT, PLAY_AT } from "./console-art"
 import { aspectAt, CART_ASPECT, CART_DROP, CART_HUNG, CART_VIEW, turnAt } from "./console-draw"
 import { BEAT_MS, type ConsolePhase } from "./console-phase"
 import { type FlightNotes, type Spot, spotOf } from "./use-console"
@@ -74,11 +75,16 @@ type Props = {
   notes: FlightNotes
   /** What there is to know (the seats are full, an error), set to the left of the box. */
   aside?: ReactNode
-  /** The thing to press (join, try again), set to the right of the box. */
-  action?: ReactNode
-  /** Pressing the machine's red key ejects the game; left out for those who may not. */
+  /**
+   * Pressing the machine's blue key joins the game (or tries again): its name for screen
+   * readers and the tooltip, and what it does. Left out when there is nothing to join.
+   */
+  play?: { label: string; onPress: () => void }
+  /** Pressing the machine's pink key ejects the game; left out for those who may not. */
   onEject?: () => void
   ejectDisabled?: boolean
+  /** The console's own sounds: whether they are off, and the button that turns them. */
+  sound?: { muted: boolean; onToggle: () => void }
   /** Said to screen readers only. */
   children?: ReactNode
 }
@@ -91,9 +97,10 @@ export function ConsoleScene({
   look,
   notes,
   aside,
-  action,
+  play,
   onEject,
   ejectDisabled = false,
+  sound,
   children,
 }: Readonly<Props>) {
   const reduce = useReducedMotion() ?? false
@@ -137,6 +144,7 @@ export function ConsoleScene({
             className={css.scene}
             data-phase={phase}
             data-power={power}
+            data-play={play ? "" : undefined}
             style={vars}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, scale: 1, transition: { duration: 0.15, ease: SNAP } }}
@@ -168,13 +176,37 @@ export function ConsoleScene({
                   }}
                   onClick={onEject}
                   disabled={ejectDisabled}
-                  aria-label="Eject (the red key on the console)"
+                  aria-label="Eject (the pink key on the console)"
                   title="Eject"
                 />
               )}
-              <div className={css.message}>
+              {play && (
+                <button
+                  type="button"
+                  className={css.playKey}
+                  style={{
+                    left: `${(PLAY_AT.x / 320) * 100}%`,
+                    top: `${(PLAY_AT.y / 180) * 100}%`,
+                  }}
+                  onClick={play.onPress}
+                  aria-label={`${play.label} (the blue key on the console)`}
+                  title={play.label}
+                />
+              )}
+              {sound && (
+                <button
+                  type="button"
+                  className={css.muteKey}
+                  onClick={sound.onToggle}
+                  aria-pressed={sound.muted}
+                  aria-label="Mute the console's sounds"
+                  title={sound.muted ? "Console sounds are off" : "Console sounds are on"}
+                >
+                  {sound.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+                </button>
+              )}
+              <div className={css.message} style={{ right: `${(1 - CART_MIDDLE / 320) * 100}%` }}>
                 {aside && <div className={css.aside}>{aside}</div>}
-                {action && <div className={css.action}>{action}</div>}
                 {children}
               </div>
             </div>

@@ -1,4 +1,5 @@
 import type { JackboxPack } from "@cnet/core/jackbox/packs"
+import { type Cover, coverOf } from "./cart-cover"
 
 /*
  * Where each pack stands on the drawn shelf and how its box looks. Everything is seeded by the
@@ -42,6 +43,8 @@ export type BoxLook = {
   /** The big number under the title, for the numbered packs. */
   numeral: string | null
   badge: string
+  /** How the pack's cartridge label is set (cart-cover.ts). */
+  cover: Cover
 }
 
 export type Pose = "stand" | "lie" | "gap"
@@ -153,6 +156,7 @@ export function boxLook(pack: JackboxPack): BoxLook {
     top: round(1.4 + r() * 1.4),
     sheen: Math.round(18 + r() * 50),
     ...spineWords(pack, r() < 0.4),
+    cover: coverOf(pack.id),
   }
 }
 

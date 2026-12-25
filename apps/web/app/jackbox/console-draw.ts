@@ -5,30 +5,52 @@ import type { BoxLook } from "./bookcase-layout"
  * apart from the drawing (console-art.tsx) so they can be tested. Lengths are units of the
  * 320 x 180 picture.
  *
- * The view is oblique: the front of the machine and the cartridge's label face the viewer flat,
- * so a title reads straight and a cartridge goes in straight down; the deck and the right side
- * run back from them, up and to the right.
+ * The machine is the one in Martin's reference picture, turned to face the viewer. The view is
+ * oblique: the front of the machine and the cartridge's label face the viewer flat, so a title
+ * reads straight and a cartridge goes in straight down; the deck and the right side run back
+ * from them, up and a little to the right.
  */
 
 /** How far one unit of depth moves a point across and up the picture. */
-export const DEPTH = { x: 0.3, y: 0.62 }
+export const DEPTH = { x: 0.22, y: 0.56 }
 
-/** The machine: its front face, the heights of its parts, and how deep each deck runs. */
+/** The machine: its front face, the heights of its parts, and how deep each part runs. */
 export const BODY = {
-  left: 68,
-  width: 150,
+  left: 46,
+  width: 170,
   /** Where it stands on the table. */
-  bottom: 172,
+  bottom: 170,
   /** The coloured band it stands on, */
-  base: 8,
-  /** and the top of the shell's front, where the lower deck starts. */
-  height: 34,
-  /** The lower deck runs this deep, then steps up */
-  step: 46,
+  base: 6,
+  /** the dark band over that, where the front face starts, */
+  band: 9,
+  /** and the top of the front face, where the deck starts. */
+  height: 30,
+  /** The deck is this wide, from the left; the stepped block takes the rest. */
+  deck: 148,
+  /** The deck runs flat this deep, then sweeps up */
+  step: 44,
+  /** over this much depth */
+  sweep: 10,
   /** by this much, */
-  rise: 6,
-  /** and the upper deck, with the slot in it, runs to the back. */
-  depth: 80,
+  rise: 10,
+  /** and its upper part, with the slot in it, runs to the back. */
+  depth: 86,
+}
+
+/**
+ * The darker block down the right side: low at the front, then stepped up, at `step` deep, to
+ * stand over the deck at the back.
+ */
+export const BLOCK = { low: 27, high: 45, step: 50 }
+
+/**
+ * How high the deck is, `depth` back from the front: flat, then the sweep up to the part the
+ * slot is in. The sweep has no corner at either end.
+ */
+export function deckZ(depth: number): number {
+  const t = Math.min(1, Math.max(0, (depth - BODY.step) / BODY.sweep))
+  return BODY.height + BODY.rise * t * t * (3 - 2 * t)
 }
 
 /**
@@ -37,11 +59,13 @@ export const BODY = {
  * `clear` above the slot before it goes in and after it comes out.
  */
 export const CART = {
-  width: 60,
+  width: 62,
   height: 78,
   depth: 14,
-  /** How deep on the upper deck its label face stands. */
-  at: 55,
+  /** How far along the machine's front its left edge is, */
+  left: 72,
+  /** and how deep on the deck its label face stands. */
+  at: 62,
   sunk: 16,
   clear: 4,
 }
@@ -63,13 +87,13 @@ export const CART_VIEW = {
 /** Width over height of the cartridge's element. */
 export const CART_ASPECT = CART_VIEW.width / CART_VIEW.height
 
-/** The top of the lower deck's front edge, and of the upper deck where the slot is cut. */
+/** The top of the deck's front edge, and of its upper part where the slot is cut. */
 export const DECK_Y = BODY.bottom - BODY.height
 export const SLOT_Y = DECK_Y - BODY.rise - CART.at * DEPTH.y
 
 /** Where the cartridge's face is in the picture while it hangs above the slot. */
 export const CART_HUNG = {
-  x: 160 - (CART.width + CART_BACK.x) / 2,
+  x: BODY.left + CART.left + CART.at * DEPTH.x,
   y: SLOT_Y - CART.clear - CART.height,
 }
 
@@ -129,7 +153,7 @@ export type LabelLine = {
 }
 
 /** The title area on the label, in units, and how wide a letter of each face runs to its size. */
-const TITLE = { width: 44, height: 31, max: 15, min: 4.5, gap: 1.5 }
+const TITLE = { width: 44, height: 30, max: 15, min: 4.5, gap: 1.5 }
 const LETTER = { title: 0.5, small: 0.62 }
 /** A line's letters stand this much of its size tall. */
 const CAP = 0.78
