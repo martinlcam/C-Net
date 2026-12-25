@@ -7,19 +7,30 @@ import { createPortal } from "react-dom"
 import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { BoxArt, SLOT_ATTR } from "./bookcase"
 import type { BoxLook } from "./bookcase-layout"
-import { CART_LABEL } from "./cart-cover"
 import css from "./console.module.css"
-import { CART_MIDDLE, CartArt, ConsoleBack, ConsoleFront, EJECT_AT, PLAY_AT } from "./console-art"
-import { aspectAt, CART_ASPECT, CART_DROP, CART_HUNG, CART_VIEW, turnAt } from "./console-draw"
+import { CartArt, ConsoleBack, ConsoleFront } from "./console-art"
+import {
+  aspectAt,
+  CART_ASPECT,
+  CART_BOX,
+  CART_DROP,
+  CART_RISE,
+  CART_VIEW,
+  KEY_TRAVEL,
+  keyHit,
+  turnAt,
+  unitOn,
+  VIEW,
+} from "./console-draw"
 import { BEAT_MS, type ConsolePhase } from "./console-phase"
 import { type FlightNotes, type Spot, spotOf } from "./use-console"
 
 /*
- * The machine the picked box goes into, drawn on the stage's screen while the stream is not up:
- * a chunky console on a table (console-art.tsx), the picked pack standing in the slot at its
- * back as a cartridge. The drawing is one 320 x 180 picture that scales with the screen, so it
- * reads the same on a phone and in full screen. Which pose it is in comes from the phase alone
- * (console-phase.ts); the CSS does the moving.
+ * The machine the picked box goes into, shown on the stage's screen while the stream is not up:
+ * Martin's picture of a console, traced (console-art.tsx), the picked pack standing in its slot
+ * as the picture's cartridge. It is one picture that scales with the screen, as large as fits,
+ * so it reads the same on a phone and in full screen. Which pose it is in comes from the phase
+ * alone (console-phase.ts); the CSS does the moving.
  */
 
 type Power = "off" | "boot" | "on" | "fault" | "eject"
@@ -42,8 +53,9 @@ const POWER: Record<ConsolePhase, Power> = {
 }
 
 /*
- * What the window on the deck says, and the readout in the corner of the screen, where it can
- * be read at a phone's width. Part of the drawing, so hidden from readers.
+ * What the machine is doing, in a word. The window on the deck is too small for one, so it
+ * shows it as a light and the word is on the chip in the stage's corner, where it can be read
+ * at a phone's width. Part of the picture, so hidden from readers.
  */
 const READOUT: Record<Power, string> = {
   off: "INSERT",
@@ -53,13 +65,8 @@ const READOUT: Record<Power, string> = {
   eject: "EJECT",
 }
 
-/* The cartridge's element in the picture, as it hangs above the slot: shares of the picture. */
-const CART_BOX: CSSProperties = {
-  left: `${((CART_HUNG.x + CART_VIEW.x) / 320) * 100}%`,
-  top: `${((CART_HUNG.y + CART_VIEW.y) / 180) * 100}%`,
-  width: `${(CART_VIEW.width / 320) * 100}%`,
-  height: `${(CART_VIEW.height / 180) * 100}%`,
-}
+const EJECT_HIT = keyHit("eject")
+const PLAY_HIT = keyHit("play")
 
 const ease = cubicBezier(...SNAP)
 
@@ -77,11 +84,11 @@ type Props = {
   /** What there is to know (the seats are full, an error), set to the left of the box. */
   aside?: ReactNode
   /**
-   * Pressing the machine's blue key joins the game (or tries again): its name for screen
+   * Pressing the machine's green key joins the game (or tries again): its name for screen
    * readers and the tooltip, and what it does. Left out when there is nothing to join.
    */
   play?: { label: string; onPress: () => void }
-  /** Pressing the machine's pink key ejects the game; left out for those who may not. */
+  /** Pressing the machine's red key ejects the game; left out for those who may not. */
   onEject?: () => void
   ejectDisabled?: boolean
   /** The console's own sounds: whether they are off, and the button that turns them. */
@@ -130,11 +137,12 @@ export function ConsoleScene({
 
   const power = POWER[phase]
   const vars = {
-    // The wash behind the machine is the cartridge's colour: its cover's, when it wears one.
-    "--glow": (CART_LABEL === "cover" && look?.cover.shell) || look?.palette.bg || "#ffffff",
     "--seating": CART_DROP.seating,
     "--home": CART_DROP.home,
     "--fault": CART_DROP.fault,
+    "--travel": KEY_TRAVEL,
+    "--view-w": VIEW.width,
+    "--view-h": VIEW.height,
   } as CSSProperties
   return (
     <>
@@ -153,32 +161,23 @@ export function ConsoleScene({
             exit={{ opacity: 0, scale: 1.04, transition: { duration: 0.3, ease: SNAP } }}
           >
             <div className={css.set}>
-              <span className={css.table} aria-hidden="true" />
-              <span className={css.wash} aria-hidden="true" />
               <div className={css.rig} aria-hidden="true">
-                <ConsoleBack readout={READOUT[power]} />
+                <ConsoleBack />
                 {look && (
                   <div ref={cart} className={css.cart} style={CART_BOX}>
                     <CartArt look={look} />
                   </div>
                 )}
-                <ConsoleFront readout={READOUT[power]} />
+                <ConsoleFront />
               </div>
-              <span className={css.status} aria-hidden="true">
-                <span className={css.statusLight} />
-                {READOUT[power]}
-              </span>
               {onEject && (
                 <button
                   type="button"
                   className={css.ejectKey}
-                  style={{
-                    left: `${(EJECT_AT.x / 320) * 100}%`,
-                    top: `${(EJECT_AT.y / 180) * 100}%`,
-                  }}
+                  style={EJECT_HIT}
                   onClick={onEject}
                   disabled={ejectDisabled}
-                  aria-label="Eject (the pink key on the console)"
+                  aria-label="Eject (the red key on the console)"
                   title="Eject"
                 />
               )}
@@ -186,32 +185,33 @@ export function ConsoleScene({
                 <button
                   type="button"
                   className={css.playKey}
-                  style={{
-                    left: `${(PLAY_AT.x / 320) * 100}%`,
-                    top: `${(PLAY_AT.y / 180) * 100}%`,
-                  }}
+                  style={PLAY_HIT}
                   onClick={play.onPress}
-                  aria-label={`${play.label} (the blue key on the console)`}
+                  aria-label={`${play.label} (the green key on the console)`}
                   title={play.label}
                 />
               )}
-              {sound && (
-                <button
-                  type="button"
-                  className={css.muteKey}
-                  onClick={sound.onToggle}
-                  aria-pressed={sound.muted}
-                  aria-label="Mute the console's sounds"
-                  title={sound.muted ? "Console sounds are off" : "Console sounds are on"}
-                >
-                  {sound.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-                </button>
-              )}
-              <div className={css.message} style={{ right: `${(1 - CART_MIDDLE / 320) * 100}%` }}>
+              <div className={css.message}>
                 {aside && <div className={css.aside}>{aside}</div>}
                 {children}
               </div>
             </div>
+            <span className={css.status} aria-hidden="true">
+              <span className={css.statusLight} />
+              {READOUT[power]}
+            </span>
+            {sound && (
+              <button
+                type="button"
+                className={css.muteKey}
+                onClick={sound.onToggle}
+                aria-pressed={sound.muted}
+                aria-label="Mute the console's sounds"
+                title={sound.muted ? "Console sounds are off" : "Console sounds are on"}
+              >
+                {sound.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -305,13 +305,13 @@ function takeOff(scene: Element | null, notes: FlightNotes, packId: string | nul
  */
 function overTheEdge(scene: Element, side: -1 | 1): End {
   const r = scene.getBoundingClientRect()
-  const set = Math.min(r.height, (r.width * 9) / 16)
-  const height = ((set * CART_VIEW.height) / 180) * 1.2
-  const middle = CART_HUNG.y + CART_VIEW.y + CART_VIEW.height / 2
-  const hangs = r.top + (r.height - set) / 2 + (set * middle) / 180
+  const unit = unitOn(r.width, r.height)
+  const height = unit * CART_VIEW.height * 1.2
+  const middle = CART_VIEW.y - CART_RISE + CART_VIEW.height / 2 - VIEW.y
+  const hangs = r.top + (r.height - unit * VIEW.height) / 2 + unit * middle
   return {
     x: side < 0 ? r.left - height * 0.3 : r.right + height * 0.3,
-    y: hangs - set * 0.05,
+    y: hangs - unit * VIEW.height * 0.05,
     height,
     turn: -side * 16,
     opacity: 1,
@@ -323,7 +323,7 @@ function overTheEdge(scene: Element, side: -1 | 1): End {
 function below(scene: Element | null): End | null {
   if (!scene) return null
   const r = scene.getBoundingClientRect()
-  const height = (r.height * CART_VIEW.height) / 180
+  const height = unitOn(r.width, r.height) * CART_VIEW.height
   return {
     x: r.left + r.width / 2,
     y: r.bottom + height * 0.6,

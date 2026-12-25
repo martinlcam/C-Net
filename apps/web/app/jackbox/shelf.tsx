@@ -512,7 +512,11 @@ function Stage({
           className={
             pseudoFull
               ? "fixed inset-0 z-50 h-dvh w-dvw bg-black"
-              : "relative aspect-video w-full overflow-hidden rounded-md bg-[#0c0c0d] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05),inset_0_0_80px_rgba(0,0,0,0.9)]"
+              : `relative w-full overflow-hidden rounded-md bg-[#0c0c0d] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05),inset_0_0_80px_rgba(0,0,0,0.9)] ${
+                  // The console's picture is nearly square: on a phone the stage is too while it
+                  // shows, so the machine is not a third of the width. The stream is 16:9.
+                  joined && live ? "aspect-video" : "aspect-square sm:aspect-video"
+                }`
           }
         >
           {joined && live ? (
@@ -646,10 +650,10 @@ const PRESS_ICON = "size-[42%]"
 type Play = { label: string; onPress: () => void }
 
 /*
- * What the screen offers while the stream is not up. The thing to press is the blue play key on
+ * What the screen offers while the stream is not up. The thing to press is the green play key on
  * the console's deck: it joins the game, with its sound, or tries again when the seats were all
- * taken. What there is to know (the seats are all taken, the machine hit a problem) stands to
- * the left of the box in the console.
+ * taken. What there is to know (the seats are all taken, the machine hit a problem) stands in
+ * the picture's top left corner, on the stage's light ground.
  */
 function stagePrompt({
   state,
@@ -668,7 +672,7 @@ function stagePrompt({
     const said = error ? `The machine hit a problem: ${error}` : "The machine hit a problem"
     return {
       aside: (
-        <span title={said} className="inline-flex text-accent-red-60">
+        <span title={said} className="inline-flex text-[#9e393e]">
           <TriangleAlert className="size-[calc(var(--press)*0.5)]" aria-hidden="true" />
           <span className="sr-only">{said}</span>
         </span>
@@ -681,7 +685,7 @@ function stagePrompt({
     return {
       aside: (
         <span
-          className="inline-flex size-[var(--press)] items-center justify-center rounded-lg bg-white/10 text-gc-paper"
+          className="inline-flex size-[var(--press)] items-center justify-center rounded-lg bg-[#1d1b2a] text-[#f6efe2]"
           title={`All ${cap} seats are taken`}
         >
           <Users className={PRESS_ICON} aria-hidden="true" />
