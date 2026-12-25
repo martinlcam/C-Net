@@ -77,6 +77,14 @@ const nextConfig = {
           { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
         ],
       },
+      {
+        // The cartridges' cover pictures: asked for at a click, and again by each drawing of
+        // the cartridge, which must find them already here.
+        source: "/jackbox/covers/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
     ]
   },
 }

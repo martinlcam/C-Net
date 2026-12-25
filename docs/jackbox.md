@@ -401,15 +401,55 @@ Full screen is always the shelf's own, on the screen element around the frame
   `#0d0a1f` screen; its glow is two wide faint strokes and a gradient, with no filters. The
   window on the deck shows INSERT, LOADING, READY, ERROR or EJECT, and the same word is on a
   chip in the picture's corner, which stays readable at phone width.
-- **The cartridge** is the picked pack, in the pack's own colours from `bookcase-layout.ts`,
-  not the machine's. Each pack has its own label (`cart-cover.ts`): a backdrop, a way of
-  lettering the title and a place for its number, so the packs are told apart by more than
-  colour. The labels are drawn from scratch and hold no Jackbox artwork. `CART_LABEL` in that
-  file is the one switch: `"drawn"` (as shipped) draws every label; `"cover"` lays a picture
-  from `public/jackbox/covers/<id>.webp` over the drawn label for each pack named in
-  `PICTURED`, and falls back to the drawn one where a picture is missing or fails to load.
-  No cover pictures are in the repository. The box turns into the cartridge in the air on the
-  way from the shelf, and back on the way home.
+- **The cartridge** is the picked pack. Party Packs 1 to 11 wear their real cover on the
+  label (Martin's decision, for his own sign-in-only shelf of packs he owns); Party Pack 12 and
+  the seven other titles have a label drawn in code, in the pack's own colours from
+  `bookcase-layout.ts`: a backdrop, a way of lettering the title and a place for its number
+  (`cart-cover.ts`), drawn from scratch and holding no Jackbox artwork. `CART_LABEL` in that
+  file is the one switch: `"cover"` (as shipped) uses the picture
+  `public/jackbox/covers/<id>.webp` of each pack named in `PICTURED`; `"drawn"` draws every
+  label and fetches no picture.
+  - **Set into the drawing.** The picture is clipped to the label's rounded corners, under the
+    label's dark outline and inside the coloured ring, with a thin light line inside its edge, a
+    flat sheen across its top left corner and a little shade at its foot. It is part of the
+    cartridge's own drawing (`CartArt`), so it goes wherever the cartridge goes: the flight,
+    the seat, the latch, the eject, the way home and the change from box to cartridge.
+  - **Colours.** A cartridge with a cover takes its plastic and its ring from the cover
+    (`PICTURED`, picked by eye), not from the shelf box's palette, and the wash behind the
+    machine follows. The box on the shelf keeps its own colours.
+  - **Fallback.** A picture that is missing or fails to load leaves the drawn label, with the
+    pack's own colours (`labelShown`). While a picture is still on its way the label is blank
+    in the cover's colours and the picture fades in (150 ms) when it comes, so a drawn label is
+    never seen changing into a picture.
+  - **Loading** (`cover-load.ts`). No cover is fetched with the page. The cover of the box
+    under the pointer, the finger or the keyboard focus is fetched then, so it is decoded and
+    kept before the click's flight has turned the box into a cartridge; the cover of a pack
+    already in the machine is fetched when the stage is first drawn. A phone fetches the one
+    it picks, not all eleven. They are served with a day's `Cache-Control` (`next.config.js`).
+  - **The pictures.** Each is cut from the pack's Steam library capsule (`library_600x900_2x.jpg`,
+    600 x 900, from Steam's CDN under the app id below), copyright Jackbox Games, Inc., used
+    here on the owner's private shelf and not covered by this repository's licence. Each is cut
+    by hand to the label's 48:46 and saved at 480 x 460 as WebP (quality 74), 288 KB together:
+
+    | File | Size | Steam app | Cut from the capsule (x, y, width x height) | What is in it |
+    | --- | --- | --- | --- | --- |
+    | `pp1.webp` | 53.2 KB | 331670 | 8, 35, 590 x 565 | the stencilled title, the top two boxes |
+    | `pp2.webp` | 28.9 KB | 397460 | 0, 30, 600 x 575 | the title and its 2, the top of the pile |
+    | `pp3.webp` | 14.0 KB | 434170 | 80, 45, 460 x 441 | the title and its 3, the edge of one box |
+    | `pp4.webp` | 18.6 KB | 610180 | 85, 55, 440 x 422 | the title and its striped 4 |
+    | `pp5.webp` | 33.6 KB | 774461 | 40, 28, 545 x 522 | the red banner and the 5, the helmet |
+    | `pp6.webp` | 19.8 KB | 1005300 | 70, 50, 475 x 455 | the title and the mint 6 on pink tiles |
+    | `pp7.webp` | 18.1 KB | 1211630 | 10, 25, 450 x 431 | the balloon 7 and its two ribbons |
+    | `pp8.webp` | 34.5 KB | 1552350 | 30, 345, 560 x 537 | the candle 8 and the title under it |
+    | `pp9.webp` | 20.5 KB | 1850960 | 0, 8, 600 x 575 | the title, the cloud 9, the top billboards |
+    | `pp10.webp` | 23.0 KB | 2216830 | 85, 8, 440 x 422 | the title and the starred 10 |
+    | `pp11.webp` | 23.5 KB | 3364070 | 40, 110, 520 x 498 | the black disc with the title and the 11 |
+
+    They are credited on `/attributions`. To add one for another pack: cut it the same way, put
+    it in `public/jackbox/covers`, and name the pack in `PICTURED` with its two colours
+    (`cart-cover.test.ts` checks every named file is there).
+  The box turns into the cartridge in the air on the way from the shelf, and back on the way
+  home.
 - **The two keys** on the deck are real buttons, at least 44 px across however small the
   picture. The pink one, with the eject sign, ejects, for whoever may stop the game; the Eject
   button under the stage stays. The blue one, with the play sign, is how one joins a running

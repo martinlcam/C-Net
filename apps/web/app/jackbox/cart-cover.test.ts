@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test"
+import { existsSync, statSync } from "node:fs"
+import { join } from "node:path"
 import { JACKBOX_PACKS } from "@cnet/core/jackbox/packs"
-import { CART_LABEL, coverOf, numeralSet } from "./cart-cover"
+import { CART_LABEL, coverOf, labelShown, numeralSet, PICTURED_IDS } from "./cart-cover"
+
+const COVERS_DIR = join(import.meta.dir, "../../public/jackbox/covers")
+const PARTY_PACKS = Array.from({ length: 11 }, (_, i) => `pp${i + 1}`)
 
 describe("coverOf", () => {
   test("every pack on the shelf has a label of its own", () => {
@@ -22,9 +27,44 @@ describe("coverOf", () => {
     expect(coverOf("some-new-pack").art).toBeNull()
   })
 
-  test("ships drawn, with no cover picture asked for", () => {
-    expect(CART_LABEL).toBe("drawn")
-    for (const pack of JACKBOX_PACKS) expect(coverOf(pack.id).art).toBeNull()
+  test("ships with the real covers, for party packs 1 to 11 and no other", () => {
+    expect(CART_LABEL).toBe("cover")
+    expect([...PICTURED_IDS].sort()).toEqual([...PARTY_PACKS].sort())
+    for (const id of PARTY_PACKS) {
+      const cover = coverOf(id)
+      expect(cover.art).toBe(`/jackbox/covers/${id}.webp`)
+      expect(cover.shell).toMatch(/^#[0-9a-f]{6}$/)
+      expect(cover.ring).toMatch(/^#[0-9a-f]{6}$/)
+    }
+  })
+
+  test("every other pack on the shelf has no picture and stays drawn", () => {
+    const others = JACKBOX_PACKS.filter((pack) => !PARTY_PACKS.includes(pack.id))
+    expect(others.map((pack) => pack.id)).toContain("pp12")
+    for (const pack of others) {
+      const cover = coverOf(pack.id)
+      expect(cover).toMatchObject({ art: null, shell: null, ring: null })
+      for (const state of ["none", "pending", "ready", "failed"] as const) {
+        expect(labelShown(cover, state)).toBe("drawn")
+      }
+    }
+  })
+
+  test("every picture named is in the repository, small, and no stray one is", () => {
+    for (const id of PICTURED_IDS) {
+      const file = join(COVERS_DIR, `${id}.webp`)
+      expect(existsSync(file)).toBe(true)
+      expect(statSync(file).size).toBeLessThan(60_000)
+    }
+    for (const pack of JACKBOX_PACKS) {
+      if (PICTURED_IDS.includes(pack.id)) continue
+      expect(existsSync(join(COVERS_DIR, `${pack.id}.webp`))).toBe(false)
+    }
+  })
+
+  test("the cartridges with a picture are told apart by their plastic too", () => {
+    const shells = PARTY_PACKS.map((id) => coverOf(id).shell)
+    expect(new Set(shells).size).toBe(shells.length)
   })
 
   test("titles are only ever turned a little", () => {
@@ -33,6 +73,33 @@ describe("coverOf", () => {
       expect(Math.abs(tilt)).toBeLessThanOrEqual(8)
       expect(Math.abs(slant)).toBeLessThanOrEqual(12)
     }
+  })
+})
+
+describe("labelShown", () => {
+  const pictured = coverOf("pp7")
+
+  test("the picture once it is here", () => {
+    expect(labelShown(pictured, "ready")).toBe("picture")
+  })
+
+  test("blank while the picture is on its way, never the drawn label first", () => {
+    expect(labelShown(pictured, "pending")).toBe("blank")
+  })
+
+  test("the drawn label when the picture fails to load or was never asked for", () => {
+    expect(labelShown(pictured, "failed")).toBe("drawn")
+    expect(labelShown(pictured, "none")).toBe("drawn")
+  })
+
+  test("the drawn label for a pack with no picture, whatever is said of it", () => {
+    expect(labelShown({ art: null }, "ready")).toBe("drawn")
+    expect(labelShown(coverOf("some-new-pack"), "ready")).toBe("drawn")
+  })
+
+  test("the switch set to drawn draws every label", () => {
+    expect(labelShown(pictured, "ready", "drawn")).toBe("drawn")
+    expect(labelShown(pictured, "pending", "drawn")).toBe("drawn")
   })
 })
 

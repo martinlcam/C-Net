@@ -357,13 +357,13 @@
   overflow: visible;
 }
 .cartShell {
-  fill: color-mix(in srgb, var(--bg) 72%, #15102e);
+  fill: color-mix(in srgb, var(--shell, var(--bg)) 72%, #15102e);
 }
 .cartTop {
-  fill: color-mix(in srgb, var(--bg) 58%, #ffffff);
+  fill: color-mix(in srgb, var(--shell, var(--bg)) 58%, #ffffff);
 }
 .cartSide {
-  fill: color-mix(in srgb, var(--bg) 42%, #15102e);
+  fill: color-mix(in srgb, var(--shell, var(--bg)) 42%, #15102e);
 }
 .vent {
   fill: none;
@@ -374,7 +374,7 @@
   opacity: 0.5;
 }
 .ring {
-  fill: var(--accent);
+  fill: var(--ring, var(--accent));
   stroke-width: 0.8;
 }
 .label {
@@ -384,6 +384,40 @@
 .labelEdge {
   fill: none;
   stroke-width: 0.9;
+}
+/*
+ * A cover picture on the label. It is a print, not a drawing, so it is set in as a sticker is:
+ * a light line just inside the label's outline, a flat sheen across its top left corner as on
+ * the shelf's shrink-wrap, and a little shade at its foot where the cartridge's lip stands over
+ * it. All flat and faint: the cover must still read.
+ */
+.labelBlank {
+  fill: color-mix(in srgb, var(--shell, var(--bg)) 34%, #15102e);
+  stroke: none;
+}
+.pictureSheen {
+  fill: #ffffff;
+  opacity: 0.1;
+  stroke: none;
+}
+.pictureFoot {
+  fill: #15102e;
+  opacity: 0.2;
+  stroke: none;
+}
+.pictureInner {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.45;
+  opacity: 0.38;
+}
+.pictureLate {
+  animation: jbx-picture-in 150ms var(--ease-snap, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@keyframes jbx-picture-in {
+  from {
+    opacity: 0;
+  }
 }
 .labelStrip {
   fill: #fbfbf7;

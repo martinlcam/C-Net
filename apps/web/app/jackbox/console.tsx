@@ -7,6 +7,7 @@ import { createPortal } from "react-dom"
 import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { BoxArt, SLOT_ATTR } from "./bookcase"
 import type { BoxLook } from "./bookcase-layout"
+import { CART_LABEL } from "./cart-cover"
 import css from "./console.module.css"
 import { CART_MIDDLE, CartArt, ConsoleBack, ConsoleFront, EJECT_AT, PLAY_AT } from "./console-art"
 import { aspectAt, CART_ASPECT, CART_DROP, CART_HUNG, CART_VIEW, turnAt } from "./console-draw"
@@ -129,7 +130,8 @@ export function ConsoleScene({
 
   const power = POWER[phase]
   const vars = {
-    "--glow": look?.palette.bg ?? "#ffffff",
+    // The wash behind the machine is the cartridge's colour: its cover's, when it wears one.
+    "--glow": (CART_LABEL === "cover" && look?.cover.shell) || look?.palette.bg || "#ffffff",
     "--seating": CART_DROP.seating,
     "--home": CART_DROP.home,
     "--fault": CART_DROP.fault,

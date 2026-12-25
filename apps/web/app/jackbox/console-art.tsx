@@ -1,6 +1,6 @@
-import type { CSSProperties, ReactNode } from "react"
+import { type CSSProperties, type ReactNode, useRef } from "react"
 import type { BoxLook } from "./bookcase-layout"
-import { type Backdrop, CART_LABEL, numeralSet } from "./cart-cover"
+import { type Backdrop, CART_LABEL, labelShown, numeralSet } from "./cart-cover"
 import css from "./console.module.css"
 import {
   at,
@@ -17,6 +17,7 @@ import {
   roundedPath,
   SLOT_Y,
 } from "./console-draw"
+import { coverFailed, useCoverPicture } from "./cover-load"
 
 /*
  * The console and its cartridge, drawn after the picture Martin gave: the same machine (a
@@ -492,13 +493,26 @@ const FOOT_BAND = 10
 const TITLE_X = LABEL.x + (LABEL.width - LABEL_TITLE.width) / 2
 const TITLE_Y = LABEL.y + STRIP + 0.25
 
+/* What lies over a cover picture: a light catching its top left corner, and a line inside its edge. */
+const SHEEN = `M${LABEL.x} ${LABEL.y} H${LABEL.x + 30} L${LABEL.x} ${LABEL.y + 27} Z`
+const GLINT = `M${LABEL.x + 34} ${LABEL.y} H${LABEL.x + 38.5} L${LABEL.x} ${LABEL.y + 34.5} V${LABEL.y + 30.5} Z`
+const INNER = 0.95
+
 /**
  * The picked pack as a cartridge with a vented top. Its label is the pack's cover picture when
- * there is one (cart-cover.ts), over the label drawn here in the pack's own colours, which is
- * what shows when there is none or it does not load. Sized by its parent, which has CART_ASPECT.
+ * there is one (cart-cover.ts), set into the cartridge as a printed sticker is: clipped to the
+ * label's corners, under the label's outline, with a line inside its edge and a flat sheen, and
+ * the cartridge's plastic and ring in the cover's colours. A pack with no picture, or whose
+ * picture does not load, has the label drawn here in the pack's own colours. Sized by its
+ * parent, which has CART_ASPECT.
  */
 export function CartArt({ look }: Readonly<{ look: BoxLook }>) {
   const { palette, cover } = look
+  const picture = CART_LABEL === "cover" ? cover.art : null
+  const shown = labelShown(cover, useCoverPicture(picture))
+  // A picture that came while the cartridge was already up is faded in, not switched on.
+  const waited = useRef(false)
+  if (shown === "blank") waited.current = true
   const style = {
     "--bg": palette.bg,
     "--ink": palette.ink,
@@ -507,14 +521,17 @@ export function CartArt({ look }: Readonly<{ look: BoxLook }>) {
     "--foot": look.foot,
     "--badge-bg": look.badgeBg,
     "--badge-ink": look.badgeInk,
+    ...(shown !== "drawn" && cover.shell && cover.ring
+      ? { "--shell": cover.shell, "--ring": cover.ring }
+      : null),
   } as CSSProperties
   const clip = `jbx-label-${look.main.length}-${look.badge}`
-  const picture = CART_LABEL === "cover" ? cover.art : null
   return (
     <svg
       className={css.cartArt}
       viewBox={`${CART_VIEW.x} ${CART_VIEW.y} ${CART_VIEW.width} ${CART_VIEW.height}`}
       style={style}
+      data-label={shown}
       aria-hidden="true"
     >
       <defs>
@@ -543,18 +560,46 @@ export function CartArt({ look }: Readonly<{ look: BoxLook }>) {
         />
 
         <g clipPath={`url(#${clip})`}>
-          <DrawnLabel look={look} />
-          {picture && (
-            <image
-              href={picture}
+          {shown === "drawn" && <DrawnLabel look={look} />}
+          {shown !== "drawn" && (
+            <rect
+              className={css.labelBlank}
               x={LABEL.x}
               y={LABEL.y}
               width={LABEL.width}
               height={LABEL.height}
-              preserveAspectRatio="xMidYMid slice"
-              // A picture that does not load leaves the drawn label under it to be seen.
-              onError={(event) => event.currentTarget.setAttribute("display", "none")}
             />
+          )}
+          {shown === "picture" && picture && (
+            <g className={waited.current ? css.pictureLate : undefined}>
+              <image
+                href={picture}
+                x={LABEL.x}
+                y={LABEL.y}
+                width={LABEL.width}
+                height={LABEL.height}
+                preserveAspectRatio="xMidYMid slice"
+                // A picture that will not draw after all gives way to the drawn label.
+                onError={() => coverFailed(picture)}
+              />
+              <rect
+                className={css.pictureFoot}
+                x={LABEL.x}
+                y={LABEL.y + LABEL.height - 4.5}
+                width={LABEL.width}
+                height="4.5"
+              />
+              <path className={css.pictureSheen} d={SHEEN} />
+              <path className={css.pictureSheen} d={GLINT} />
+              <rect
+                className={css.pictureInner}
+                x={LABEL.x + INNER}
+                y={LABEL.y + INNER}
+                width={LABEL.width - INNER * 2}
+                height={LABEL.height - INNER * 2}
+                rx={3 - INNER}
+              />
+            </g>
           )}
         </g>
         <rect

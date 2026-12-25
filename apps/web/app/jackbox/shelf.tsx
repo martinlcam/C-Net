@@ -18,7 +18,7 @@ import {
   UserX,
   Volume2,
 } from "lucide-react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { type SyntheticEvent, useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { Spinner } from "@/components/Spinner"
@@ -32,10 +32,12 @@ import {
 } from "@/lib/jackbox-api"
 import { SITE_URL } from "@/lib/site"
 import { Button, type ButtonProps } from "@/stories/button/button"
-import { Bookcase } from "./bookcase"
+import { Bookcase, SLOT_ATTR } from "./bookcase"
 import { boxLook } from "./bookcase-layout"
+import { CART_LABEL, coverOf } from "./cart-cover"
 import { ConsoleScene, ReturnFlight } from "./console"
 import type { ConsolePhase } from "./console-phase"
+import { preloadCover } from "./cover-load"
 import { autoFullscreenWanted, enterFullscreen, isFullscreenKey } from "./fullscreen"
 import { hostName } from "./host"
 import { type FlightNotes, useConsole } from "./use-console"
@@ -72,6 +74,17 @@ const SIGN_IN = `${SITE_URL}/jackbox/go`
 async function takeSeat(seatUrl: string): Promise<boolean> {
   const { ticket } = await jackboxApi.join()
   return exchangeSeat(seatUrl, ticket)
+}
+
+/*
+ * The cover of the box under the pointer, the finger or the focus is asked for then, so it is
+ * here before the click's flight has turned the box into a cartridge. No other is fetched: a
+ * phone gets the one it touched, not all eleven.
+ */
+function warmCover(event: SyntheticEvent<HTMLElement>): void {
+  if (CART_LABEL !== "cover") return
+  const id = (event.target as Element).closest(`[${SLOT_ATTR}]`)?.getAttribute(SLOT_ATTR)
+  if (id) preloadCover(coverOf(id).art)
 }
 
 function packTitle(catalogue: JackboxPack[], id: string | null): string {
@@ -246,7 +259,13 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser, you }: Readonl
         />
       )}
 
-      <section aria-label="The shelf" ref={deck.shelfRef} onClickCapture={deck.notePick}>
+      <section
+        aria-label="The shelf"
+        ref={deck.shelfRef}
+        onClickCapture={deck.notePick}
+        onPointerOverCapture={warmCover}
+        onFocusCapture={warmCover}
+      >
         <Bookcase
           packs={catalogue}
           installed={installed}
