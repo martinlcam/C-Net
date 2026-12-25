@@ -44,34 +44,31 @@ export const CART_LABEL: "cover" | "drawn" = "cover"
 type Pictured = {
   /** The cartridge's plastic: the cover's main colour, picked by eye. */
   shell: string
-  /** The ring round the label: the cover's second colour, usually its number's. */
-  ring: string
 }
 
 /**
  * The packs there is a cover picture for (docs/jackbox.md says where each came from and how it
- * was cut), and the colours their cartridges take from it.
+ * was cut), and the colour their cartridges take from it.
  */
 const PICTURED: Readonly<Record<string, Pictured>> = {
-  pp1: { shell: "#9fb4c4", ring: "#1f5fd0" },
-  pp2: { shell: "#e8152f", ring: "#ffb3c4" },
-  pp3: { shell: "#17171b", ring: "#f4f4f0" },
-  pp4: { shell: "#2b211d", ring: "#f29a1f" },
-  pp5: { shell: "#22335e", ring: "#ffc21a" },
-  pp6: { shell: "#f777c8", ring: "#45cdb6" },
-  pp7: { shell: "#4a9ae8", ring: "#e3261c" },
-  pp8: { shell: "#52e0c4", ring: "#ffe873" },
-  pp9: { shell: "#cf86dc", ring: "#ff9a6b" },
-  pp10: { shell: "#33284f", ring: "#f0457e" },
-  pp11: { shell: "#43206b", ring: "#c95be0" },
+  pp1: { shell: "#9fb4c4" },
+  pp2: { shell: "#e8152f" },
+  pp3: { shell: "#17171b" },
+  pp4: { shell: "#2b211d" },
+  pp5: { shell: "#22335e" },
+  pp6: { shell: "#f777c8" },
+  pp7: { shell: "#4a9ae8" },
+  pp8: { shell: "#52e0c4" },
+  pp9: { shell: "#cf86dc" },
+  pp10: { shell: "#33284f" },
+  pp11: { shell: "#43206b" },
 }
 
 export type Cover = {
   /** The cover picture's address, or null when the pack has none. */
   art: string | null
-  /** The cartridge's colours under a cover picture; null with `art`, and the pack's own serve. */
+  /** The cartridge's colour under a cover picture; null with `art`, and the pack's own serves. */
   shell: string | null
-  ring: string | null
   backdrop: Backdrop
   lettering: Lettering
   /** Degrees the title is turned; negative climbs to the right. */
@@ -100,7 +97,7 @@ export function labelShown(
   return state === "ready" ? "picture" : "blank"
 }
 
-type Drawn = Omit<Cover, "art" | "shell" | "ring">
+type Drawn = Omit<Cover, "art" | "shell">
 
 const COVERS: Record<string, Drawn> = {
   pp1: { backdrop: "rays", lettering: "extrude", tilt: -6, slant: 0 },
@@ -136,7 +133,6 @@ export function coverOf(id: string): Cover {
   const picture = {
     art: pictured ? `/jackbox/covers/${id}.webp` : null,
     shell: pictured?.shell ?? null,
-    ring: pictured?.ring ?? null,
   }
   const own = COVERS[id]
   if (own) return { ...own, ...picture }

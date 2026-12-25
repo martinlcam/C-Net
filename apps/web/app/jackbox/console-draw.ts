@@ -12,45 +12,48 @@ import type { BoxLook } from "./bookcase-layout"
  */
 
 /** How far one unit of depth moves a point across and up the picture. */
-export const DEPTH = { x: 0.22, y: 0.56 }
+export const DEPTH = { x: 0.16, y: 0.5 }
 
-/** The machine: its front face, the heights of its parts, and how deep each part runs. */
+/**
+ * The machine: its front face, the heights of its parts, and how deep each part runs. It is
+ * about as deep as it is wide, as the reference is, and the cartridge is nearly half its width:
+ * a compact box, not a slab.
+ */
 export const BODY = {
-  left: 46,
-  width: 170,
+  left: 87,
+  width: 134,
   /** Where it stands on the table. */
-  bottom: 170,
-  /** The coloured band it stands on, */
-  base: 6,
-  /** the dark band over that, where the front face starts, */
-  band: 9,
+  bottom: 168,
+  /** The coloured stripe it stands on, where the front face starts, */
+  base: 5,
   /** and the top of the front face, where the deck starts. */
   height: 30,
   /** The deck is this wide, from the left; the stepped block takes the rest. */
-  deck: 148,
+  deck: 112,
   /** The deck runs flat this deep, then sweeps up */
-  step: 44,
+  step: 40,
   /** over this much depth */
-  sweep: 10,
+  sweep: 12,
   /** by this much, */
-  rise: 10,
+  rise: 12,
   /** and its upper part, with the slot in it, runs to the back. */
-  depth: 86,
+  depth: 84,
 }
 
 /**
- * The darker block down the right side: low at the front, then stepped up, at `step` deep, to
- * stand over the deck at the back.
+ * The block down the right side, a little lower than the deck all the way: low at the front,
+ * then stepped up, where the deck's sweep ends, to stand beside the slot at the back.
  */
-export const BLOCK = { low: 27, high: 45, step: 50 }
+export const BLOCK = { low: 25, high: 37, step: BODY.step + BODY.sweep }
 
 /**
  * How high the deck is, `depth` back from the front: flat, then the sweep up to the part the
- * slot is in. The sweep has no corner at either end.
+ * slot is in. The sweep is a quarter of a round: it leaves the flat with no corner, steepens, and
+ * ends at a crisp edge, as the reference's deck does.
  */
 export function deckZ(depth: number): number {
   const t = Math.min(1, Math.max(0, (depth - BODY.step) / BODY.sweep))
-  return BODY.height + BODY.rise * t * t * (3 - 2 * t)
+  return BODY.height + BODY.rise * (1 - Math.sqrt(1 - t * t))
 }
 
 /**
@@ -61,11 +64,11 @@ export function deckZ(depth: number): number {
 export const CART = {
   width: 62,
   height: 78,
-  depth: 14,
-  /** How far along the machine's front its left edge is, */
-  left: 72,
+  depth: 12,
+  /** How far along the machine's front its left edge is: it stands in the middle of the deck, */
+  left: (BODY.deck - 62) / 2,
   /** and how deep on the deck its label face stands. */
-  at: 62,
+  at: 60,
   sunk: 16,
   clear: 4,
 }
@@ -114,12 +117,12 @@ export function at(x: number, depth: number, z: number): [number, number] {
 
 /**
  * A closed path through the points with every corner rounded by `radius` (or by half the
- * shorter side that meets there, when that is less), so the shapes are as chunky as the
- * outlines around them.
+ * shorter side that meets there, when that is less). One radius serves every corner; a list
+ * gives each point its own, in order, and a point past the end of the list is left sharp.
  */
 export function roundedPath(
   points: readonly (readonly [number, number])[],
-  radius: number
+  radius: number | readonly number[]
 ): string {
   const n = points.length
   if (n < 3) return ""
@@ -130,7 +133,8 @@ export function roundedPath(
     const [nx, ny] = points[(i + 1) % n]
     const before = Math.hypot(px - cx, py - cy)
     const after = Math.hypot(nx - cx, ny - cy)
-    const r = Math.min(radius, before / 2, after / 2)
+    const wanted = typeof radius === "number" ? radius : (radius[i] ?? 0)
+    const r = Math.min(wanted, before / 2, after / 2)
     const ax = cx + ((px - cx) / before) * r
     const ay = cy + ((py - cy) / before) * r
     const bx = cx + ((nx - cx) / after) * r

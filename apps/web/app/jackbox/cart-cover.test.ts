@@ -34,7 +34,6 @@ describe("coverOf", () => {
       const cover = coverOf(id)
       expect(cover.art).toBe(`/jackbox/covers/${id}.webp`)
       expect(cover.shell).toMatch(/^#[0-9a-f]{6}$/)
-      expect(cover.ring).toMatch(/^#[0-9a-f]{6}$/)
     }
   })
 
@@ -43,7 +42,7 @@ describe("coverOf", () => {
     expect(others.map((pack) => pack.id)).toContain("pp12")
     for (const pack of others) {
       const cover = coverOf(pack.id)
-      expect(cover).toMatchObject({ art: null, shell: null, ring: null })
+      expect(cover).toMatchObject({ art: null, shell: null })
       for (const state of ["none", "pending", "ready", "failed"] as const) {
         expect(labelShown(cover, state)).toBe("drawn")
       }
