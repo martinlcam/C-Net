@@ -9,6 +9,7 @@ import {
   SOUND_VOLUME,
   SOUNDS,
   type Sound,
+  soundDelay,
   soundFile,
   soundFor,
   writeMuted,
@@ -74,7 +75,15 @@ export function useConsoleSound(phase: ConsolePhase, streaming: boolean): Consol
   useEffect(() => {
     const sound = soundFor(last.current, phase, reduce)
     last.current = phase
-    if (sound) play(sound)
+    if (!sound) return
+    const delay = soundDelay(sound, reduce)
+    if (delay === 0) {
+      play(sound)
+      return
+    }
+    // Left unplayed if the phase is over first; mayPlay is asked again when it is due.
+    const timer = setTimeout(() => play(sound), delay)
+    return () => clearTimeout(timer)
   }, [phase, reduce, play])
 
   useEffect(() => {

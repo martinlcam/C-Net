@@ -3,7 +3,7 @@
  * that is shown (the .set) is as large as fits whatever the screen is: the page's stage, or the
  * whole display in full screen. Poses are chosen by data-phase and data-power on .scene; every
  * move is a transform, an opacity or a flat change of colour, one beat (300ms) at most, eased
- * like the rest of the site.
+ * like the rest of the site, except the cartridge going in, which is slow on purpose (below).
  *
  * The stage is one flat light colour, with no gradient and no glow: the picture was drawn on
  * white, with black outlines and a black shadow under the machine, and on a dark stage those
@@ -123,15 +123,27 @@
   transform-origin: 50% 100%;
   transition: transform 300ms var(--ease-snap);
 }
+/*
+ * The way in is slow on purpose (INSERT_MS in console-phase.ts sets every time here, through
+ * the --*-ms variables): the box lands a little above where it hangs, unseen here while the
+ * flight draws it, settles down into line over the slot, is pushed slowly most of the way in,
+ * and clicks the last bit home. The slow steps ease in and out.
+ */
 .scene[data-phase="flying"] .cart {
   visibility: hidden;
+  transform: translateY(calc(var(--u) * var(--hover) * -1));
+  transition: none;
+}
+.scene[data-phase="aligning"] .cart {
+  transition: transform var(--line-up-ms) var(--insert-ease);
 }
 .scene[data-phase="seating"] .cart {
   transform: translateY(calc(var(--u) * var(--seating)));
+  transition: transform var(--push-ms) var(--insert-ease);
 }
 .scene[data-phase="latching"] .cart {
   transform: translateY(calc(var(--u) * var(--home)));
-  transition-duration: 150ms;
+  transition-duration: var(--latch-ms);
 }
 .scene[data-phase="booting"] .cart,
 .scene[data-phase="ready"] .cart,

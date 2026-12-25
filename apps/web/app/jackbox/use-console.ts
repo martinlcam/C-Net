@@ -14,7 +14,7 @@ import {
 } from "react"
 import type { JackboxStatus } from "@/lib/jackbox-api"
 import {
-  BEAT_MS,
+  beatWait,
   type ConsolePhase,
   consoleReducer,
   INITIAL_CONSOLE,
@@ -98,10 +98,8 @@ export function useConsole(
   const { phase } = model
   const { held, holdForScreen } = useScreenHold(phase)
   useEffect(() => {
-    const ms = BEAT_MS[phase]
-    if (ms === undefined || held) return
-    // Reduced motion: nothing travels, so only the fade keeps its time.
-    const wait = reduce && phase !== "leaving" ? 0 : ms
+    const wait = beatWait(phase, reduce)
+    if (wait === undefined || held) return
     const timer = setTimeout(() => dispatch({ type: "beat", phase }), wait)
     return () => clearTimeout(timer)
   }, [phase, reduce, held])
