@@ -90,18 +90,18 @@ Run `bun run lint:check` and `bunx turbo build` (the type-check + build gate) be
 
 CI runs commitlint (`commitlint.config.js` extends `@commitlint/config-conventional`):
 
-- **Header:** `[agent] <type>(<scope>): <subject>` — max **100 chars**. Allowed types: `feat`, `fix`, `docs`, `refactor`, `chore`, `test`, `ci`, `deps`, `style`, `security`, `fml`.
+- **Header:** `<type>(<scope>): <subject>` — max **100 chars**. Allowed types: `feat`, `fix`, `docs`, `refactor`, `chore`, `test`, `ci`, `deps`, `style`, `security`, `fml`.
 - **Body lines:** max **100 chars each**. Wrap long paragraphs — a single long line is the most common reason commitlint fails on agent commits.
 - **Footer lines** (e.g. `Co-Authored-By:`): same 100-char limit.
 
 ## Agent Attribution
 
-All git commits, PR titles/bodies, PR/issue/review comments, and other public-facing GitHub text authored by an agent must:
+All git commits, PR titles/bodies, PR/issue/review comments, and other public-facing GitHub text authored by an agent must **end** with a `Co-Authored-By:` line naming YOUR actual model and vendor:
 
-1. **Prefix** the content with `[agent]`.
-2. **End** with a `Co-Authored-By:` line naming YOUR actual model and vendor:
-   - Anthropic: `Co-Authored-By: Claude <model> <noreply@anthropic.com>` (e.g. `Claude Opus 4.8 (1M context)`)
-   - OpenAI: `Co-Authored-By: <model> <noreply@openai.com>`
-   - Google: `Co-Authored-By: <model> <noreply@google.com>`
+- Anthropic: `Co-Authored-By: Claude <model> <noreply@anthropic.com>` (e.g. `Claude Opus 4.8 (1M context)`)
+- OpenAI: `Co-Authored-By: <model> <noreply@openai.com>`
+- Google: `Co-Authored-By: <model> <noreply@google.com>`
 
 Use your real identity — do not blend vendor names or borrow another vendor's email.
+
+The `[agent]` prefix is no longer needed, because the co-author line already marks the work as an agent's; older commits keep it and commitlint still accepts it.
