@@ -44,6 +44,20 @@ const ASSETS: { name: string; use: string; owner: string; terms: string; href?: 
     terms: "Copyright AudioNerdz; freeware artwork",
     href: "http://www.audionerdz.nl/",
   },
+  {
+    name: "Console sounds on the Jackbox shelf",
+    use: "Six short clips cut from field recordings on Freesound (docs/jackbox.md lists each): a game cartridge going into a console and coming out of a handheld, a keyboard key, a toaster oven's bell and a relay",
+    owner: "CrimsonGalaxies, DexD73, Foxfire-, sethlind and JoontheFloof",
+    terms: "CC0 1.0",
+    href: "https://freesound.org/",
+  },
+  {
+    name: "The Jackbox Party Pack covers on the Jackbox shelf",
+    use: "The cover art of The Jackbox Party Pack 1 to 11, each cut down from its Steam library picture to fit a cartridge label on the private, sign-in-only shelf (docs/jackbox.md lists each)",
+    owner: "Jackbox Games, Inc.",
+    terms: "Copyright Jackbox Games; all rights reserved",
+    href: "https://www.jackboxgames.com/",
+  },
 ]
 
 export default function AttributionsPage() {

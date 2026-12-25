@@ -4,6 +4,7 @@ import type { JackboxPack } from "@cnet/core/jackbox/packs"
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion"
 import {
   CircleAlert,
+  Crown,
   EyeOff,
   LogIn,
   Maximize2,
@@ -17,7 +18,7 @@ import {
   UserX,
   Volume2,
 } from "lucide-react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { type SyntheticEvent, useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { SNAP } from "@/app/cnet/dashboard/_components/dash-page"
 import { Spinner } from "@/components/Spinner"
@@ -31,12 +32,16 @@ import {
 } from "@/lib/jackbox-api"
 import { SITE_URL } from "@/lib/site"
 import { Button, type ButtonProps } from "@/stories/button/button"
-import { Bookcase } from "./bookcase"
+import { Bookcase, SLOT_ATTR } from "./bookcase"
 import { boxLook } from "./bookcase-layout"
+import { CART_LABEL, coverOf } from "./cart-cover"
 import { ConsoleScene, ReturnFlight } from "./console"
 import type { ConsolePhase } from "./console-phase"
+import { preloadCover } from "./cover-load"
 import { autoFullscreenWanted, enterFullscreen, isFullscreenKey } from "./fullscreen"
+import { hostName } from "./host"
 import { type FlightNotes, useConsole } from "./use-console"
+import { type ConsoleSound, useConsoleSound } from "./use-console-sound"
 
 type Props = {
   catalogue: JackboxPack[]
@@ -44,6 +49,8 @@ type Props = {
   /** Where a seat ticket is spent for the stream host's seat cookie (the edge's /_jbx/seat). */
   seatUrl: string
   superuser: boolean
+  /** The display name of whoever is signed in here: the host, for a game they start. */
+  you: string
 }
 
 const POLL_MS = 3_000
@@ -69,11 +76,22 @@ async function takeSeat(seatUrl: string): Promise<boolean> {
   return exchangeSeat(seatUrl, ticket)
 }
 
+/*
+ * The cover of the box under the pointer, the finger or the focus is asked for then, so it is
+ * here before the click's flight has turned the box into a cartridge. No other is fetched: a
+ * phone gets the one it touched, not all eleven.
+ */
+function warmCover(event: SyntheticEvent<HTMLElement>): void {
+  if (CART_LABEL !== "cover") return
+  const id = (event.target as Element).closest(`[${SLOT_ATTR}]`)?.getAttribute(SLOT_ATTR)
+  if (id) preloadCover(coverOf(id).art)
+}
+
 function packTitle(catalogue: JackboxPack[], id: string | null): string {
   return catalogue.find((p) => p.id === id)?.title ?? "the pack"
 }
 
-export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Props>) {
+export function Shelf({ catalogue, streamUrl, seatUrl, superuser, you }: Readonly<Props>) {
   const [status, setStatus] = useState<JackboxStatus | null>(null)
   const [reconnecting, setReconnecting] = useState(false)
   const [signedOut, setSignedOut] = useState(false)
@@ -155,6 +173,12 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
   // is what puts the stage on the page in the click, before the machine has said anything.
   const deck = useConsole(status, pick, problem)
   const { holdForScreen } = deck
+  // Here, not in the stage: the stage is not on the page yet for the click that picks a box,
+  // and that click is what lets the box be heard going in. Silent once the game's own sound is up.
+  const sound = useConsoleSound(
+    deck.phase,
+    joined && deck.status?.seated === true && deck.status.state === "running"
+  )
 
   /*
    * A pick shows the screen, starting, in the click itself, and takes it full screen there once:
@@ -207,7 +231,9 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
           phase={deck.phase}
           held={deck.held}
           notes={deck.notes}
+          sound={sound}
           title={packTitle(catalogue, loaded)}
+          host={hostName(deck.status, pick !== null, you)}
           pack={loadedPack}
           streamUrl={streamUrl}
           joined={joined && deck.status.seated}
@@ -233,7 +259,13 @@ export function Shelf({ catalogue, streamUrl, seatUrl, superuser }: Readonly<Pro
         />
       )}
 
-      <section aria-label="The shelf" ref={deck.shelfRef} onClickCapture={deck.notePick}>
+      <section
+        aria-label="The shelf"
+        ref={deck.shelfRef}
+        onClickCapture={deck.notePick}
+        onPointerOverCapture={warmCover}
+        onFocusCapture={warmCover}
+      >
         <Bookcase
           packs={catalogue}
           installed={installed}
@@ -359,7 +391,9 @@ function Stage({
   phase,
   held,
   notes,
+  sound,
   title,
+  host,
   pack,
   streamUrl,
   joined,
@@ -377,7 +411,11 @@ function Stage({
   /** The phase has not started its clock yet: the screen is still changing size. */
   held: boolean
   notes: FlightNotes
+  /** The console's own clicks and signals (use-console-sound.ts). */
+  sound: ConsoleSound
   title: string
+  /** Who started the game, by display name; said under the screen, so not in full screen. */
+  host: string | null
   pack: JackboxPack | null
   streamUrl: string
   joined: boolean
@@ -434,7 +472,17 @@ function Stage({
 
   const look = pack ? boxLook(pack) : null
   const fullScreen = realFull || pseudoFull
-  const prompt = stagePrompt({ state, error: status.error, full, cap: status.cap, onJoin })
+  const pressed = (then: () => void) => () => {
+    sound.press()
+    then()
+  }
+  const prompt = stagePrompt({
+    state,
+    error: status.error,
+    full,
+    cap: status.cap,
+    onJoin: pressed(onJoin),
+  })
 
   // F does what the button does; before the picture is up it can only take real full screen,
   // since the viewport-filling stand-in has its leave button only over the picture.
@@ -514,7 +562,10 @@ function Stage({
             look={look}
             notes={notes}
             aside={prompt.aside}
-            action={prompt.action}
+            play={prompt.play}
+            onEject={status.canStop ? pressed(onStop) : undefined}
+            ejectDisabled={busy !== null}
+            sound={{ muted: sound.muted, onToggle: sound.toggleMuted }}
           >
             <output className="sr-only">
               {title}: {STATE_LABEL[state]}
@@ -524,7 +575,10 @@ function Stage({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-4">
-        <div className="flex flex-wrap items-center gap-2">{moderation}</div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {host && <Host name={host} />}
+          {moderation}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {joined && live && (
             <>
@@ -570,14 +624,32 @@ function Stage({
   )
 }
 
+/*
+ * Who started the game on the stage. It stands under the screen, outside the element that goes
+ * full screen, so it is on the page and never over the picture.
+ */
+function Host({ name }: Readonly<{ name: string }>) {
+  return (
+    <p className="flex h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gc-surface px-3.5 text-base text-gc-ink">
+      <Crown className="size-5 shrink-0" aria-hidden="true" />
+      <span className="shrink-0 text-gc-muted">Host:</span>
+      <span className="truncate font-bold" title={name}>
+        {name}
+      </span>
+    </p>
+  )
+}
+
 /* Sized by the console's picture (console.module.css): a thumb's width on a phone, up from there. */
-const PRESS = "size-[var(--press)] bg-gc-paper text-gc-ink hover:bg-gc-paper-dim"
 const PRESS_ICON = "size-[42%]"
 
+type Play = { label: string; onPress: () => void }
+
 /*
- * What the screen offers while the stream is not up, set either side of the box in the console:
- * the thing to press (join, or try again) on its right, what there is to know (the seats are
- * all taken, the machine hit a problem) on its left.
+ * What the screen offers while the stream is not up. The thing to press is the blue play key on
+ * the console's deck: it joins the game, with its sound, or tries again when the seats were all
+ * taken. What there is to know (the seats are all taken, the machine hit a problem) stands to
+ * the left of the box in the console.
  */
 function stagePrompt({
   state,
@@ -591,7 +663,7 @@ function stagePrompt({
   full: boolean
   cap: number
   onJoin: () => void
-}>): { aside: React.ReactNode; action: React.ReactNode } {
+}>): { aside: React.ReactNode; play: Play | undefined } {
   if (state === "error") {
     const said = error ? `The machine hit a problem: ${error}` : "The machine hit a problem"
     return {
@@ -601,10 +673,10 @@ function stagePrompt({
           <span className="sr-only">{said}</span>
         </span>
       ),
-      action: null,
+      play: undefined,
     }
   }
-  if (state !== "running") return { aside: null, action: null }
+  if (state !== "running") return { aside: null, play: undefined }
   if (full) {
     return {
       aside: (
@@ -616,21 +688,10 @@ function stagePrompt({
           <span className="sr-only">All {cap} seats are taken.</span>
         </span>
       ),
-      action: (
-        <IconButton label="Try again" onClick={onJoin} className={PRESS}>
-          <RefreshCw className={PRESS_ICON} aria-hidden="true" />
-        </IconButton>
-      ),
+      play: { label: "Try again", onPress: onJoin },
     }
   }
-  return {
-    aside: null,
-    action: (
-      <IconButton label="Join (with sound)" onClick={onJoin} className={PRESS}>
-        <Volume2 className={PRESS_ICON} aria-hidden="true" />
-      </IconButton>
-    ),
-  }
+  return { aside: null, play: { label: "Join (with sound)", onPress: onJoin } }
 }
 
 /*
