@@ -6,17 +6,26 @@ import { boxLook } from "./bookcase-layout"
 import { BOX_FACE, boxFaceOf, TRACED_IDS } from "./box-face"
 
 const PUBLIC = join(import.meta.dir, "../../public")
-const PARTY_PACKS = Array.from({ length: 11 }, (_, i) => `pp${i + 1}`)
+/* Every box with its game's own Steam art; Quiplash 3 is sold only inside Party Pack 7. */
+const TRACED = [
+  ...Array.from({ length: 12 }, (_, i) => `pp${i + 1}`),
+  "party-starter",
+  "naughty",
+  "survey-scramble",
+  "quiplash",
+  "quiplash2",
+  "drawful2",
+]
 
 const svgOf = (art: string) => readFileSync(join(PUBLIC, art), "utf8")
 
 describe("boxFaceOf", () => {
-  test("ships with traced faces, for party packs 1 to 11 and no other", () => {
+  test("ships with traced faces, for every box with its own art and no other", () => {
     expect(BOX_FACE).toBe("traced")
-    expect([...TRACED_IDS].sort()).toEqual([...PARTY_PACKS].sort())
+    expect([...TRACED_IDS].sort()).toEqual([...TRACED].sort())
     for (const pack of JACKBOX_PACKS) {
       const face = boxFaceOf(pack.id)
-      if (PARTY_PACKS.includes(pack.id)) {
+      if (TRACED.includes(pack.id)) {
         expect(face?.art).toBe(`/jackbox/boxes/${pack.id}.svg`)
         expect(boxLook(pack).face).toEqual(face)
       } else {
@@ -27,12 +36,12 @@ describe("boxFaceOf", () => {
   })
 
   test("drawn fetches nothing", () => {
-    for (const id of PARTY_PACKS) expect(boxFaceOf(id, "drawn")).toBeNull()
+    for (const id of TRACED) expect(boxFaceOf(id, "drawn")).toBeNull()
   })
 
   test("a box keeps its size, whichever face it wears", () => {
     // The traces were cut to these sizes; a change to the seeded look would crop them.
-    const sizes = PARTY_PACKS.map((id) => {
+    const sizes = TRACED.map((id) => {
       const pack = JACKBOX_PACKS.find((p) => p.id === id)
       if (!pack) throw new Error(`no ${id}`)
       const { width, height } = boxLook(pack)
@@ -50,6 +59,13 @@ describe("boxFaceOf", () => {
       [18, 85.2],
       [17, 82.7],
       [17.4, 82],
+      [18.3, 77.1],
+      [19.7, 84.3],
+      [15.9, 78.8],
+      [15.8, 74],
+      [15.7, 85.9],
+      [17.5, 72.8],
+      [18.2, 76],
     ])
   })
 
@@ -70,8 +86,8 @@ describe("boxFaceOf", () => {
     }
   })
 
-  test("a traced box has no foot or badge: its logo says which pack it is", () => {
-    for (const id of PARTY_PACKS) {
+  test("a traced box has no cap, foot or badge: its logo says which game it is", () => {
+    for (const id of TRACED) {
       expect(Object.keys(boxFaceOf(id) ?? {}).sort()).toEqual(["art", "bg"])
     }
   })

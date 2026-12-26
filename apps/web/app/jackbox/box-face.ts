@@ -1,11 +1,12 @@
 /*
- * What the face of a box on the shelf shows. Party Packs 1 to 11 wear a trace of their real
- * art (Martin's decision, as for the cartridge labels in cart-cover.ts): the pack's whole title
- * logo, number and all, turned to read down the face as the drawn titles do, over a quiet strip
- * of its cover's artwork, flattened to a few colours and traced to paths by
- * scripts/jackbox-box-trace, the console's own way. The logo fills the face from top to bottom:
- * a traced box has no foot and no badge, its title says which pack it is. Every other pack, and
- * one whose trace does not load, keeps the drawn face (bookcase-layout.ts).
+ * What the face of a box on the shelf shows. Every box whose game has its own Steam art wears a
+ * trace of it (Martin's decision, as for the cartridge labels in cart-cover.ts): the game's
+ * title logo, cut into its own pieces (lines, wordmark, number) and laid along the face to fill
+ * it, reading down the spine as the drawn titles do, over a calm strip of its cover's artwork,
+ * flattened to a few colours and traced to paths by scripts/jackbox-box-trace, the console's own
+ * way. A traced box has no cap, foot or badge: its title says which game it is. Quiplash 3, which
+ * Steam sells only inside Party Pack 7, and a box whose trace does not load, keep the drawn face
+ * (bookcase-layout.ts).
  */
 
 /**
@@ -21,17 +22,24 @@ export type Traced = {
 
 /** The colour at each trace's top, as the script writes it to meta.json. */
 const TRACED: Readonly<Record<string, Traced>> = {
-  pp1: { bg: "#9aa3aa" },
-  pp2: { bg: "#5c0940" },
-  pp3: { bg: "#24231f" },
-  pp4: { bg: "#0e0c0a" },
-  pp5: { bg: "#10151b" },
-  pp6: { bg: "#93637b" },
-  pp7: { bg: "#7a8897" },
-  pp8: { bg: "#2e695f" },
-  pp9: { bg: "#9d6b63" },
-  pp10: { bg: "#1f1b28" },
-  pp11: { bg: "#150d26" },
+  pp1: { bg: "#c6cbd1" },
+  pp2: { bg: "#56153d" },
+  pp3: { bg: "#27241f" },
+  pp4: { bg: "#13100e" },
+  pp5: { bg: "#151a21" },
+  pp6: { bg: "#8d667c" },
+  pp7: { bg: "#748494" },
+  pp8: { bg: "#32685e" },
+  pp9: { bg: "#986a64" },
+  pp10: { bg: "#1f1e2a" },
+  pp11: { bg: "#190e2b" },
+  pp12: { bg: "#baa889" },
+  "party-starter": { bg: "#12151f" },
+  naughty: { bg: "#232223" },
+  "survey-scramble": { bg: "#060a12" },
+  quiplash: { bg: "#a8b5a7" },
+  quiplash2: { bg: "#755823" },
+  drawful2: { bg: "#e0e1eb" },
 }
 
 export const TRACED_IDS: readonly string[] = Object.keys(TRACED)

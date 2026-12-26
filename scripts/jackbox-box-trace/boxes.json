@@ -1,130 +1,295 @@
 {
-  "_": "Per pack: aspect (the face's art width over length, from bookcase-layout's box size, top taken off); back (the cover's artwork behind: source, cut [x, y, width] on it, the height following from aspect; dim, mute, blur, colours, speck); logo (the title: source, crop, key [colour, tolerance] and holes for a title cut from a cover, turn, margin, at, colours, smooth, soften, speck). README says what each does.",
+  "_": "Per box: app (its Steam app id), aspect (the face's art width over length, from bookcase-layout's box size, top taken off); back (the cover's artwork behind); logo (the title: its picture, how it is keyed, and rows, the segments laid along the spine, each a stack of pieces cut from the logo). README.md says what each setting does.",
   "pp1": {
-    "aspect": 0.2057,
-    "back": {
-      "source": "pp1_library_hero.jpg",
-      "cut": [0, 110, 1920],
-      "dim": 0.1
-    },
+    "app": 331670,
+    "aspect": 0.206,
+    "back": { "source": "pp1_library_hero.jpg", "cut": [0, 110, 1920], "dim": 0, "lift": 0.35 },
     "logo": {
       "source": "pp1_logo_2x.png",
-      "soften": 2
+      "soften": 2,
+      "rows": [
+        [{ "poly": [[140, 245], [1170, 95], [1210, 265], [150, 420]], "rotate": -8.5 }],
+        [{ "poly": [[150, 420], [1210, 265], [1215, 455], [150, 640]], "rotate": -9.5 }]
+      ]
     }
   },
   "pp2": {
-    "aspect": 0.2405,
-    "back": {
-      "source": "pp2_library_hero.jpg",
-      "cut": [0, 110, 1920]
-    },
+    "app": 397460,
+    "aspect": 0.2403,
+    "back": { "source": "pp2_library_hero.jpg", "cut": [0, 110, 1920] },
     "logo": {
-      "source": "pp2_logo_2x.png"
+      "source": "pp2_logo_2x.png",
+      "rows": [
+        [
+          { "poly": [[0, 320], [930, 100], [930, 250], [0, 430]], "rotate": -11 },
+          { "poly": [[0, 430], [930, 250], [930, 400], [0, 560]], "rotate": -11 }
+        ],
+        [{ "box": [880, 60, 1280, 620], "rotate": -11 }]
+      ]
     }
   },
   "pp3": {
-    "aspect": 0.2329,
-    "back": {
-      "source": "pp3_library_hero.jpg",
-      "cut": [0, 110, 1920],
-      "dim": 0.6
-    },
+    "app": 434170,
+    "aspect": 0.233,
+    "back": { "source": "pp3_library_hero.jpg", "cut": [0, 110, 1920], "dim": 0.6 },
     "logo": {
-      "source": "pp3_library_600x900_2x.jpg",
+      "source": "pp3_library_capsule_2x.jpg",
       "crop": [115, 80, 370, 250],
       "key": ["#000000", 45],
-      "holes": true
+      "holes": true,
+      "rows": [
+        [{ "box": [0, 0, 290, 80] }, { "box": [0, 80, 290, 190] }],
+        { "pieces": [{ "box": [290, 40, 370, 240], "upright": true }], "height": 0.75 }
+      ]
     }
   },
   "pp4": {
-    "aspect": 0.227,
-    "back": {
-      "source": "pp4_library_hero.jpg",
-      "cut": [0, 110, 1920]
-    },
+    "app": 610180,
+    "aspect": 0.2268,
+    "back": { "source": "pp4_library_hero.jpg", "cut": [0, 110, 1920] },
     "logo": {
-      "source": "pp4_logo_2x.png"
+      "source": "pp4_logo_2x.png",
+      "rows": [
+        {
+          "pieces": [
+            { "box": [140, 0, 1130, 205] },
+            { "row": [{ "box": [190, 205, 850, 425] }, { "box": [160, 425, 700, 650] }] }
+          ],
+          "justify": true
+        },
+        [{ "box": [700, 230, 1110, 720], "upright": true }]
+      ]
     }
   },
   "pp5": {
-    "aspect": 0.2202,
-    "back": {
-      "source": "pp5_library_hero.jpg",
-      "cut": [0, 110, 1920]
-    },
+    "app": 774461,
+    "aspect": 0.2199,
+    "back": { "source": "pp5_library_hero.jpg", "cut": [0, 110, 1920] },
     "logo": {
-      "source": "pp5_logo.png"
+      "source": "pp5_logo.png",
+      "rows": [
+        [{ "poly": [[0, 90], [412, 30], [412, 345], [0, 345]], "whole": false, "rotate": -9 }],
+        [{ "poly": [[412, 0], [631, 0], [631, 360], [412, 360]], "whole": false, "upright": true }]
+      ]
     }
   },
   "pp6": {
-    "aspect": 0.2099,
-    "back": {
-      "source": "pp6_library_hero.jpg",
-      "cut": [0, 110, 1920]
-    },
+    "app": 1005300,
+    "aspect": 0.2103,
+    "back": { "source": "pp6_library_hero.jpg", "cut": [0, 110, 1920] },
     "logo": {
       "source": "pp6_logo_2x.png",
-      "margin": 0.05
+      "rows": [
+        {
+          "pieces": [
+            { "box": [200, 70, 715, 240], "lum": [-1, 100], "whole": false },
+            {
+              "row": [
+                { "box": [370, 240, 715, 380], "lum": [-1, 100], "whole": false },
+                { "box": [440, 380, 715, 530], "lum": [-1, 100], "whole": false }
+              ]
+            }
+          ],
+          "justify": true
+        },
+        [
+          {
+            "box": [590, 0, 1080, 720],
+            "clear": { "lum": [-1, 100], "grow": 4 },
+            "whole": false,
+            "mend": 30,
+            "upright": true
+          }
+        ]
+      ]
     }
   },
   "pp7": {
-    "aspect": 0.261,
+    "app": 1211630,
+    "aspect": 0.2606,
     "back": {
       "source": "pp7_library_hero.jpg",
       "cut": [0, 110, 1920],
-      "blur": 4,
-      "mute": 0.5
+      "blur": 14,
+      "mute": 0.6,
+      "colours": 3
     },
     "logo": {
       "source": "pp7_logo.png",
-      "turn": false,
       "colours": 14,
       "speck": 30,
-      "smooth": 1
+      "smooth": 1,
+      "margin": 0.02,
+      "rows": [[{ "upright": true }]]
     }
   },
   "pp8": {
-    "aspect": 0.2167,
-    "back": {
-      "source": "pp8_library_hero.jpg",
-      "cut": [0, 110, 1920],
-      "dim": 0.45
-    },
+    "app": 1552350,
+    "aspect": 0.2168,
+    "back": { "source": "pp8_library_hero.jpg", "cut": [0, 110, 1920], "dim": 0.45 },
     "logo": {
-      "source": "pp8_logo_2x.png"
+      "source": "pp8_logo_2x.png",
+      "rows": [[{ "box": [40, 300, 775, 600] }], [{ "box": [775, 40, 1200, 680], "upright": true }]]
     }
   },
   "pp9": {
-    "aspect": 0.2142,
-    "back": {
-      "source": "pp9_library_hero.jpg",
-      "cut": [0, 110, 1920]
-    },
+    "app": 1850960,
+    "aspect": 0.2143,
+    "back": { "source": "pp9_library_hero.jpg", "cut": [0, 110, 1920] },
     "logo": {
-      "source": "pp9_logo_2x.png"
+      "source": "pp9_logo_2x.png",
+      "rows": [
+        {
+          "pieces": [
+            { "box": [30, 140, 730, 260] },
+            { "row": [{ "box": [280, 260, 730, 375] }, { "box": [370, 375, 730, 490] }] }
+          ],
+          "justify": true
+        },
+        [{ "box": [740, 30, 1260, 720], "upright": true }]
+      ]
     }
   },
   "pp10": {
-    "aspect": 0.2091,
-    "back": {
-      "source": "pp10_library_hero.jpg",
-      "cut": [0, 110, 1920]
-    },
+    "app": 2216830,
+    "aspect": 0.2087,
+    "back": { "source": "pp10_library_hero.jpg", "cut": [0, 110, 1920] },
     "logo": {
       "source": "pp10_logo_2x.png",
-      "turn": false
+      "rows": [
+        [{ "box": [0, 0, 560, 80] }, { "box": [0, 80, 560, 190] }],
+        [{ "box": [0, 190, 560, 720], "upright": true }]
+      ]
     }
   },
   "pp11": {
-    "aspect": 0.2167,
-    "back": {
-      "source": "pp11_library_hero.jpg",
-      "cut": [0, 220, 3840]
-    },
+    "app": 3364070,
+    "aspect": 0.2165,
+    "back": { "source": "pp11_library_hero_2x.jpg", "cut": [0, 220, 3840] },
     "logo": {
       "source": "pp11_header_2x.jpg",
       "crop": [90, 100, 362, 210],
-      "key": ["#000000", 45]
+      "key": ["#000000", 45],
+      "rows": [
+        {
+          "pieces": [
+            { "box": [0, 0, 150, 49] },
+            { "row": [{ "box": [0, 49, 150, 110] }, { "box": [0, 110, 150, 200] }] }
+          ],
+          "justify": false
+        },
+        [{ "box": [150, 0, 362, 210], "upright": true }]
+      ]
     }
+  },
+  "pp12": {
+    "app": 4199960,
+    "aspect": 0.2437,
+    "back": {
+      "source": "pp12_library_hero.jpg",
+      "cut": [0, 110, 1920],
+      "plain": true,
+      "lift": 0.3
+    },
+    "logo": {
+      "source": "pp12_library_capsule_2x.jpg",
+      "crop": [165, 65, 270, 300],
+      "keep": [["#000000", 60], ["#ff6450", 50]],
+      "colours": 3,
+      "rows": [
+        [{ "box": [0, 0, 270, 50] }, { "box": [0, 50, 270, 92] }],
+        [{ "box": [0, 92, 270, 300], "upright": true }]
+      ]
+    }
+  },
+  "party-starter": {
+    "app": 1755580,
+    "aspect": 0.2394,
+    "back": { "source": "party-starter_library_hero.jpg", "cut": [0, 110, 1920] },
+    "logo": {
+      "source": "party-starter_logo_2x.png",
+      "rows": [
+        [
+          { "box": [340, 160, 910, 305], "whole": false },
+          {
+            "row": [
+              { "box": [540, 300, 910, 438], "whole": false },
+              { "box": [420, 438, 910, 580], "whole": false }
+            ]
+          }
+        ]
+      ]
+    }
+  },
+  "naughty": {
+    "app": 2652000,
+    "aspect": 0.2048,
+    "back": { "source": "naughty_library_hero.jpg", "cut": [0, 110, 1920], "dim": 0.5 },
+    "logo": {
+      "source": "naughty_logo_2x.png",
+      "key": ["#000000", 40],
+      "rows": [
+        [
+          { "box": [80, 200, 860, 362], "whole": false },
+          { "box": [60, 362, 860, 545], "whole": false }
+        ],
+        [{ "box": [860, 200, 1215, 515], "upright": true, "whole": false }]
+      ]
+    }
+  },
+  "survey-scramble": {
+    "app": 2948640,
+    "aspect": 0.2165,
+    "back": { "source": "survey-scramble_library_hero.jpg", "cut": [0, 110, 1920] },
+    "logo": {
+      "source": "survey-scramble_logo_2x.png",
+      "rows": [
+        [
+          { "row": [{ "box": [170, 110, 1120, 232] }, { "box": [160, 232, 1120, 428] }] },
+          { "box": [160, 428, 1120, 610] }
+        ]
+      ]
+    }
+  },
+  "quiplash": {
+    "app": 351510,
+    "aspect": 0.1876,
+    "back": {
+      "source": "quiplash_library_hero.jpg",
+      "cut": [0, 110, 1920],
+      "lift": 0.55,
+      "dim": 0
+    },
+    "logo": {
+      "source": "quiplash_logo_2x.png",
+      "keep": [["#2e843c", 70], ["#0a6cbf", 70]],
+      "rows": [[{ "box": [90, 180, 1190, 510] }]]
+    }
+  },
+  "quiplash2": {
+    "app": 1111940,
+    "aspect": 0.244,
+    "back": { "source": "quiplash2_library_hero.jpg", "cut": [0, 110, 1920] },
+    "logo": {
+      "source": "quiplash2_logo.png",
+      "rows": [
+        [{ "poly": [[100, 60], [530, 60], [530, 215], [100, 215]], "whole": false }],
+        [
+          {
+            "box": [262, 192, 365, 268],
+            "whole": false,
+            "upright": true,
+            "keep": [["#f0a020", 70], ["#ffd040", 70], ["#000000", 40]]
+          }
+        ],
+        [{ "poly": [[175, 262], [480, 262], [480, 352], [175, 352]], "whole": false }]
+      ]
+    }
+  },
+  "drawful2": {
+    "app": 442070,
+    "aspect": 0.2449,
+    "back": { "source": "drawful2_library_hero.jpg", "cut": [0, 110, 1920], "dim": 0, "lift": 0.3 },
+    "logo": { "source": "drawful2_logo_2x.png", "rows": [[{}]] }
   }
 }
