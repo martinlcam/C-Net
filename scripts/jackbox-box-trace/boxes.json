@@ -290,6 +290,6 @@
     "app": 442070,
     "aspect": 0.2449,
     "back": { "source": "drawful2_library_hero.jpg", "cut": [0, 110, 1920], "dim": 0, "lift": 0.3 },
-    "logo": { "source": "drawful2_logo_2x.png", "rows": [[{}]] }
+    "logo": { "source": "drawful2_logo_2x.png", "fill": 0.69, "rows": [[{}]] }
   }
 }

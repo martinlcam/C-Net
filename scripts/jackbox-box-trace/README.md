@@ -107,7 +107,7 @@ top taken off). Everything is worked out on a grid four times as fine.
 | `survey-scramble` | 2948640 | `logo_2x.png` | THE JACKBOX and SURVEY side by side, over SCRAMBLE | 88% | 20.7 KB | 7.9 KB |
 | `quiplash` | 351510 | `logo_2x.png` | only the green and blue lettering (`keep`), with the cracks through it as the logo has them; the bubble left out. Behind lifted, as the bubble is white | 54% | 18.7 KB | 7.0 KB |
 | `quiplash2` | 1111940 | `logo.png` | the QUIPLASH banner, the 2 (its orange, yellow and black), the InterLASHional ribbon, end to end; the globe left out | 87% | 59.0 KB | 20.1 KB |
-| `drawful2` | 442070 | `logo_2x.png` | whole. Behind lifted, as its cover is white paper | 87% | 20.2 KB | 7.1 KB |
+| `drawful2` | 442070 | `logo_2x.png` | whole, kept to the middle (`fill` 0.69) as the box lies on the shelf and shows only about three quarters of its length. Behind lifted, as its cover is white paper | 67% | 18.5 KB | 6.3 KB |
 
-729 KB together, 254 KB gzipped. `box-face.test.ts` holds each under 110 KB. Fewer
+727 KB together, 253 KB gzipped. `box-face.test.ts` holds each under 110 KB. Fewer
 colours, a bigger `speck` or a narrower `width` make one smaller.

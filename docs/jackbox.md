@@ -506,12 +506,13 @@ Full screen is always the shelf's own, on the screen element around the frame
     traced box has no cap, foot or number badge (Martin, 2026-12-26: they matched nothing on
     the box); the logo says which game it is, and the button round the box is still named
     "Start Party Pack 9" and so on for a screen reader. A lying box (Drawful 2) is the same
-    face turned, so its title reads left to right. `TRACED` holds only the colour at the
+    face turned, so its title reads left to right; lying, it shows only the middle three
+    quarters of the face's length, so its title is kept there. `TRACED` holds only the colour at the
     trace's top end: the box's top sliver, and the face while the trace loads. The sheen, the
     box's size and its hover, pick and flight into the cartridge are as for a drawn box.
   - **Loading.** `public/jackbox/boxes/<id>.svg`, drawn with `<img loading="lazy">`, served
-    with a day's `Cache-Control` (`next.config.js`): 729 KB together, 254 KB gzipped, 16 to 82
-    KB each (7 to 28 KB gzipped). The page itself carries no more than the table.
+    with a day's `Cache-Control` (`next.config.js`): 727 KB together, 253 KB gzipped, 16 to 82
+    KB each (6 to 28 KB gzipped). The page itself carries no more than the table.
   - **Fallback.** A trace that errors, before the page hydrates or after, turns its box into
     the drawn one, cap and foot and badge and all, for the rest of the visit (`failedFaces` in
     `bookcase.tsx`).
@@ -545,7 +546,7 @@ Full screen is always the shelf's own, on the screen element around the frame
     | `survey-scramble` | 2948640 | logo | THE JACKBOX SURVEY over SCRAMBLE | reads |
     | `quiplash` | 351510 | logo | the green and blue lettering only, cracks and all; the bubble left out | reads, broken as the logo is |
     | `quiplash2` | 1111940 | logo (1x) | the QUIPLASH banner, the 2, the InterLASHional ribbon | QUIPLASH; the ribbon is small |
-    | `drawful2` | 442070 | logo | whole | reads |
+    | `drawful2` | 442070 | logo | whole, kept to the part a lying box shows | reads |
 
     `box-face.test.ts` checks every trace is there, is paths only, is under 110 KB and has
     its box's whole face's shape, and pins the box sizes the traces were cut to: change
