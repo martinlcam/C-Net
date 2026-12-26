@@ -485,48 +485,56 @@ Full screen is always the shelf's own, on the screen element around the frame
     (`cart-cover.test.ts` checks every named file is there).
   The box turns into the cartridge in the air on the way from the shelf, and back on the way
   home.
-- **The boxes on the shelf.** Party Packs 1 to 11 stand on the shelf in their real cover art,
+- **The boxes on the shelf.** Party Packs 1 to 11 stand on the shelf in their real art,
   traced as the console is (Martin's decision, as for the cartridges): flat colours, cleaned,
   then vtracer, so each face is a static SVG and not a photo. The other packs, and any box
   whose trace fails to load, are drawn in code from the pack's palette as before. `BOX_FACE`
   in `box-face.ts` is the one switch: `"traced"` (as shipped) or `"drawn"`, which fetches
   nothing.
-  - **What shows.** A box stands spine out, so its face is a tall strip about a quarter as
-    wide as it is long (60 px wide on a phone). A whole cover would be a smear there, so each
-    trace is only the cover's logo, turned a quarter clockwise to read down the spine as the
-    drawn titles do; pp7 and pp10, whose number is the logo, stand upright. The trace fills
-    the face down to the foot, which keeps the pack's number on its badge in the cover's
-    colours (`TRACED`: the face's colour while the trace loads, the foot, the badge; the
-    badge's ink is picked by contrast). The top sliver, the sheen, the box's size and its
-    hover, pick and flight into the cartridge are as for a drawn box.
+  - **What shows.** A box stands spine out, so its face is a tall strip about a fifth as wide
+    as it is long (60 px wide on a phone). Each face is the pack's whole title logo, number
+    and all, turned a quarter clockwise to read down the spine as the drawn titles do (pp7
+    and pp10, whose logos are stacked, stand upright), as large as the face's width allows
+    with a margin all round, over a strip of the cover's own artwork, turned with it and made
+    quiet (blurred, muted, darkened, five colours) so the title stays in front. A traced box
+    has no foot and no number badge (Martin, 2026-12-26: they matched nothing on the box); the
+    logo says which pack it is, and the button round the box is still named "Start Party Pack
+    9" and so on for a screen reader. `TRACED` holds only the colour at the trace's top end:
+    the box's top sliver, and the face while the trace loads. The sheen, the box's size and
+    its hover, pick and flight into the cartridge are as for a drawn box.
   - **Loading.** `public/jackbox/boxes/<id>.svg`, drawn with `<img loading="lazy">`, served
-    with a day's `Cache-Control` (`next.config.js`): 730 KB together, 227 KB gzipped, 36 to 94
-    KB each (12 to 31 KB gzipped). The page itself carries no more than the table.
+    with a day's `Cache-Control` (`next.config.js`): 471 KB together, 165 KB gzipped, 22 to 61
+    KB each (8 to 21 KB gzipped). The page itself carries no more than the table.
   - **Fallback.** A trace that errors, before the page hydrates or after, turns its box into
-    the drawn one for the rest of the visit (`failedFaces` in `bookcase.tsx`).
-  - **The traces** come from the same Steam library capsules as the covers (the table above;
-    pp11 is app 3364070, the full pack, not its demo 3827040), copyright Jackbox Games, Inc.,
-    and not covered by this repository's licence. `scripts/jackbox-box-trace` makes them, from
-    one table of crops (`boxes.json`), and its README has the steps. Every one is cut to the
-    logo or number, as below (x, y, width x height on the 600 x 900 capsule):
+    the drawn one, foot and badge and all, for the rest of the visit (`failedFaces` in
+    `bookcase.tsx`).
+  - **The traces** come from the packs' Steam art, copyright Jackbox Games, Inc., and not
+    covered by this repository's licence: the title logo Steam lays over the library hero
+    (`logo_2x.png`, or `logo.png` where there is no 2x), and the library hero, the cover's
+    artwork without its title, behind it. Two titles come from elsewhere: pp3's logo sets
+    PARTY PACK in black, lost on its black cover, so its title is cut from the library capsule,
+    where it is white; Steam has no logo for pp11 (app 3364070, the full pack, not its demo
+    3827040), so its title is cut from its store header, where it sits whole on flat black.
+    `scripts/jackbox-box-trace` makes them from one table (`boxes.json`), and its README has
+    the steps and the pictures' addresses.
 
-    | Box | Crop | Turned | What is in it | On a phone |
-    | --- | --- | --- | --- | --- |
-    | `pp1` | 30, 60, 520 x 250 | yes | the stencilled title and its 1 | reads |
-    | `pp2` | 10, 40, 590 x 230 | yes | the title and its 2 | reads |
-    | `pp3` | 110, 70, 380 x 230 | yes | the title and its 3 | reads |
-    | `pp4` | 120, 60, 350 x 250 | yes | the title and its striped 4 | reads |
-    | `pp5` | 60, 30, 490 x 280 | yes | the red banner and the 5 | reads |
-    | `pp6` | 115, 60, 385 x 330 | yes | the title and the mint 6 | the 6 is faint |
-    | `pp7` | 25, 40, 285 x 290 | no | the balloon 7 and its ribbons | the 7; the ribbons are small |
-    | `pp8` | 40, 420, 530 x 410 | yes | the candle 8 and the title | the 8; the title is small |
-    | `pp9` | 10, 20, 580 x 250 | yes | the title and the cloud 9 | reads |
-    | `pp10` | 130, 20, 340 x 395 | no | the title and the starred 10 | the 10; the title is small |
-    | `pp11` | 60, 155, 470 x 275 | yes | the title and the 11 on the black disc | reads |
+    | Box | Title from | Turned | On a phone |
+    | --- | --- | --- | --- |
+    | `pp1` | logo | yes | reads |
+    | `pp2` | logo | yes | reads |
+    | `pp3` | capsule | yes | reads |
+    | `pp4` | logo | yes | reads |
+    | `pp5` | logo (1x) | yes | reads |
+    | `pp6` | logo | yes | the 6; the title is small |
+    | `pp7` | logo (1x) | no | the 7; the ribbons' lettering is small |
+    | `pp8` | logo | yes | the 8; the title is small |
+    | `pp9` | logo | yes | reads |
+    | `pp10` | logo | no | the 10; the title is small |
+    | `pp11` | store header | yes | reads |
 
-    The badge on the foot carries the number on every box either way. `box-face.test.ts`
-    checks every trace is there, is paths only, is under 110 KB and has its box's shape, and
-    pins the box sizes the traces were cut to: change `boxLook`'s sizes and trace again.
+    `box-face.test.ts` checks every trace is there, is paths only, is under 110 KB and has
+    its box's whole face's shape, and pins the box sizes the traces were cut to: change
+    `boxLook`'s sizes and trace again.
 - **The two keys** are the picture's two round buttons on the deck, and real buttons: an
   unseen button lies over each, at least 44 px across however small the picture (on a phone
   the two grow away from each other, so they never overlap). The red one (the left of the

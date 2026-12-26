@@ -2,13 +2,11 @@ import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { JACKBOX_PACKS } from "@cnet/core/jackbox/packs"
-import { boxLook, contrast } from "./bookcase-layout"
+import { boxLook } from "./bookcase-layout"
 import { BOX_FACE, boxFaceOf, TRACED_IDS } from "./box-face"
 
 const PUBLIC = join(import.meta.dir, "../../public")
 const PARTY_PACKS = Array.from({ length: 11 }, (_, i) => `pp${i + 1}`)
-/* The face's share of the box under its top, and the trace's share of the face over the foot. */
-const FOOT = 0.15
 
 const svgOf = (art: string) => readFileSync(join(PUBLIC, art), "utf8")
 
@@ -55,7 +53,7 @@ describe("boxFaceOf", () => {
     ])
   })
 
-  test("each trace is there, a plain picture, and cut to its box's face", () => {
+  test("each trace is there, a plain picture, and cut to its box's whole face", () => {
     for (const pack of JACKBOX_PACKS) {
       const face = boxFaceOf(pack.id)
       if (!face) continue
@@ -67,18 +65,14 @@ describe("boxFaceOf", () => {
       const box = /viewBox="0 0 (\d+) (\d+)"/.exec(svg)
       if (!box) throw new Error(`${pack.id}: no viewBox`)
       const look = boxLook(pack)
-      const want = look.width / (look.height * (1 - look.top / 100) * (1 - FOOT))
+      const want = look.width / (look.height * (1 - look.top / 100))
       expect(Math.abs(Number(box[1]) / Number(box[2]) / want - 1)).toBeLessThan(0.02)
     }
   })
 
-  test("the number on the foot can be read", () => {
+  test("a traced box has no foot or badge: its logo says which pack it is", () => {
     for (const id of PARTY_PACKS) {
-      const face = boxFaceOf(id)
-      if (!face) throw new Error(`no face for ${id}`)
-      expect(contrast(face.badge, face.foot)).toBeGreaterThanOrEqual(3)
-      const ink = Math.max(contrast(face.badge, "#141414"), contrast(face.badge, "#ffffff"))
-      expect(ink).toBeGreaterThanOrEqual(4.5)
+      expect(Object.keys(boxFaceOf(id) ?? {}).sort()).toEqual(["art", "bg"])
     }
   })
 })

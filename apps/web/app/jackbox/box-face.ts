@@ -1,10 +1,11 @@
 /*
  * What the face of a box on the shelf shows. Party Packs 1 to 11 wear a trace of their real
- * cover (Martin's decision, as for the cartridge labels in cart-cover.ts): the part of the
- * cover with the title and the number, turned to read down the face as the drawn titles do,
- * flattened to a few colours and traced to paths by scripts/jackbox-box-trace, the console's own
- * way. Under it the box keeps its foot, in the cover's colours, with the number on it. Every
- * other pack, and one whose trace does not load, keeps the drawn face (bookcase-layout.ts).
+ * art (Martin's decision, as for the cartridge labels in cart-cover.ts): the pack's whole title
+ * logo, number and all, turned to read down the face as the drawn titles do, over a quiet strip
+ * of its cover's artwork, flattened to a few colours and traced to paths by
+ * scripts/jackbox-box-trace, the console's own way. The logo fills the face from top to bottom:
+ * a traced box has no foot and no badge, its title says which pack it is. Every other pack, and
+ * one whose trace does not load, keeps the drawn face (bookcase-layout.ts).
  */
 
 /**
@@ -14,26 +15,23 @@
 export const BOX_FACE: "traced" | "drawn" = "traced"
 
 export type Traced = {
-  /** The trace's own colour at its ends: the box's top, and the face while the trace loads. */
+  /** The trace's own colour at its top end: the box's top, and the face while the trace loads. */
   bg: string
-  /** The band at the foot, and the badge on it with the number: the cover's colours. */
-  foot: string
-  badge: string
 }
 
-/** Picked from each trace and its cover by eye; docs/jackbox.md says where each came from. */
+/** The colour at each trace's top, as the script writes it to meta.json. */
 const TRACED: Readonly<Record<string, Traced>> = {
-  pp1: { bg: "#b3c2cb", foot: "#1f4fb0", badge: "#f4f4f0" },
-  pp2: { bg: "#96054f", foot: "#2a0a24", badge: "#ff4f6d" },
-  pp3: { bg: "#010101", foot: "#17171b", badge: "#f4f4f0" },
-  pp4: { bg: "#030202", foot: "#17110f", badge: "#f29a1f" },
-  pp5: { bg: "#0e1623", foot: "#0e1623", badge: "#ffc21a" },
-  pp6: { bg: "#fb89ce", foot: "#1d1d26", badge: "#45cdb6" },
-  pp7: { bg: "#1e7abe", foot: "#d8241b", badge: "#fff3d6" },
-  pp8: { bg: "#60efc9", foot: "#145e52", badge: "#ffe873" },
-  pp9: { bg: "#d183c4", foot: "#4a2466", badge: "#ffffff" },
-  pp10: { bg: "#10292f", foot: "#2a2242", badge: "#ffe14d" },
-  pp11: { bg: "#020202", foot: "#43206b", badge: "#f4f24a" },
+  pp1: { bg: "#9aa3aa" },
+  pp2: { bg: "#5c0940" },
+  pp3: { bg: "#24231f" },
+  pp4: { bg: "#0e0c0a" },
+  pp5: { bg: "#10151b" },
+  pp6: { bg: "#93637b" },
+  pp7: { bg: "#7a8897" },
+  pp8: { bg: "#2e695f" },
+  pp9: { bg: "#9d6b63" },
+  pp10: { bg: "#1f1b28" },
+  pp11: { bg: "#150d26" },
 }
 
 export const TRACED_IDS: readonly string[] = Object.keys(TRACED)

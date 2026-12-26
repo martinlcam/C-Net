@@ -7,7 +7,6 @@ import css from "./bookcase.module.css"
 import {
   type BoxLook,
   type Cubby,
-  contrast,
   layoutShelf,
   type Motif,
   type Placed,
@@ -182,10 +181,11 @@ export function BoxArt({ look }: Readonly<{ look: BoxLook }>) {
 }
 
 /*
- * The box wearing its traced cover (box-face.ts): the trace fills the face down to the foot,
- * which keeps the number on its badge, in the cover's colours. The trace is an SVG drawn as an
- * image, cropped to the face (the face's shape varies a little from box to box). The face is
- * the trace's own colour until it comes.
+ * The box wearing its traced cover (box-face.ts): the trace fills the whole face, with no foot
+ * or badge, as its logo carries the pack's number. (The number is still read out: the button
+ * round the box is named after the pack.) The trace is an SVG drawn as an image, cropped to the
+ * face (the face's shape varies a little from box to box). The face is the trace's own colour
+ * until it comes.
  */
 function TracedBox({ look, onFail }: Readonly<{ look: BoxLook; onFail: () => void }>) {
   const face = look.face
@@ -196,13 +196,8 @@ function TracedBox({ look, onFail }: Readonly<{ look: BoxLook; onFail: () => voi
     if (el?.complete && el.naturalWidth === 0) onFail()
   }, [onFail])
   if (!face) return null
-  const ink =
-    contrast(face.badge, "#141414") > contrast(face.badge, "#ffffff") ? "#141414" : "#ffffff"
   const style = {
     "--bg": face.bg,
-    "--foot": face.foot,
-    "--badge-bg": face.badge,
-    "--badge-ink": ink,
     "--top": look.top,
     "--sheen": look.sheen,
   } as CSSProperties
@@ -221,10 +216,6 @@ function TracedBox({ look, onFail }: Readonly<{ look: BoxLook; onFail: () => voi
             draggable={false}
             onError={onFail}
           />
-        </span>
-        <span className={css.foot}>
-          <span className={css.badge}>{look.badge}</span>
-          <span className={css.barcode} />
         </span>
         <span className={css.sheen} />
       </span>

@@ -53,7 +53,7 @@ const ASSETS: { name: string; use: string; owner: string; terms: string; href?: 
   },
   {
     name: "The Jackbox Party Pack covers on the Jackbox shelf",
-    use: "The cover art of The Jackbox Party Pack 1 to 11, each cut down from its Steam library picture to fit a cartridge label, and its logo traced in flat colours for the box on the shelf, on the private, sign-in-only shelf (docs/jackbox.md lists each)",
+    use: "The cover art of The Jackbox Party Pack 1 to 11, each cut down from its Steam library picture to fit a cartridge label, and its Steam title logo and library artwork traced in flat colours for the box on the shelf, on the private, sign-in-only shelf (docs/jackbox.md lists each)",
     owner: "Jackbox Games, Inc.",
     terms: "Copyright Jackbox Games; all rights reserved",
     href: "https://www.jackboxgames.com/",
