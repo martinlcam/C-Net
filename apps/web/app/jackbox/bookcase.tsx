@@ -1,12 +1,13 @@
 "use client"
 
 import type { JackboxPack } from "@cnet/core/jackbox/packs"
-import type { CSSProperties } from "react"
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react"
 import { Spinner } from "@/components/Spinner"
 import css from "./bookcase.module.css"
 import {
   type BoxLook,
   type Cubby,
+  contrast,
   layoutShelf,
   type Motif,
   type Placed,
@@ -162,8 +163,77 @@ function PackBox({
   )
 }
 
+/* Traces that would not load: their boxes are drawn from then on, on the shelf and in the air. */
+const failedFaces = new Set<string>()
+
 /** One box, spine out. Sized by its parent; everything inside scales with it. */
 export function BoxArt({ look }: Readonly<{ look: BoxLook }>) {
+  const [, setFailures] = useState(0)
+  const art = look.face?.art
+  const fail = useCallback(() => {
+    if (!art) return
+    failedFaces.add(art)
+    setFailures((n) => n + 1)
+  }, [art])
+  if (look.face && !failedFaces.has(look.face.art)) {
+    return <TracedBox look={look} onFail={fail} />
+  }
+  return <DrawnBox look={look} />
+}
+
+/*
+ * The box wearing its traced cover (box-face.ts): the trace fills the face down to the foot,
+ * which keeps the number on its badge, in the cover's colours. The trace is an SVG drawn as an
+ * image, cropped to the face (the face's shape varies a little from box to box). The face is
+ * the trace's own colour until it comes.
+ */
+function TracedBox({ look, onFail }: Readonly<{ look: BoxLook; onFail: () => void }>) {
+  const face = look.face
+  const img = useRef<HTMLImageElement>(null)
+  // An image that failed before the page hydrated fired its error to nobody: look once mounted.
+  useEffect(() => {
+    const el = img.current
+    if (el?.complete && el.naturalWidth === 0) onFail()
+  }, [onFail])
+  if (!face) return null
+  const ink =
+    contrast(face.badge, "#141414") > contrast(face.badge, "#ffffff") ? "#141414" : "#ffffff"
+  const style = {
+    "--bg": face.bg,
+    "--foot": face.foot,
+    "--badge-bg": face.badge,
+    "--badge-ink": ink,
+    "--top": look.top,
+    "--sheen": look.sheen,
+  } as CSSProperties
+  return (
+    <span className={css.box} style={style} aria-hidden="true" data-face="traced">
+      <span className={css.top} />
+      <span className={css.face}>
+        <span className={css.trace}>
+          {/* biome-ignore lint/performance/noImgElement: a static SVG, which next/image would only pass through */}
+          <img
+            ref={img}
+            src={face.art}
+            alt=""
+            decoding="async"
+            loading="lazy"
+            draggable={false}
+            onError={onFail}
+          />
+        </span>
+        <span className={css.foot}>
+          <span className={css.badge}>{look.badge}</span>
+          <span className={css.barcode} />
+        </span>
+        <span className={css.sheen} />
+      </span>
+    </span>
+  )
+}
+
+/* The box drawn in code: every pack without a trace, and one whose trace would not load. */
+function DrawnBox({ look }: Readonly<{ look: BoxLook }>) {
   const { palette } = look
   const mainChars = look.main.length
   const style = {

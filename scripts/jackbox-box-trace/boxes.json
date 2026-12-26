@@ -1,0 +1,78 @@
+{
+  "_": "Per pack: source (a picture in the art folder), crop [x, y, width, height] in it, aspect (the face's art width over length, from bookcase-layout's box size), colours (k-means), at (where along the face the cut sits when padded or trimmed, 0 to 1), speck (islands under this many px at 4x are absorbed).",
+  "pp1": {
+    "source": "pp1_library_600x900_2x.jpg",
+    "crop": [30, 60, 520, 250],
+    "aspect": 0.242,
+    "colours": 6,
+    "smooth": 7,
+    "speck": 600
+  },
+  "pp2": {
+    "source": "pp2_library_600x900_2x.jpg",
+    "crop": [10, 40, 590, 230],
+    "aspect": 0.283,
+    "colours": 10,
+    "speck": 220
+  },
+  "pp3": {
+    "source": "pp3_library_600x900_2x.jpg",
+    "crop": [110, 70, 380, 230],
+    "aspect": 0.274,
+    "colours": 8
+  },
+  "pp4": {
+    "source": "pp4_library_600x900_2x.jpg",
+    "crop": [120, 60, 350, 250],
+    "aspect": 0.267,
+    "colours": 12
+  },
+  "pp5": {
+    "source": "pp5_library_600x900_2x.jpg",
+    "crop": [60, 30, 490, 280],
+    "aspect": 0.259,
+    "colours": 14
+  },
+  "pp6": {
+    "source": "pp6_library_600x900_2x.jpg",
+    "crop": [115, 60, 385, 330],
+    "aspect": 0.247,
+    "colours": 12,
+    "speck": 60
+  },
+  "pp7": {
+    "source": "pp7_library_600x900_2x.jpg",
+    "crop": [25, 40, 285, 290],
+    "aspect": 0.307,
+    "colours": 14,
+    "turn": false
+  },
+  "pp8": {
+    "source": "pp8_library_600x900_2x.jpg",
+    "crop": [40, 420, 530, 410],
+    "aspect": 0.255,
+    "colours": 14,
+    "speck": 180
+  },
+  "pp9": {
+    "source": "pp9_library_600x900_2x.jpg",
+    "crop": [10, 20, 580, 250],
+    "aspect": 0.252,
+    "colours": 12,
+    "speck": 220
+  },
+  "pp10": {
+    "source": "pp10_library_600x900_2x.jpg",
+    "crop": [130, 20, 340, 395],
+    "aspect": 0.246,
+    "colours": 12,
+    "turn": false,
+    "fill": ["#10292f", "#2e314c"]
+  },
+  "pp11": {
+    "source": "pp11_library_600x900_2x.jpg",
+    "crop": [60, 155, 470, 275],
+    "aspect": 0.255,
+    "colours": 12
+  }
+}
