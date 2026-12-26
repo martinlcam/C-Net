@@ -1,0 +1,130 @@
+{
+  "_": "Per pack: aspect (the face's art width over length, from bookcase-layout's box size, top taken off); back (the cover's artwork behind: source, cut [x, y, width] on it, the height following from aspect; dim, mute, blur, colours, speck); logo (the title: source, crop, key [colour, tolerance] and holes for a title cut from a cover, turn, margin, at, colours, smooth, soften, speck). README says what each does.",
+  "pp1": {
+    "aspect": 0.2057,
+    "back": {
+      "source": "pp1_library_hero.jpg",
+      "cut": [0, 110, 1920],
+      "dim": 0.1
+    },
+    "logo": {
+      "source": "pp1_logo_2x.png",
+      "soften": 2
+    }
+  },
+  "pp2": {
+    "aspect": 0.2405,
+    "back": {
+      "source": "pp2_library_hero.jpg",
+      "cut": [0, 110, 1920]
+    },
+    "logo": {
+      "source": "pp2_logo_2x.png"
+    }
+  },
+  "pp3": {
+    "aspect": 0.2329,
+    "back": {
+      "source": "pp3_library_hero.jpg",
+      "cut": [0, 110, 1920],
+      "dim": 0.6
+    },
+    "logo": {
+      "source": "pp3_library_600x900_2x.jpg",
+      "crop": [115, 80, 370, 250],
+      "key": ["#000000", 45],
+      "holes": true
+    }
+  },
+  "pp4": {
+    "aspect": 0.227,
+    "back": {
+      "source": "pp4_library_hero.jpg",
+      "cut": [0, 110, 1920]
+    },
+    "logo": {
+      "source": "pp4_logo_2x.png"
+    }
+  },
+  "pp5": {
+    "aspect": 0.2202,
+    "back": {
+      "source": "pp5_library_hero.jpg",
+      "cut": [0, 110, 1920]
+    },
+    "logo": {
+      "source": "pp5_logo.png"
+    }
+  },
+  "pp6": {
+    "aspect": 0.2099,
+    "back": {
+      "source": "pp6_library_hero.jpg",
+      "cut": [0, 110, 1920]
+    },
+    "logo": {
+      "source": "pp6_logo_2x.png",
+      "margin": 0.05
+    }
+  },
+  "pp7": {
+    "aspect": 0.261,
+    "back": {
+      "source": "pp7_library_hero.jpg",
+      "cut": [0, 110, 1920],
+      "blur": 4,
+      "mute": 0.5
+    },
+    "logo": {
+      "source": "pp7_logo.png",
+      "turn": false,
+      "colours": 14,
+      "speck": 30,
+      "smooth": 1
+    }
+  },
+  "pp8": {
+    "aspect": 0.2167,
+    "back": {
+      "source": "pp8_library_hero.jpg",
+      "cut": [0, 110, 1920],
+      "dim": 0.45
+    },
+    "logo": {
+      "source": "pp8_logo_2x.png"
+    }
+  },
+  "pp9": {
+    "aspect": 0.2142,
+    "back": {
+      "source": "pp9_library_hero.jpg",
+      "cut": [0, 110, 1920]
+    },
+    "logo": {
+      "source": "pp9_logo_2x.png"
+    }
+  },
+  "pp10": {
+    "aspect": 0.2091,
+    "back": {
+      "source": "pp10_library_hero.jpg",
+      "cut": [0, 110, 1920]
+    },
+    "logo": {
+      "source": "pp10_logo_2x.png",
+      "turn": false
+    }
+  },
+  "pp11": {
+    "aspect": 0.2167,
+    "back": {
+      "source": "pp11_library_hero.jpg",
+      "cut": [0, 220, 3840]
+    },
+    "logo": {
+      "source": "pp11_header_2x.jpg",
+      "crop": [90, 100, 362, 210],
+      "key": ["#000000", 45]
+    }
+  }
+}

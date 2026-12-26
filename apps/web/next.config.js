@@ -86,6 +86,13 @@ const nextConfig = {
         ],
       },
       {
+        // The traced covers the boxes on the shelf wear, one small SVG a pack.
+        source: "/jackbox/boxes/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
+      {
         // The console's traced picture, put on the page layer by layer from this one file.
         source: "/jackbox/console.svg",
         headers: [
