@@ -414,6 +414,14 @@ Full screen is always the shelf's own, on the screen element around the frame
   line-up or the push brings it back up from where it is. A machine error is shown once the
   box is home, as the fault. Reduced motion keeps the short path: every step at once. The way
   out (eject, the flight home) keeps its 150 and 300 ms beats.
+- **The bookcase** (`bookcase.tsx`, `bookcase.module.css`) is an old walnut bookcase drawn in
+  CSS: a cornice that stands out past the sides, a base with two bracket feet, shelf boards with
+  a worn front edge, and dark back boards in each cubby so the boxes stand out. Its wood is four
+  small SVG tiles in `app/jackbox/wood/` (4.3 KB gzipped together), flat-colour grain to match
+  the traced console, drawn by `scripts/jackbox-shelf-wood/wood.py` (its README says how) and
+  bundled by Next from the CSS. Nothing in it is anyone else's art. The cornice and base sit in
+  margins outside the carcass, so the cubbies, and every box's size and place in them, are as
+  `bookcase-layout.ts` sets them.
 - **The console's drawing** is a trace of one picture,
   `scripts/jackbox-console-trace/console-source.png`: an isometric machine in flat colours with dark outlines. It is not drawn in code and must
   not be redrawn, restyled or recoloured: to change it, change the picture and trace it again
