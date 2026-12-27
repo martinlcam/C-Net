@@ -52,8 +52,8 @@ const ASSETS: { name: string; use: string; owner: string; terms: string; href?: 
     href: "https://freesound.org/",
   },
   {
-    name: "The Jackbox Party Pack covers on the Jackbox shelf",
-    use: "The cover art of The Jackbox Party Pack 1 to 11, each cut down from its Steam library picture to fit a cartridge label on the private, sign-in-only shelf (docs/jackbox.md lists each)",
+    name: "Jackbox Games covers and title logos on the Jackbox shelf",
+    use: "The cover art of The Jackbox Party Pack 1 to 11, each cut down from its Steam library picture to fit a cartridge label; and, for the boxes on the shelf, the Steam title logos and library artwork of The Jackbox Party Pack 1 to 12, The Jackbox Party Starter, The Jackbox Naughty Pack, The Jackbox Survey Scramble, Quiplash, Quiplash 2 InterLASHional and Drawful 2, with the Party Pack 7, Quiplash 2 InterLASHional and Quiplash 3 wordmarks and the Quiplash 3 splash art from jackboxgames.com, the logos cut into their pieces and rearranged, all traced in flat colours, on the private, sign-in-only shelf (docs/jackbox.md lists each)",
     owner: "Jackbox Games, Inc.",
     terms: "Copyright Jackbox Games; all rights reserved",
     href: "https://www.jackboxgames.com/",

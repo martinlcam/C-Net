@@ -1,4 +1,5 @@
 import type { JackboxPack } from "@cnet/core/jackbox/packs"
+import { type BoxFace, boxFaceOf } from "./box-face"
 import { type Cover, coverOf } from "./cart-cover"
 
 /*
@@ -45,6 +46,11 @@ export type BoxLook = {
   badge: string
   /** How the pack's cartridge label is set (cart-cover.ts). */
   cover: Cover
+  /**
+   * The traced cover the box's face wears, with its own colours, or null (box-face.ts). The
+   * rest of the look is the drawn face, which a box falls back to if the trace will not load.
+   */
+  face: BoxFace | null
 }
 
 export type Pose = "stand" | "lie" | "gap"
@@ -157,6 +163,7 @@ export function boxLook(pack: JackboxPack): BoxLook {
     sheen: Math.round(18 + r() * 50),
     ...spineWords(pack, r() < 0.4),
     cover: coverOf(pack.id),
+    face: boxFaceOf(pack.id),
   }
 }
 
