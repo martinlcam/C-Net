@@ -6,7 +6,7 @@ import { boxLook } from "./bookcase-layout"
 import { BOX_FACE, boxFaceOf, TRACED_IDS } from "./box-face"
 
 const PUBLIC = join(import.meta.dir, "../../public")
-/* Every box with its game's own Steam art; Quiplash 3 is sold only inside Party Pack 7. */
+/* Every box: Quiplash 3, sold only inside Party Pack 7, from Jackbox's own art. */
 const TRACED = [
   ...Array.from({ length: 12 }, (_, i) => `pp${i + 1}`),
   "party-starter",
@@ -14,13 +14,14 @@ const TRACED = [
   "survey-scramble",
   "quiplash",
   "quiplash2",
+  "quiplash3",
   "drawful2",
 ]
 
 const svgOf = (art: string) => readFileSync(join(PUBLIC, art), "utf8")
 
 describe("boxFaceOf", () => {
-  test("ships with traced faces, for every box with its own art and no other", () => {
+  test("ships with traced faces, for every box", () => {
     expect(BOX_FACE).toBe("traced")
     expect([...TRACED_IDS].sort()).toEqual([...TRACED].sort())
     for (const pack of JACKBOX_PACKS) {
@@ -65,6 +66,7 @@ describe("boxFaceOf", () => {
       [15.8, 74],
       [15.7, 85.9],
       [17.5, 72.8],
+      [16.9, 82.5],
       [18.2, 76],
     ])
   })

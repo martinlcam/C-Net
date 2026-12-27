@@ -485,13 +485,13 @@ Full screen is always the shelf's own, on the screen element around the frame
     (`cart-cover.test.ts` checks every named file is there).
   The box turns into the cartridge in the air on the way from the shelf, and back on the way
   home.
-- **The boxes on the shelf.** Every box whose game Steam sells on its own stands on the shelf
-  in its real art, traced as the console is (Martin's decision, as for the cartridges): flat
-  colours, cleaned, then vtracer, so each face is a static SVG and not a photo. That is Party
-  Packs 1 to 12, Party Starter, Naughty Pack, Survey Scramble, Quiplash, Quiplash 2
-  InterLASHional and Drawful 2. Quiplash 3 has no Steam product of its own (it comes inside
-  Party Pack 7) and so no art of its own: it stays drawn, as does any box whose trace fails to
-  load. `BOX_FACE` in `box-face.ts` is the one switch: `"traced"` (as shipped) or `"drawn"`,
+- **The boxes on the shelf.** Every box stands on the shelf in its game's real art, traced as
+  the console is (Martin's decision, as for the cartridges): flat colours, cleaned, then
+  vtracer, so each face is a static SVG and not a photo. That is Party Packs 1 to 12, Party
+  Starter, Naughty Pack, Survey Scramble, Quiplash, Quiplash 2 InterLASHional, Quiplash 3 and
+  Drawful 2. Quiplash 3 has no Steam product of its own (it comes inside Party Pack 7 and the
+  Party Starter), so its art is Jackbox's own, from its page on jackboxgames.com. A box whose
+  trace fails to load is drawn. `BOX_FACE` in `box-face.ts` is the one switch: `"traced"` (as shipped) or `"drawn"`,
   which fetches nothing.
   - **What shows.** A box stands spine out, so its face is a tall strip four to five times as
     long as it is wide (60 px wide on a phone). A whole logo turned down it fills only a third
@@ -499,33 +499,39 @@ Full screen is always the shelf's own, on the screen element around the frame
     they are laid along the face, each piece only moved, straightened and scaled, never
     redrawn: two lines side by side across the spine and the number standing upright at the
     foot, as large as the face's width allows, the whole running 55 to 90% of its length
-    (a quarter for pp7; `boxes.json` in the script says how, per box, and its README how far
+    (`boxes.json` in the script says how, per box, and its README how far
     each runs). Behind is a strip of the cover's own
     artwork, turned with it and made calm (blurred hard, muted, four large shapes), or for
     Party Pack 12 the cover's commonest colour as a soft run, so the title stays in front. A
     traced box has no cap, foot or number badge (Martin, 2026-12-26: they matched nothing on
     the box); the logo says which game it is, and the button round the box is still named
-    "Start Party Pack 9" and so on for a screen reader. A lying box (Drawful 2) is the same
-    face turned, so its title reads left to right; lying, it shows only the middle three
-    quarters of the face's length, so its title is kept there. `TRACED` holds only the colour at the
+    "Start Party Pack 9" and so on for a screen reader. A lying box (Drawful 2, Quiplash 3) is
+    the same face turned, so its title reads left to right and its number is not stood upright;
+    lying, it shows only the middle two thirds to three quarters of the face's length, so its
+    title is kept there. `TRACED` holds only the colour at the
     trace's top end: the box's top sliver, and the face while the trace loads. The sheen, the
     box's size and its hover, pick and flight into the cartridge are as for a drawn box.
   - **Loading.** `public/jackbox/boxes/<id>.svg`, drawn with `<img loading="lazy">`, served
-    with a day's `Cache-Control` (`next.config.js`): 727 KB together, 253 KB gzipped, 16 to 82
-    KB each (6 to 28 KB gzipped). The page itself carries no more than the table.
+    with a day's `Cache-Control` (`next.config.js`): 833 KB together, 289 KB gzipped, 16 to 89
+    KB each (6 to 29 KB gzipped). The page itself carries no more than the table.
   - **Fallback.** A trace that errors, before the page hydrates or after, turns its box into
     the drawn one, cap and foot and badge and all, for the rest of the visit (`failedFaces` in
     `bookcase.tsx`).
   - **The traces** come from the games' Steam art, copyright Jackbox Games, Inc., and not
     covered by this repository's licence: the title logo Steam lays over the library hero
     (`logo_2x.png`, or `logo.png` where there is no 2x), and the library hero, the cover's
-    artwork without its title, behind it. Three titles come from elsewhere: pp3's logo sets
+    artwork without its title, behind it. Six titles come from elsewhere: pp3's logo sets
     PARTY PACK in black, lost on its black cover, so its title is cut from the library capsule,
     where it is white; Steam has no logo for pp11 or pp12, so pp11's title is cut from its
     store header, where it sits on flat black, and pp12's from its library capsule, keeping
-    only its black and coral. `scripts/jackbox-box-trace` makes them from one table
-    (`boxes.json`, with each game's Steam app id), and its README has the steps, the pictures'
-    addresses and what each box is cut from.
+    only its black and coral. Party Pack 7 and Quiplash 2 take the wordmarks on their pages at
+    jackboxgames.com, the same art as their Steam logos at three to five times the size: pp7's
+    has its ribbons clean, to cut out, and Quiplash 2's 2 is large enough there to stand alone.
+    Quiplash 3, with no Steam art, takes its wordmark and its splash (the purple swirl, behind)
+    from https://www.jackboxgames.com/games/quiplash-3. `scripts/jackbox-box-trace` makes them
+    from one table (`boxes.json`, with each game's Steam app id or Jackbox page, and the address
+    of each file from the Jackbox site), and its README has the steps, the pictures' addresses
+    and what each box is cut from.
 
     | Box | Steam app | Title from | Laid out | On a phone |
     | --- | --- | --- | --- | --- |
@@ -535,7 +541,7 @@ Full screen is always the shelf's own, on the screen element around the frame
     | `pp4` | 610180 | logo | JACKBOX over PARTY PACK, then the striped 4, upright | reads |
     | `pp5` | 774461 | logo | the red banner, straightened, then the 5, upright | reads |
     | `pp6` | 1005300 | logo | JACKBOX over PARTY PACK, then the 6, upright | reads |
-    | `pp7` | 1211630 | logo (1x) | whole, upright: the ribbons cross the 7 and cannot part | the 7; the ribbons are small |
+    | `pp7` | 1211630 | jackboxgames.com wordmark | the two ribbons (THE JACKBOX, PARTY PACK) straightened and stacked, then the whole logo, the 7 with its ribbons, upright | reads |
     | `pp8` | 1552350 | logo | the three lines, then the candle 8, upright | reads |
     | `pp9` | 1850960 | logo | THE JACKBOX over PARTY PACK, then the cloud 9, upright | reads |
     | `pp10` | 2216830 | logo | two lines, then the 10, upright | reads |
@@ -545,7 +551,8 @@ Full screen is always the shelf's own, on the screen element around the frame
     | `naughty` | 2652000 | logo | JACKBOX over Naughty Pack, then the box, upright; the sign's black plate and frame left out | reads |
     | `survey-scramble` | 2948640 | logo | THE JACKBOX SURVEY over SCRAMBLE | reads |
     | `quiplash` | 351510 | logo | the green and blue lettering only, cracks and all; the bubble left out | reads, broken as the logo is |
-    | `quiplash2` | 1111940 | logo (1x) | the QUIPLASH banner, the 2, the InterLASHional ribbon | QUIPLASH; the ribbon is small |
+    | `quiplash2` | 1111940 | jackboxgames.com wordmark | the QUIPLASH banner beside the InterLASHional ribbon, then the 2 with its own outline, upright | reads |
+    | `quiplash3` | none (page) | jackboxgames.com wordmark | the QUIPLASH slab, then the clay 3; lying | reads |
     | `drawful2` | 442070 | logo | whole, kept to the part a lying box shows | reads |
 
     `box-face.test.ts` checks every trace is there, is paths only, is under 110 KB and has

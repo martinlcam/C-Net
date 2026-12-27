@@ -1,5 +1,5 @@
 {
-  "_": "Per box: app (its Steam app id), aspect (the face's art width over length, from bookcase-layout's box size, top taken off); back (the cover's artwork behind); logo (the title: its picture, how it is keyed, and rows, the segments laid along the spine, each a stack of pieces cut from the logo). README.md says what each setting does.",
+  "_": "Per box: app (its Steam app id; page, Jackbox's own page for a game with none), sources (the Jackbox site's files, for those not from Steam), aspect (the face's art width over length, from bookcase-layout's box size, top taken off); back (the cover's artwork behind); logo (the title: its picture, how it is keyed, and rows, the segments laid along the spine, each a stack of pieces cut from the logo). README.md says what each setting does.",
   "pp1": {
     "app": 331670,
     "aspect": 0.206,
@@ -107,20 +107,39 @@
   "pp7": {
     "app": 1211630,
     "aspect": 0.2606,
+    "sources": {
+      "pp7_wordmark.png": "https://cms-assets.jackboxgames.com/pp7_wordmark_5463166fd8.png"
+    },
     "back": {
       "source": "pp7_library_hero.jpg",
       "cut": [0, 110, 1920],
-      "blur": 14,
-      "mute": 0.6,
-      "colours": 3
+      "blur": 6,
+      "mute": 0.2,
+      "dim": 0.2,
+      "colours": 6
     },
     "logo": {
-      "source": "pp7_logo.png",
-      "colours": 14,
-      "speck": 30,
-      "smooth": 1,
-      "margin": 0.02,
-      "rows": [[{ "upright": true }]]
+      "source": "pp7_wordmark.png",
+      "rows": [
+        [
+          {
+            "poly": [[150, 810], [1530, 660], [1545, 880], [190, 1015]],
+            "whole": false,
+            "keep": [["#f7fad0", 22]],
+            "fill": true,
+            "rotate": -6
+          },
+          {
+            "poly": [[170, 1130], [1565, 940], [1575, 1120], [250, 1285]],
+            "whole": false,
+            "keep": [["#f7fad0", 22]],
+            "fill": true,
+            "rotate": -7.5
+          }
+        ],
+        [{ "upright": true }]
+      ],
+      "speck": 40
     }
   },
   "pp8": {
@@ -269,21 +288,92 @@
   "quiplash2": {
     "app": 1111940,
     "aspect": 0.244,
+    "sources": {
+      "quiplash2_wordmark.png": "https://cms-assets.jackboxgames.com/quip2inter_wordmark_54ca91e2e8.png"
+    },
     "back": { "source": "quiplash2_library_hero.jpg", "cut": [0, 110, 1920] },
     "logo": {
-      "source": "quiplash2_logo.png",
+      "source": "quiplash2_wordmark.png",
       "rows": [
-        [{ "poly": [[100, 60], [530, 60], [530, 215], [100, 215]], "whole": false }],
+        {
+          "pieces": [
+            { "poly": [[0, 194], [1543, 194], [1543, 760], [0, 760]], "whole": false },
+            {
+              "poly": [
+                [200, 975],
+                [600, 1012],
+                [910, 975],
+                [1300, 920],
+                [1450, 920],
+                [1450, 1264],
+                [200, 1264]
+              ],
+              "whole": false,
+              "keep": [["#faff54", 60], ["#d4b745", 50], ["#8a7020", 40]],
+              "fill": true,
+              "rim": 22
+            }
+          ],
+          "justify": true
+        },
         [
           {
-            "box": [262, 192, 365, 268],
             "whole": false,
+            "keep": [["#ffb00e", 60], ["#834e00", 50]],
+            "rim": 30,
             "upright": true,
-            "keep": [["#f0a020", 70], ["#ffd040", 70], ["#000000", 40]]
+            "poly": [[595, 655], [935, 655], [935, 968], [595, 1012]]
+          }
+        ]
+      ],
+      "colours": 14
+    }
+  },
+  "quiplash3": {
+    "page": "https://www.jackboxgames.com/games/quiplash-3",
+    "aspect": 0.2078,
+    "sources": {
+      "quiplash3_wordmark.png": "https://cms-assets.jackboxgames.com/quip3_wordmark_08d440beb8.png",
+      "quiplash3_splash.jpg": "https://cms-assets.jackboxgames.com/quip3_splash_8ff2533558.jpg"
+    },
+    "back": { "source": "quiplash3_splash.jpg", "cut": [0, 700, 4000] },
+    "logo": {
+      "source": "quiplash3_wordmark.png",
+      "fill": 0.62,
+      "colours": 10,
+      "rows": [
+        [
+          {
+            "poly": [
+              [0, 0],
+              [1600, 0],
+              [1600, 960],
+              [1180, 960],
+              [1180, 655],
+              [410, 655],
+              [410, 960],
+              [0, 960]
+            ],
+            "whole": false
           }
         ],
-        [{ "poly": [[175, 262], [480, 262], [480, 352], [175, 352]], "whole": false }]
-      ]
+        [
+          {
+            "box": [400, 640, 1190, 1441],
+            "whole": false,
+            "keep": [
+              ["#2ea6d8", 60],
+              ["#2ec9f9", 50],
+              ["#0c8cba", 50],
+              ["#1c2a70", 60],
+              ["#26386e", 50]
+            ],
+            "fill": true
+          }
+        ]
+      ],
+      "speck": 250,
+      "smooth": 5
     }
   },
   "drawful2": {

@@ -1,12 +1,11 @@
 /*
- * What the face of a box on the shelf shows. Every box whose game has its own Steam art wears a
- * trace of it (Martin's decision, as for the cartridge labels in cart-cover.ts): the game's
+ * What the face of a box on the shelf shows. Every box wears a trace of its game's art (Martin's decision, as for the cartridge labels in cart-cover.ts): the game's
  * title logo, cut into its own pieces (lines, wordmark, number) and laid along the face to fill
  * it, reading down the spine as the drawn titles do, over a calm strip of its cover's artwork,
  * flattened to a few colours and traced to paths by scripts/jackbox-box-trace, the console's own
  * way. A traced box has no cap, foot or badge: its title says which game it is. Quiplash 3, which
- * Steam sells only inside Party Pack 7, and a box whose trace does not load, keep the drawn face
- * (bookcase-layout.ts).
+ * Steam sells only inside Party Pack 7, is traced from Jackbox's own art on jackboxgames.com. A
+ * box whose trace does not load keeps the drawn face (bookcase-layout.ts).
  */
 
 /**
@@ -28,7 +27,7 @@ const TRACED: Readonly<Record<string, Traced>> = {
   pp4: { bg: "#13100e" },
   pp5: { bg: "#151a21" },
   pp6: { bg: "#8d667c" },
-  pp7: { bg: "#748494" },
+  pp7: { bg: "#98a5b2" },
   pp8: { bg: "#32685e" },
   pp9: { bg: "#986a64" },
   pp10: { bg: "#1f1e2a" },
@@ -39,6 +38,7 @@ const TRACED: Readonly<Record<string, Traced>> = {
   "survey-scramble": { bg: "#060a12" },
   quiplash: { bg: "#a8b5a7" },
   quiplash2: { bg: "#755823" },
+  quiplash3: { bg: "#3e075d" },
   drawful2: { bg: "#e0e1eb" },
 }
 

@@ -1,6 +1,6 @@
-"""Traces one shelf box's face from a game's Steam art: the cover's artwork behind, made calm, and
-the title logo on top, cut into its own pieces (lines, wordmark, number) and laid along the spine
-as large as the face allows, all flattened and traced to one SVG.
+"""Traces one shelf box's face from a game's own art (Steam's, or Jackbox's site's): the cover's
+artwork behind, made calm, and the title logo on top, cut into its own pieces (lines, wordmark,
+number) and laid along the spine as large as the face allows, all flattened and traced to one SVG.
 
     venv/bin/python -I trace.py <art folder> <out folder> [box ...]
 
@@ -159,7 +159,9 @@ def piece(p, a):
     anticlockwise), straightened. With `whole`, every shape whose middle lies in the region comes
     whole, edge and glow and all, though it reach outside; else the region's pixels. `keep` and
     `lum` [low, high] keep only pixels of those colours or that lightness. `clear` takes out what
-    another piece of that lightness lays over this one, and `mend` (px) closes the notches left where another piece lay over this one with this piece's own nearest colour."""
+    another piece of that lightness lays over this one, and `mend` (px) closes the notches left where another piece lay over this one with this piece's own nearest colour.
+    `fill` keeps what the kept colours enclose as the art has it, and `rim` (px) the dark art
+    that near what was kept (inside the region): the piece's own outline."""
     r = region(p, a.shape[:2])
     alpha = a[:, :, 3] / 255
     if 'keep' in p:
@@ -190,6 +192,15 @@ def piece(p, a):
         took = r
     b = a.copy()
     b[:, :, 3] = alpha * took * 255
+    if p.get('fill'):  # what the kept colours enclose (a ribbon's lettering) comes as the art has it
+        mine = b[:, :, 3] > 127
+        inside = ndi.binary_fill_holes(mine) & ~mine
+        b[inside, 3] = a[inside, 3]
+    if 'rim' in p:  # the piece's own outline: dark art within `rim` px of what was kept
+        mine = b[:, :, 3] > 127
+        y = a[:, :, :3] @ np.array([0.299, 0.587, 0.114])
+        edge = ndi.binary_dilation(mine, iterations=p['rim']) & ~mine & (y < 70) & (a[:, :, 3] > 127) & r
+        b[edge, 3] = a[edge, 3]
     if 'mend' in p:
         mine = b[:, :, 3] > 127
         rad = p['mend']

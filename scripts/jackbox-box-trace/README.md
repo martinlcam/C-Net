@@ -1,7 +1,8 @@
 # The shelf boxes' traces
 
 `apps/web/public/jackbox/boxes/<id>.svg`, the faces of the boxes on the Jackbox shelf, are made by
-`trace.py` from each game's Steam art and nothing else: no path in them was drawn by hand. It uses
+`trace.py` from each game's own art (Steam's, and for three boxes Jackbox's own site) and nothing
+else: no path in them was drawn by hand. It uses
 the console's own tracer (`../jackbox-console-trace/vt.py`, vtracer in spline mode), so the boxes
 and the machine look alike.
 
@@ -39,8 +40,23 @@ listed there but sit at `https://shared.steamstatic.com/store_item_assets/steam/
   black.
 
 Steam has no logo for Party Pack 11 (app 3364070; 3827040 is its demo) or Party Pack 12 (app
-4199960). Quiplash 3 (`quiplash3` on the shelf) has no Steam product of its own, only a place in
-Party Pack 7, so it has no art of its own and its box stays drawn.
+4199960).
+
+Three boxes take files from Jackbox's own site, listed under `sources` in `boxes.json` with their
+addresses; save each under the name given there:
+
+- `pp7_wordmark.png` (1600 x 1773), `https://cms-assets.jackboxgames.com/pp7_wordmark_5463166fd8.png`,
+  from https://www.jackboxgames.com/games/the-jackbox-party-pack-7: Party Pack 7's logo at five
+  times Steam's `logo.png`, its ribbons sharp enough to cut out and read on their own.
+- `quiplash2_wordmark.png` (1543 x 1264),
+  `https://cms-assets.jackboxgames.com/quip2inter_wordmark_54ca91e2e8.png`, from
+  https://www.jackboxgames.com/games/quiplash-2-interlashional: the same logo at 3.7 times Steam's,
+  where the 2 is large enough to stand on its own.
+- Quiplash 3 (`quiplash3` on the shelf) has no Steam product of its own, only a place in Party
+  Pack 7 and The Jackbox Party Starter, so it has no `app` but its `page`,
+  https://www.jackboxgames.com/games/quiplash-3, which shows `quiplash3_wordmark.png` (1600 x 1441),
+  `https://cms-assets.jackboxgames.com/quip3_wordmark_08d440beb8.png`, and the splash behind it,
+  `quiplash3_splash.jpg` (4000 x 2250), `https://cms-assets.jackboxgames.com/quip3_splash_8ff2533558.jpg`.
 
 The pictures are copyright Jackbox Games, Inc.: keep them out of the repository, and treat them as
 downloads (`-I` keeps Python from loading anything from the folder they are in).
@@ -66,7 +82,9 @@ top taken off). Everything is worked out on a grid four times as fine.
    `whole: false` takes only the pixels inside, for a cut through a flat ground. A piece may keep
    only some colours (`keep`) or some lightness (`lum` [low, high]); `clear` takes out what
    another piece of a given lightness laid over it, and `mend` (px) closes those notches with the
-   piece's own nearest colour. `rotate` (degrees, anticlockwise) straightens a slanted line, and
+   piece's own nearest colour. `fill` keeps, as the art has it, what the kept colours enclose (a
+   ribbon's lettering); `rim` (px) adds the dark art within that distance of what was kept, the
+   piece's own outline (only inside its `box` or `poly`). `rotate` (degrees, anticlockwise) straightens a slanted line, and
    `upright` stands the piece upright on the box (a number at the foot). Pieces are only cut,
    straightened, moved and scaled: nothing is drawn.
 3. **Laying out** (`rows`): seen as the eye reads it, the face is a long banner. Each row is a
@@ -96,7 +114,7 @@ top taken off). Everything is worked out on a grid four times as fine.
 | `pp4` | 610180 | `logo_2x.png` | the JACKBOX over PARTY and PACK side by side, justified; the striped 4 upright | 77% | 20.2 KB | 7.9 KB |
 | `pp5` | 774461 | `logo.png` | the red banner (straightened, cut off where the 5 lies over its end), then the 5 upright | 66% | 25.8 KB | 9.7 KB |
 | `pp6` | 1005300 | `logo_2x.png` | the black lettering (by its lightness) as JACKBOX over PARTY PACK; the 6 upright, the lettering that lay over it taken out and the notches closed with its own nearest colour (`mend`) | 62% | 26.3 KB | 9.9 KB |
-| `pp7` | 1211630 | `logo.png` | whole, upright, with a hair of margin: the ribbons lie across the 7 and could not part without redrawing it. Behind blur 14, 3 colours | 23% | 56.8 KB | 16.6 KB |
+| `pp7` | 1211630 | `pp7_wordmark.png` | the two ribbons, only their cream kept (`keep`) with the lettering on it (`fill`), straightened and stacked: THE JACKBOX over PARTY PACK; then the whole logo, the 7 with its ribbons, upright. Behind 6 colours, less muted, so the hero's figures show | 87% | 89.1 KB | 28.5 KB |
 | `pp8` | 1552350 | `logo_2x.png` | THE / Jackbox / PARTY PACK as they are, then the candle 8 upright. Behind dim 0.45 | 87% | 62.2 KB | 20.8 KB |
 | `pp9` | 1850960 | `logo_2x.png` | THE JACKBOX over PARTY and PACK side by side, justified; the cloud 9 upright | 86% | 49.8 KB | 17.9 KB |
 | `pp10` | 2216830 | `logo_2x.png` | the two lines stacked, then the 10 upright | 77% | 44.6 KB | 15.7 KB |
@@ -106,8 +124,9 @@ top taken off). Everything is worked out on a grid four times as fine.
 | `naughty` | 2652000 | `logo_2x.png` | the sign's black taken out: JACKBOX over Naughty Pack, then the box upright; the frame's tubes left out | 59% | 81.7 KB | 27.8 KB |
 | `survey-scramble` | 2948640 | `logo_2x.png` | THE JACKBOX and SURVEY side by side, over SCRAMBLE | 88% | 20.7 KB | 7.9 KB |
 | `quiplash` | 351510 | `logo_2x.png` | only the green and blue lettering (`keep`), with the cracks through it as the logo has them; the bubble left out. Behind lifted, as the bubble is white | 54% | 18.7 KB | 7.0 KB |
-| `quiplash2` | 1111940 | `logo.png` | the QUIPLASH banner, the 2 (its orange, yellow and black), the InterLASHional ribbon, end to end; the globe left out | 87% | 59.0 KB | 20.1 KB |
+| `quiplash2` | 1111940 | `quiplash2_wordmark.png` | the QUIPLASH banner beside the InterLASHional ribbon (its yellow and gold with what they enclose, and its own outline: `rim`), justified; then the 2, its orange with its own outline and cracks (`rim`), upright, the width of the face; the globe left out. 14 colours | 58% | 60.4 KB | 20.0 KB |
+| `quiplash3` | none: its `page` | `quiplash3_wordmark.png` | the QUIPLASH slab with its flaps, then the clay 3 (its blues only), end to end and not upright, as the box lies; kept to the part a lying box shows (`fill` 0.62). Behind a strip of `quiplash3_splash.jpg` (0, 700, 4000) | 49% | 72.5 KB | 23.9 KB |
 | `drawful2` | 442070 | `logo_2x.png` | whole, kept to the middle (`fill` 0.69) as the box lies on the shelf and shows only about three quarters of its length. Behind lifted, as its cover is white paper | 67% | 18.5 KB | 6.3 KB |
 
-727 KB together, 253 KB gzipped. `box-face.test.ts` holds each under 110 KB. Fewer
+833 KB together, 289 KB gzipped. `box-face.test.ts` holds each under 110 KB. Fewer
 colours, a bigger `speck` or a narrower `width` make one smaller.
