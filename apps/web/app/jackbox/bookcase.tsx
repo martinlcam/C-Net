@@ -40,6 +40,7 @@ export function Bookcase({
   const cubbies = layoutShelf(packs, loaded, airborne)
   return (
     <div className={css.unit}>
+      <span className={css.crown} aria-hidden="true" />
       {cubbies.map((cubby) => (
         <CubbyView
           key={cubby.standing[0]?.pack.id ?? "empty"}
@@ -50,6 +51,7 @@ export function Bookcase({
           onStart={onStart}
         />
       ))}
+      <span className={css.plinth} aria-hidden="true" />
     </div>
   )
 }

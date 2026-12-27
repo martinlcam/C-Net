@@ -1,5 +1,7 @@
 /*
- * The drawn shelf: a white cube unit, and big-box games standing in it spine out.
+ * The drawn shelf: an old walnut bookcase, and big-box games standing in it spine out.
+ * The wood is flat-colour grain from scripts/jackbox-shelf-wood (tiles in ./wood), in the traced
+ * look of the console; the mouldings, the edges and the shade are gradients laid over it.
  * Inside a cubby every length is in cqi (a hundredth of the cubby's width), so the whole
  * picture scales together; inside a box face it is cqw/cqh of the face itself.
  */
@@ -8,20 +10,34 @@
   --wall: 14px;
   --board: 12px;
   --plinth: 18px;
-  --board-white: #fafaf8;
+  --crown: 22px;
+  --overhang: 6px;
+  /* How big the grain is drawn: a share of the tiles' own size. */
+  --grain: 0.62;
+  --walnut: #7b4724;
+  --arris: rgba(255, 222, 176, 0.38);
   position: relative;
   isolation: isolate;
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--board);
-  padding: var(--wall) var(--wall) calc(var(--wall) + var(--plinth));
-  border-radius: 4px;
-  background: linear-gradient(180deg, #ffffff 0%, var(--board-white) 60%, #f1f1ee 100%);
+  /* The cornice and the base stand outside the carcass, in room kept for them here. */
+  margin: var(--crown) 0 var(--plinth);
+  padding: var(--wall);
+  border-radius: 2px;
+  /* The sides and the middle upright: grain running up the board. */
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 222, 176, 0.22) 0 1px,
+      transparent 1px calc(100% - 1px),
+      rgba(0, 0, 0, 0.35) calc(100% - 1px)
+    ),
+    url("./wood/carcass-upright.svg") 0 0 / calc(240px * var(--grain)) auto,
+    var(--walnut);
   box-shadow:
-    inset 0 1px 0 #ffffff,
-    inset 0 0 0 1px rgba(0, 0, 0, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 24px 40px -28px rgba(0, 0, 0, 0.45);
+    0 2px 3px rgba(30, 14, 4, 0.25),
+    0 30px 44px -30px rgba(30, 14, 4, 0.6);
 }
 
 @media (min-width: 640px) {
@@ -29,21 +45,113 @@
     --wall: 20px;
     --board: 18px;
     --plinth: 26px;
+    --crown: 34px;
+    --overhang: 10px;
+    --grain: 0.9;
     grid-template-columns: 1fr 1fr;
   }
 }
 
-/* The kick plate, set back under the bottom board. */
-.unit::before {
-  content: "";
+/*
+ * The cornice: a cap that stands out past the sides, a cove under it stepping back in, a bead,
+ * and the frieze, which is the face of the top board. Wider at the top than at the bottom.
+ */
+.crown {
   position: absolute;
-  left: calc(var(--wall) * 0.6);
-  right: calc(var(--wall) * 0.6);
-  bottom: 0;
-  height: calc(var(--plinth) * 0.75);
-  border-radius: 0 0 4px 4px;
-  background: linear-gradient(180deg, #d9d8d3 0%, #ecebe7 30%, #f4f4f1 100%);
-  box-shadow: inset 0 3px 4px -2px rgba(0, 0, 0, 0.18);
+  z-index: 2;
+  top: calc(-1 * var(--crown));
+  left: calc(-1 * var(--overhang));
+  right: calc(-1 * var(--overhang));
+  height: calc(var(--crown) + var(--wall));
+  pointer-events: none;
+  border-radius: 2px 2px 0 0;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 24%,
+    calc(100% - var(--overhang) * 0.45) 50%,
+    calc(100% - var(--overhang) * 0.45) 60%,
+    calc(100% - var(--overhang)) 63%,
+    calc(100% - var(--overhang)) 100%,
+    var(--overhang) 100%,
+    var(--overhang) 63%,
+    calc(var(--overhang) * 0.45) 60%,
+    calc(var(--overhang) * 0.45) 50%,
+    0 24%
+  );
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 226, 184, 0.5) 0 3%,
+      rgba(255, 226, 184, 0.12) 3% 8%,
+      transparent 8% 20%,
+      rgba(0, 0, 0, 0.18) 21%,
+      rgba(20, 8, 2, 0.6) 21% 24%,
+      rgba(20, 8, 2, 0.45) 24%,
+      rgba(0, 0, 0, 0.18) 34%,
+      rgba(255, 222, 176, 0.16) 48%,
+      rgba(20, 8, 2, 0.5) 50% 51%,
+      rgba(255, 226, 184, 0.3) 52%,
+      transparent 56%,
+      rgba(0, 0, 0, 0.3) 59% 60%,
+      rgba(20, 8, 2, 0.55) 60% 63%,
+      rgba(0, 0, 0, 0.12) 63%,
+      transparent 72%,
+      transparent 96%,
+      rgba(0, 0, 0, 0.3) 100%
+    ),
+    /* Wear: the cap's corners rubbed pale. */
+    radial-gradient(
+      ellipse at 0 0,
+      rgba(255, 222, 176, 0.3),
+      transparent calc(var(--overhang) * 3)
+    ),
+    radial-gradient(
+      ellipse at 100% 0,
+      rgba(255, 222, 176, 0.3),
+      transparent calc(var(--overhang) * 3)
+    ),
+    url("./wood/carcass.svg") 0 0 / calc(720px * var(--grain)) auto,
+    var(--walnut);
+  filter: drop-shadow(0 2px 2px rgba(20, 8, 2, 0.35));
+}
+
+/* The base: a moulded top, a plain face, and a shaped cut between two bracket feet. */
+.plinth {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(-1 * var(--plinth));
+  left: calc(var(--overhang) * -0.6);
+  right: calc(var(--overhang) * -0.6);
+  height: var(--plinth);
+  pointer-events: none;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    91% 100%,
+    calc(91% - var(--plinth) * 0.12) 78%,
+    calc(91% - var(--plinth) * 0.4) 60%,
+    calc(91% - var(--plinth) * 0.9) 52%,
+    calc(9% + var(--plinth) * 0.9) 52%,
+    calc(9% + var(--plinth) * 0.4) 60%,
+    calc(9% + var(--plinth) * 0.12) 78%,
+    9% 100%,
+    0 100%
+  );
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 226, 184, 0.45) 0 6%,
+      rgba(255, 226, 184, 0.12) 6% 16%,
+      rgba(0, 0, 0, 0.25) 26%,
+      rgba(20, 8, 2, 0.55) 30% 34%,
+      rgba(255, 222, 176, 0.14) 36%,
+      transparent 50%,
+      rgba(0, 0, 0, 0.32) 100%
+    ),
+    url("./wood/carcass.svg") 0 40% / calc(720px * var(--grain)) auto,
+    var(--walnut);
 }
 
 /* Its shadow on the floor. */
@@ -51,28 +159,68 @@
   content: "";
   position: absolute;
   z-index: -1;
-  left: 4%;
-  right: 4%;
-  bottom: -14px;
-  height: 28px;
+  left: 2%;
+  right: 2%;
+  bottom: calc(-1 * var(--plinth) - 12px);
+  height: 26px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.22), transparent);
+  background: radial-gradient(closest-side, rgba(30, 14, 4, 0.35), transparent);
   filter: blur(4px);
 }
 
-/* The board front edges between cubbies: a hairline of shade under each one. */
+/*
+ * One cubby: the dark back boards, in shade under the board above and into the corners.
+ */
 .cubby {
   container-type: inline-size;
   position: relative;
   aspect-ratio: 100 / 92;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #cfcec9 0%, #e0dfda 22%, #e9e8e4 60%, #edece8 100%);
+  background:
+    linear-gradient(180deg, rgba(10, 4, 0, 0.5), rgba(10, 4, 0, 0.12) 18%, transparent 40%),
+    url("./wood/back.svg") 0 0 / calc(240px * var(--grain)) auto,
+    #3e2314;
   box-shadow:
-    inset 0 16px 20px -10px rgba(0, 0, 0, 0.32),
-    inset 14px 0 18px -12px rgba(0, 0, 0, 0.22),
-    inset -14px 0 18px -12px rgba(0, 0, 0, 0.16),
-    0 1px 0 rgba(255, 255, 255, 1),
-    0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 14px 18px -8px rgba(10, 4, 0, 0.6),
+    inset 14px 0 18px -12px rgba(10, 4, 0, 0.45),
+    inset -14px 0 18px -12px rgba(10, 4, 0, 0.4);
+}
+
+/*
+ * The front edge of the board under a cubby: its grain along it, the top corner worn pale and a
+ * dark line where it meets the cubby below. In two columns the left one's runs over the upright.
+ */
+.cubby::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--board);
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      var(--arris) 0 1px,
+      rgba(255, 222, 176, 0.1) 1px 3px,
+      transparent 3px,
+      transparent calc(100% - 2px),
+      rgba(20, 8, 2, 0.45) calc(100% - 1px)
+    ),
+    url("./wood/carcass.svg") 0 30% / calc(720px * var(--grain)) auto,
+    var(--walnut);
+}
+
+.cubby:last-of-type::after {
+  height: var(--wall);
+}
+
+@media (min-width: 640px) {
+  .cubby:nth-of-type(odd)::after {
+    right: calc(-1 * var(--board));
+  }
+  .cubby:nth-last-of-type(2):nth-of-type(odd)::after {
+    height: var(--wall);
+  }
 }
 
 /* The inside faces of the side walls, seen a little from the front. */
@@ -86,23 +234,38 @@
 }
 .wallLeft {
   left: 0;
-  background: linear-gradient(90deg, #f3f3f0, #dcdbd6);
+  background:
+    linear-gradient(90deg, rgba(255, 222, 176, 0.06), rgba(10, 4, 0, 0.5)),
+    url("./wood/carcass-upright.svg") 0 0 / calc(240px * var(--grain)) auto,
+    var(--walnut);
   clip-path: polygon(0 0, 100% 2.6cqi, 100% calc(100% - 5.2cqi), 0 100%);
 }
 .wallRight {
   right: 0;
-  background: linear-gradient(270deg, #f6f6f3, #e2e1dc);
+  background:
+    linear-gradient(270deg, rgba(255, 222, 176, 0.04), rgba(10, 4, 0, 0.55)),
+    url("./wood/carcass-upright.svg") 60% 0 / calc(240px * var(--grain)) auto,
+    var(--walnut);
   clip-path: polygon(0 2.6cqi, 100% 0, 100% 100%, 0 calc(100% - 5.2cqi));
 }
 
-/* The top of the board the boxes stand on. */
+/* The top of the board the boxes stand on: in shade at the back, catching the light at the front. */
 .floor {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   height: 5.2cqi;
-  background: linear-gradient(180deg, #dddcd7 0%, #eeede9 45%, #f8f8f6 100%);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(10, 4, 0, 0.55) 0%,
+      rgba(10, 4, 0, 0.2) 45%,
+      rgba(255, 222, 176, 0.08) 85%,
+      rgba(255, 226, 184, 0.3) 100%
+    ),
+    url("./wood/board-top.svg") 0 0 / calc(720px * var(--grain)) auto,
+    #8d5730;
   clip-path: polygon(2.6cqi 0, calc(100% - 2.6cqi) 0, 100% 100%, 0 100%);
   pointer-events: none;
 }
@@ -134,7 +297,7 @@
   bottom: -0.8cqi;
   height: 1.8cqi;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.32), transparent);
+  background: radial-gradient(closest-side, rgba(10, 4, 0, 0.5), transparent);
   pointer-events: none;
   z-index: -1;
 }
@@ -471,7 +634,7 @@
   filter: grayscale(1) contrast(0.8);
 }
 
-/* The loaded pack's place: a clean patch on the board where it stood. */
+/* The loaded pack's place: a paler patch on the board, where the box kept the dust off. */
 .gap {
   position: relative;
   display: block;
@@ -486,8 +649,8 @@
   bottom: -0.4cqi;
   height: 1.6cqi;
   border-radius: 1px;
-  background: rgba(255, 255, 255, 0.75);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05);
+  background: rgba(255, 214, 160, 0.28);
+  box-shadow: 0 0 0 1px rgba(20, 8, 2, 0.12);
 }
 
 /* The lying boxes: a standing spine turned on its side, title running left to right. */
